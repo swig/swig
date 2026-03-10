@@ -55,6 +55,81 @@ jobs:
         sources: "Source/*/*.c,Source/*/*.cxx,Source/*/*.h"
         style: file
 
+  filters:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set_matrix.outputs.matrix }}
+    env:
+      MATRIX_BASE: |
+        - SWIGLANG: csharp
+          INSTALL: 'true'
+        - SWIGLANG: csharp
+          os: windows-2025-vs2026
+        - SWIGLANG: csharp
+          INSTALL: 'true'
+          COMPILER: gcc
+          MSYS2_ENV: ucrt64
+        - SWIGLANG: java
+          VER: 8
+        - SWIGLANG: java
+          VER: 17
+        - SWIGLANG: java
+          VER: 21
+        - SWIGLANG: java
+          VER: 25
+        - SWIGLANG: java
+          COMPILER: gcc
+          MSYS2_ENV: ucrt64
+        - SWIGLANG: python
+          VER: '3.11'
+          SWIG_FEATURES: -builtin
+        - SWIGLANG: python
+          VER: '3.14'
+        - SWIGLANG: python
+          VER: '3.15'
+        - SWIGLANG: python
+          COMPILER: gcc
+          MSYS2_ENV: ucrt64
+        # To fix - swig fails to link, see job failure: https://github.com/swig/swig/actions/runs/27424393216/job/81058274348
+        #- SWIGLANG: ruby
+        #  COMPILER: gcc
+        #  MSYS2_ENV: ucrt64
+        - SWIGLANG: ruby
+          VER: '3.2'
+          COMPILER: gcc
+          CPPSTD: c++11
+          MSYS2_ENV: ucrt64
+        - SWIGLANG: ruby
+          VER: '4.0'
+          COMPILER: gcc
+          MSYS2_ENV: ucrt64
+        - SWIGLANG: go
+          COMPILER: gcc
+          CSTD: gnu11
+          MSYS2_ENV: ucrt64
+        - SWIGLANG: r
+          COMPILER: gcc
+          MSYS2_ENV: ucrt64
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        show-progress: false
+        fetch-depth: 0
+
+    - name: Probe files and select tests in matrix
+      id: set_matrix
+      run: |
+        pip install GitPython
+        $GITHUB_WORKSPACE/Tools/GHA-dynamic-matrix.py
+
+# Uncomment to print the result
+#   - name: print dynamic matrix result
+#     env:
+#       RESULT: ${{ steps.set_matrix.outputs.matrix }}
+#     run: echo "$RESULT"
+
   # This action build using MSYS2 environment
   # We use two compilers C/C++:
   # - Microsoft Visual Studio compiler.
@@ -87,60 +162,11 @@ jobs:
       ${{ matrix.os }}
       ${{ matrix.continue-on-error && '(can fail)' }}
 
-    needs: [clang-format]
+    needs: [clang-format, filters]
 
     strategy:
       matrix:
-        include:
-        - SWIGLANG: csharp
-          INSTALL: 'true'
-        - SWIGLANG: csharp
-          os: windows-2025-vs2026
-        - SWIGLANG: csharp
-          INSTALL: 'true'
-          COMPILER: gcc
-          MSYS2_ENV: ucrt64
-        - SWIGLANG: java
-          VER: 8
-        - SWIGLANG: java
-          VER: 17
-        - SWIGLANG: java
-          VER: 21
-        - SWIGLANG: java
-          VER: 25
-        - SWIGLANG: java
-          COMPILER: gcc
-          MSYS2_ENV: ucrt64
-        - SWIGLANG: python
-          VER: '3.11'
-          SWIG_FEATURES: -builtin
-        - SWIGLANG: python
-          VER: '3.14'
-        - SWIGLANG: python
-          VER: '3.15'
-        - SWIGLANG: python
-          COMPILER: gcc
-          MSYS2_ENV: ucrt64
-# To fix - swig fails to link, see job failure: https://github.com/swig/swig/actions/runs/27424393216/job/81058274348
-#       - SWIGLANG: ruby
-#         COMPILER: gcc
-#         MSYS2_ENV: ucrt64
-        - SWIGLANG: ruby
-          VER: '3.2'
-          COMPILER: gcc
-          CPPSTD: c++11
-          MSYS2_ENV: ucrt64
-        - SWIGLANG: ruby
-          VER: '4.0'
-          COMPILER: gcc
-          MSYS2_ENV: ucrt64
-        - SWIGLANG: go
-          COMPILER: gcc
-          CSTD: gnu11
-          MSYS2_ENV: ucrt64
-        - SWIGLANG: r
-          COMPILER: gcc
-          MSYS2_ENV: ucrt64
+        include: ${{ fromJSON(needs.filters.outputs.matrix) }}
       # Run all of them, as opposed to aborting when one fails
       fail-fast: false
 
