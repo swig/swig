@@ -74,7 +74,7 @@ jobs:
           esac
 
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         show-progress: false
         persist-credentials: false
@@ -130,7 +130,7 @@ jobs:
       run: systeminfo | findstr /B /C:"OS Name" /B /C:"OS Version"
 
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         show-progress: false
         persist-credentials: false
