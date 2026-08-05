@@ -96,7 +96,7 @@ test:
 
 # Validating using the WDG offline validator - http://www.htmlhelp.com/tools/validator/offline/
 validate:
-	for a in $(SWIG_CHAPTERS); do validate --emacs $$a; done;
+	for a in $(SWIG_CHAPTERS); do validate --emacs $$a || exit 1; done;
 
 # Alternatively, using the Nu Html Checker (vnu), https://validator.github.io/validator/
 # It checks HTML5 only, so it reports the HTML 4.01 doctype of each chapter as an error.

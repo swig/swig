@@ -59,7 +59,7 @@ SWIGOPT += -Werror
 	$(setup)
 	+for f in `cat $(top_srcdir)/$(EXAMPLES)/$(TEST_SUITE)/$*.list` ; do \
 	  n=`printf "$$f" | tr -d '\r\n\t '`; \
-	  $(call swig_and_compile_cpp_helper,$${n},'$(SWIGOPT)') GOMOD="$*"; \
+	  $(call swig_and_compile_cpp_helper,$${n},'$(SWIGOPT)') GOMOD="$*" || exit 1; \
 	done
 	$(run_multi_testcase)
 
@@ -79,7 +79,7 @@ go_subdir_import.multicpptest:
 	GOMOD="go_subdir_import" \
 	$(LANGUAGE)$(VARIANT)_cpp;
 	+for f in testdir/go_subdir_import/go_subdir_import_c go_subdir_import_a ; do \
-	  $(call swig_and_compile_cpp_helper,$${f},'$(SWIGOPT)') GOMOD="go_subdir_import"; \
+	  $(call swig_and_compile_cpp_helper,$${f},'$(SWIGOPT)') GOMOD="go_subdir_import" || exit 1; \
 	done
 	$(run_multi_testcase)
 

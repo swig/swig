@@ -483,13 +483,13 @@ install-lib:
 	@for file in $(srcdir)/Lib/*.i $(srcdir)/Lib/*.swg $(srcdir)/Lib/linkruntime.c ; do \
 	    i=`basename $$file` ;				\
 	    echo "Installing $(DESTDIR)$(SWIG_LIB_INSTALL)/$$i";	\
-	    $(INSTALL_DATA) $$file $(DESTDIR)$(SWIG_LIB_INSTALL)/$$i;	\
+	    $(INSTALL_DATA) $$file $(DESTDIR)$(SWIG_LIB_INSTALL)/$$i || exit 1; \
 	    done;
 	@for lang in $(lib-languages) $(lib-modules);		\
 	    do							\
 	    echo "Installing language specific files for $$lang"; \
 	    dst=$(DESTDIR)$(SWIG_LIB_INSTALL)/$$lang;			\
-	    $(MKINSTDIRS) $$dst;				\
+	    $(MKINSTDIRS) $$dst || exit 1;			\
 	     (doti="`cd $(srcdir)/Lib/$$lang && ls *.i 2>/dev/null || echo ''`"; \
 	      dotswg="`cd $(srcdir)/Lib/$$lang && ls *.swg 2>/dev/null || echo ''`"; \
 	      if [ -f $(srcdir)/Lib/$$lang/extra-install.list ]; then	\
@@ -501,9 +501,9 @@ install-lib:
 	      else for file in $$doti $$dotswg $$extra;		\
 		  do						\
 		  echo "Installing $$dst/$$file";		\
-		  $(INSTALL_DATA) $(srcdir)/Lib/$$lang/$$file $$dst/$$file; \
+		  $(INSTALL_DATA) $(srcdir)/Lib/$$lang/$$file $$dst/$$file || exit 1; \
 		  done;						\
-	      fi) ; 						\
+	      fi) || exit 1;					\
 	done
 
 install-ccache:

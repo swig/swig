@@ -1111,7 +1111,7 @@ swig_and_compile_c =  \
 
 swig_and_compile_multi_cpp = \
 	for f in `cat $(top_srcdir)/$(EXAMPLES)/$(TEST_SUITE)/$*.list | $(FROMDOS)` ; do \
-	  $(call swig_and_compile_cpp_helper,$${f},'$(SWIGOPT)'); \
+	  $(call swig_and_compile_cpp_helper,$${f},'$(SWIGOPT)') || exit 1; \
 	done
 
 swig_and_compile_external =  \
