@@ -900,6 +900,10 @@ public:
            module);
 
     Printf(f_header, "#define SWIG_init    PyInit_%s\n\n", module);
+    // Used only when the free-threaded stable ABI is targeted (PEP 803): the module's
+    // PyModExport_<name> entry point, needed because PyModuleDef (and hence
+    // PyInit_<name>/PyModuleDef_Init) is unavailable when PyObject is opaque.
+    Printf(f_header, "#define SWIG_init_export    PyModExport_%s\n\n", module);
     Printf(f_runtime, "#define SWIG_name    \"%s\"\n", module);
 
     Printf(f_wrappers, "#ifdef __cplusplus\n");

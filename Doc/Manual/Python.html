@@ -4303,6 +4303,15 @@ Compatibility of user's custom typemaps is of course dependent on the Python API
 </p>
 
 <p>
+Python 3.15 adds a stable ABI for the free threading build of Python, known as abi3t (<a href="https://peps.python.org/pep-0803/">PEP 803</a>).
+It is enabled by defining <tt>Py_TARGET_ABI3T</tt>, such as <tt>-DPy_TARGET_ABI3T=0x030f0000</tt>, or by defining <tt>Py_LIMITED_API</tt> when compiling for the free threading build of Python 3.15 or later.
+SWIG detects this from the Python header files, so no SWIG command line option is needed apart from <tt>-nogil</tt>, as described in the <a href="#Python_free_threading">free threading</a> section, to declare that the module can run without the GIL.
+The wrapper code then does not depend on the layout of Python objects and the module is exported with the <tt>PyModExport_&lt;module name&gt;</tt> function in place of <tt>PyInit_&lt;module name&gt;</tt>.
+The <a href="#Python_builtin_types"><tt>-builtin</tt></a> option is not supported with abi3t and compiling the wrappers fails with an error.
+Module file names need an <tt>.abi3t.so</tt> or equivalent suffix, as a free threading Python does not import <tt>.abi3.so</tt> modules.
+</p>
+
+<p>
 As discussed in the official <a href="https://docs.python.org/3/c-api/stable.html">Python Stable ABI</a> documentation, there is no guarantee that code conforms to the Limited API or Stable ABI when defining <tt>Py_LIMITED_API</tt>.
 There are a number of recommendations and caveats detailed there which are worth studying.
 The Stable ABI is also evolving and being modified with each Python release.

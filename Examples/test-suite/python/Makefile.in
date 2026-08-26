@@ -110,6 +110,12 @@ ifeq (1,$(PY_ABI_311))
 CPP_TEST_CASES += pyabi311_bufferinterface
 endif
 
+# Test requiring python-3.15 minimum, to exercise -abi3t (the free-threaded stable ABI, PEP 803)
+PY_315:=$(shell test $(PY_VER_3_DIGIT) -ge 315 && echo "1")
+ifeq (1,$(PY_315))
+CPP_TEST_CASES += python_abi3t
+endif
+
 # Test requiring python-3.11 minimum if using Py_LIMITED_API if and only if python>=3.13
 ifeq (1,$(PY_ABI_311))
 CPP_TEST_CASES += python_pybuffer
@@ -159,6 +165,12 @@ VALGRIND_OPT += --suppressions=pythonswig.supp
 SWIGOPT += -Werror
 
 # Custom tests - tests with additional commandline options
+python_abi3t.cpptest: SWIGOPT += -nogil
+# -abi3t does not support -builtin or -O (-fastproxy) yet, so drop them from a globally configured SWIG_FEATURES, such as in the CI "-builtin -O" jobs.
+python_abi3t.cpptest: override SWIG_FEATURES := $(filter-out -builtin -O -fastproxy,$(SWIG_FEATURES))
+python_abi3t.cpptest: override SWIGOPT := $(filter-out -builtin -O -fastproxy,$(SWIGOPT))
+# Build for the real abi3t target, whatever PY_ABI_VER or the interpreter, so the one module loads in GIL enabled and free threading Python.
+python_abi3t.cpptest: swig_and_compile_cpp = $(call swig_and_compile_cpp_helper,python_abi3t,'$(SWIGOPT)' PY_ABI_VER= PY_ABI3T=3.15)
 python_flatstaticmethod.cpptest: SWIGOPT += -flatstaticmethod
 python_nokwargs_keyword.cpptest: SWIGOPT += -keyword
 python_typehints.cpptest: SWIGOPT += -typehints
@@ -173,11 +185,11 @@ python_annotations_c.cpptest: override SWIG_FEATURES := $(filter-out -typehints,
 python_annotations_variable_c.cpptest: override SWIG_FEATURES := $(filter-out -typehints,$(SWIG_FEATURES))
 
 # Make sure just python_runtime_data_builtin.i uses the -builtin option. Note: does not use python_runtime_data.list for all steps.
-# PY_ABI_VER is unset for python_runtime_data_builtin before 3.10, as -builtin requires Py_LIMITED_API 3.10 or later
+# PY_ABI_VER is unset for python_runtime_data_builtin before 3.10, as -builtin requires Py_LIMITED_API 3.10 or later, and for abi3t
 python_runtime_data.multicpptest: override SWIG_FEATURES := $(filter-out -builtin,$(SWIG_FEATURES))
 python_runtime_data.multicpptest: override SWIGOPT := $(filter-out -builtin,$(SWIGOPT))
 python_runtime_data.multicpptest: swig_and_compile_multi_cpp = \
-	$(call swig_and_compile_cpp_helper,python_runtime_data_builtin,'$(SWIGOPT) -builtin' $(if $(PY_ABI_310),,PY_ABI_VER=)) && \
+	$(call swig_and_compile_cpp_helper,python_runtime_data_builtin,'$(SWIGOPT) -builtin' $(if $(PY_ABI3T),PY_ABI_VER= PY_ABI3T=,$(if $(PY_ABI_310),,PY_ABI_VER=))) && \
 	$(call swig_and_compile_cpp_helper,python_runtime_data_nobuiltin,'$(SWIGOPT)')
 
 # Rules for the different types of tests

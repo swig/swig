@@ -549,7 +549,7 @@ SwigPyBuiltin_InitBases(PyTypeObject **bases) {
 SWIGINTERN PyObject *
 SwigPyBuiltin_ThisClosure (PyObject *self, void *SWIGUNUSEDPARM(closure)) {
   PyObject *result;
-  result = (PyObject *)SWIG_Python_GetSwigThis(self);
+  result = SWIG_Python_GetSwigThisObject(self);
   return result;
 }
 

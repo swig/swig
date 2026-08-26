@@ -128,8 +128,8 @@
   if ($result) {
     PyObject *robj = PyObject_CallMethod($result, (char *)"__deref__", NULL);
     if (robj && !PyErr_Occurred()) {
-      PyObject *resultthis = (PyObject *) SWIG_Python_GetSwigThis($result);
-      PyObject *robjthis = (PyObject *) SWIG_Python_GetSwigThis(robj);
+      PyObject *resultthis = SWIG_Python_GetSwigThisObject($result);
+      PyObject *robjthis = SWIG_Python_GetSwigThisObject(robj);
       if (resultthis && robjthis) {
         PyObject *appended = SwigPyObject_append(resultthis, robjthis);
         SWIG_Py_XDECREF(appended);
