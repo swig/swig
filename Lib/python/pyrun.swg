@@ -2349,8 +2349,6 @@ SWIG_Python_NewShadowInstance(SwigPyClientData *data, PyObject *swig_this)
           if (SWIG_Python_SetSwigThis(inst, swig_this) == -1) {
             SWIG_Py_DECREF(inst);
             inst = 0;
-          } else {
-            PyType_Modified(Py_TYPE(inst));
           }
         }
       }
