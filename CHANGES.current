@@ -16,6 +16,12 @@ Version 4.6.0 (in progress)
 
             Before, the elements could only be accessed by index with get().
 
+2026-12-16: jgillis
+            [Python] Add python:stub:skip to suppress automatic .pyi declarations
+            for selected functions, methods and constructors while retaining their
+            runtime wrappers. Custom declarations supplied with %pythonstubcode
+            are preserved.
+
 2026-12-16: wsfulton
             [C] Add the %proxycode directive for adding C++ code to a C++ wrapper class, such as:
 
