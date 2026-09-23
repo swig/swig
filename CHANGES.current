@@ -3677,6 +3677,11 @@ Version 4.6.0 (in progress)
             Typemap code that is just "pass" is deprecated and now gives warning 128. Support
             for it will be removed in a future release.
 
+2026-10-05: vadz
+            Fix classes deriving from an abstract class being wrongly considered abstract, and
+            not getting any constructors, when they override a pure virtual function with
+            default arguments without repeating the defaults.
+
 2026-10-05: wsfulton
             [R] Fix reading a char array variable or member, such as 'char [4]' or 'char []', or
             a reference to a char array returned from a function, which failed with an error such
