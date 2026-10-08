@@ -634,6 +634,7 @@ namespace swig {
         SWIG_fail;
       }
     }
+    %typemap(pytyping) SWIGPY_SLICEOBJECT* "slice"
 
     void __delitem__(difference_type i) throw (std::out_of_range, std::invalid_argument) {
       swig::erase(self, swig::getpos(self, i));
