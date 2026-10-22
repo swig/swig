@@ -350,15 +350,20 @@ bool SWIGJSC_ValueIsArray(JSContextRef context, JSValueRef value) {
   return false;
 }
 
+/* *state: 0 nothing appended yet, 1 value holds one output, 2 value is the array built here */
 SWIGRUNTIME
-JSValueRef SWIGJSC_AppendOutput(JSContextRef context, JSValueRef value, JSValueRef obj) {
+JSValueRef SWIGJSC_AppendOutput(JSContextRef context, JSValueRef value, JSValueRef obj, int isvoid, int *state) {
   JSObjectRef arr;
   unsigned int length;
 
-  if (JSValueIsUndefined(context, value)) {
-    arr = JSObjectMakeArray(context, 0, 0, 0);
-  } else if (!SWIGJSC_ValueIsArray(context, value)) {
+  if (*state == 0 && (isvoid || !value)) {
+    *state = 1;
+    return obj;
+  }
+
+  if (*state != 2 || !SWIGJSC_ValueIsArray(context, value)) {
     arr = JSObjectMakeArray(context, 1, &value, 0);
+    *state = 2;
   } else {
     arr = JSValueToObject(context, value, 0);
   }

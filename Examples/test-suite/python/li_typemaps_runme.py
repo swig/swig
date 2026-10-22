@@ -17,3 +17,9 @@ with swig_assert_raises(TypeError):
     inr_int(None)
 with swig_assert_raises(TypeError):
     inoutr_int(None)
+
+# Pointer INPUT and INOUT typemaps accept None
+swig_check(in_int_null(None), True)
+swig_check(in_int_null(5), False)
+swig_check(inout_int_null(None), None)
+swig_check(inout_int_null(5), 6)

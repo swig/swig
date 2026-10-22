@@ -490,17 +490,20 @@ SWIGV8_VALUE SWIGV8_NewPackedObj(void *data, size_t size, swig_type_info *type) 
  *
  * ---------------------------------------------------------------------------*/
 
+/* *state: 0 nothing appended yet, 1 result holds one output, 2 result is the array built here */
 SWIGRUNTIME
+SWIGV8_VALUE SWIGV8_AppendOutput(SWIGV8_VALUE result, SWIGV8_VALUE obj, int isvoid, int *state) {
+  if (*state == 0 && (isvoid || result.IsEmpty())) {
+    *state = 1;
+    return obj;
+  }
 
-SWIGV8_VALUE SWIGV8_AppendOutput(SWIGV8_VALUE result, SWIGV8_VALUE obj) {
   SWIGV8_HANDLESCOPE_ESC();
-  
-  if (result->IsUndefined()) {
-    result = SWIGV8_ARRAY_NEW(0);
-  } else if (!result->IsArray()) {
+  if (*state != 2 || !result->IsArray()) {
     SWIGV8_ARRAY tmparr = SWIGV8_ARRAY_NEW(0);
     SWIGV8_ARRAY_SET(tmparr, 0, result);
     result = tmparr;
+    *state = 2;
   }
 
   SWIGV8_ARRAY arr = SWIGV8_ARRAY::Cast(result);

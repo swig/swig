@@ -592,6 +592,7 @@ CPP_TEST_CASES += \
 	typemap_namespace \
 	typemap_ns_using \
 	typemap_numinputs \
+	typemap_numoutputs \
 	typemap_template \
 	typemap_template_parm_typedef \
 	typemap_template_parms \

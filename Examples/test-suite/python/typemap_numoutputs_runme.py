@@ -1,4 +1,4 @@
-from python_typemap_numoutputs import *
+from typemap_numoutputs import *
 from swig_test_utils import *
 
 # An out typemap with numoutputs=0 does not contribute a returned value, so only the
@@ -16,3 +16,8 @@ with swig_assert_raises(RuntimeError):
 # value is returned on its own rather than appended to the None the out typemap sets.
 swig_check(user_void_out(), 11)
 swig_check(user_void_out_two(), [11, 12])
+
+# A non-void out typemap without numoutputs=0 that returns None still contributes to the result.
+swig_check(void_maker_none(), None)
+swig_check(void_maker_one(), [None, 11])
+swig_check(void_maker_two(), [None, 11, 12])

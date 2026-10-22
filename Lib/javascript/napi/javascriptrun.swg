@@ -430,15 +430,19 @@ int SWIG_NAPI_ConvertPacked(Napi::Value valRef, void *ptr, size_t size, swig_typ
  *
  * ---------------------------------------------------------------------------*/
 
+/* *state: 0 nothing appended yet, 1 result holds one output, 2 result is the array built here */
 SWIGRUNTIME
+Napi::Value SWIG_NAPI_AppendOutput(Napi::Env env, Napi::Value result, Napi::Value obj, int isvoid, int *state) {
+  if (*state == 0 && (isvoid || result.IsEmpty())) {
+    *state = 1;
+    return obj;
+  }
 
-Napi::Value SWIG_NAPI_AppendOutput(Napi::Env env, Napi::Value result, Napi::Value obj) {
-  if (result.IsUndefined()) {
-    result = Napi::Array::New(env);
-  } else if (!result.IsArray()) {
+  if (*state != 2 || !result.IsArray()) {
     Napi::Array tmparr = Napi::Array::New(env);
     tmparr.Set(static_cast<uint32_t>(0), result);
     result = tmparr;
+    *state = 2;
   }
 
   Napi::Array arr = result.As<Napi::Array>();
