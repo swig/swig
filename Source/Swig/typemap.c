@@ -980,6 +980,7 @@ static Hash *typemap_search_multi(const_String_or_char_ptr tmap_method, ParmList
   SwigType *type;
   SwigType *mtype = 0;
   String *name;
+  String *qpname = 0;
   String *multi_tmap_method;
   Hash *tm;
   Hash *tm1 = 0;
@@ -991,8 +992,19 @@ static Hash *typemap_search_multi(const_String_or_char_ptr tmap_method, ParmList
   type = Getattr(parms, "type");
   name = Getattr(parms, "name");
 
+  /* Compute the qualified name from 'sym:symtab', so that a typemap written for a qualified member name matches a
+     setter parameter built with NewParmNode(). */
+  if (name && Getattr(parms, "sym:symtab")) {
+    String *qsn = Swig_symbol_qualified(parms);
+    if (qsn && Len(qsn)) {
+      qpname = NewStringf("%s::%s", qsn, name);
+    }
+    Delete(qsn);
+  }
+
   /* Try to find a match on the first type */
-  tm = typemap_search(tmap_method, type, name, 0, &mtype, parms);
+  tm = typemap_search(tmap_method, type, name, qpname, &mtype, parms);
+  Delete(qpname);
   if (tm) {
     SwigType *vla = Swig_vla_parameter_type(type, parms);
     SwigType *declared = Swig_vla_declared_type(type, parms);
@@ -1683,7 +1695,8 @@ static String *Swig_typemap_lookup_impl(const_String_or_char_ptr tmap_method, No
      * struct Foo {
      *   int *foo(int bar)   ->  Foo::foo
      * };
-     * Note that if node is a parameter (Parm *) then there will be no symbol table attached to the Parm *.
+     * A parameter built with NewParmNode() carries the symbol table of the node it was built from, so it qualifies
+     * in the same way.
      */
     String *qsn;
     if (Swig_scopename_check(pname)) {
@@ -1697,8 +1710,8 @@ static String *Swig_typemap_lookup_impl(const_String_or_char_ptr tmap_method, No
     qsn = Swig_symbol_qualified(node);
     if (qsn && Len(qsn)) {
       qpname = NewStringf("%s::%s", qsn, noscope_pname);
-      Delete(qsn);
     }
+    Delete(qsn);
   }
 
   tm = typemap_search(tmap_method, type, noscope_pname, qpname, &mtype, node);
