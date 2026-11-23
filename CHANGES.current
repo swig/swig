@@ -5944,4 +5944,3 @@ Version 4.6.0 (in progress)
 
             is now annotated -> "bool" rather than
             -> "typing.List[typing.Union[bool, None]]".
-
