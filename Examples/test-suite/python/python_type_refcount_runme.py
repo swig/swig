@@ -66,3 +66,8 @@ else:
         python_type_refcount.cvar.Item_static_member = i
         swig_check(python_type_refcount.get_static_member(), i)
         swig_check(python_type_refcount.cvar.Item_static_member, i)
+# The 'this' and 'thisown' descriptors shared by the -builtin classes are only held by the class dicts, as is the descriptor for x
+if python_type_refcount.is_python_builtin():
+    x_refcount = sys.getrefcount(python_type_refcount.Item.__dict__["x"])
+    swig_check(sys.getrefcount(python_type_refcount.Item.__dict__["this"]), x_refcount)
+    swig_check(sys.getrefcount(python_type_refcount.Item.__dict__["thisown"]), x_refcount)

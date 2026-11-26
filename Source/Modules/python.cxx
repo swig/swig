@@ -956,6 +956,11 @@ public:
 
     Dump(varlinks, f_init);
 
+    if (builtin) {
+      // The dict of each class holds its own reference to these descriptors
+      Printf(f_init, "  SWIG_Py_DECREF(this_descr);\n");
+      Printf(f_init, "  SWIG_Py_DECREF(thisown_descr);\n");
+    }
     Printf(f_init, "  return 0;\n");
     Printf(f_init, "}\n");
 
