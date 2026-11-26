@@ -133,6 +133,9 @@ SWIG_runtime_data_module(void) {
    The type is copied only while it is not ready, so a retry after PyModule_AddObject() failed does not overwrite the readied type. */
 SWIGINTERN int
 SWIG_Python_ReadyStaticType(PyTypeObject *type, const PyTypeObject *type_template, PyTypeObject *base, const char *name) {
+  PyObject *runtime_data_module = SWIG_runtime_data_module();
+  if (!runtime_data_module)
+    return -1;
   if (!PyType_HasFeature(type, Py_TPFLAGS_READY)) {
     *type = *type_template;
     if (base)
@@ -140,7 +143,7 @@ SWIG_Python_ReadyStaticType(PyTypeObject *type, const PyTypeObject *type_templat
     if (PyType_Ready(type) < 0)
       return -1;
   }
-  if (PyModule_AddObject(SWIG_runtime_data_module(), name, (PyObject *)type) != 0)
+  if (PyModule_AddObject(runtime_data_module, name, (PyObject *)type) != 0)
     return -1;
   SWIG_Py_INCREF((PyObject *)type);
   return 0;
@@ -436,8 +439,8 @@ SwigVarLink_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT,
     slots
   };
-  PyObject *pytype = PyType_FromSpec(&spec);
   PyObject *runtime_data_module = SWIG_runtime_data_module();
+  PyObject *pytype = runtime_data_module ? PyType_FromSpec(&spec) : NULL;
   if (pytype && PyModule_AddObject(runtime_data_module, "SwigVarLink", pytype) != 0) {
     SWIG_Py_DECREF(pytype);
     return NULL;
@@ -1130,8 +1133,8 @@ SwigPyObject_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT|Py_TPFLAGS_BASETYPE,
     slots
   };
-  PyObject *pytype = PyType_FromSpec(&spec);
   PyObject *runtime_data_module = SWIG_runtime_data_module();
+  PyObject *pytype = runtime_data_module ? PyType_FromSpec(&spec) : NULL;
 #if !defined(Py_LIMITED_API)
 /* While this __dictoffset__ is only used with the builtin wrappers, SwigPyObject ought to be
    identical when created for use by proxy class wrappers in case it is shared across multiple modules. */
@@ -1354,8 +1357,8 @@ SwigPyPacked_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT,
     slots
   };
-  PyObject *pytype = PyType_FromSpec(&spec);
   PyObject *runtime_data_module = SWIG_runtime_data_module();
+  PyObject *pytype = runtime_data_module ? PyType_FromSpec(&spec) : NULL;
   if (pytype && PyModule_AddObject(runtime_data_module, "SwigPyPacked", pytype) != 0) {
     SWIG_Py_DECREF(pytype);
     return NULL;

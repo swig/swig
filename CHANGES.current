@@ -70,8 +70,9 @@ Version 4.6.0 (in progress)
 2026-11-20: wsfulton
             [Python] #3602 Fix a seg fault in SWIG_NewPointerObj() and SWIG_NewPackedObj() called
             from code using the external runtime header from swig -external-runtime if the SWIG
-            runtime Python type for the object could not be created, for example when out of
-            memory. They now return NULL with the Python exception set, such as a MemoryError.
+            runtime Python type for the object, or the swig_runtime_data module holding the SWIG
+            runtime types, could not be created, for example when out of memory. They now return
+            NULL with the Python exception set, such as a MemoryError.
 
 2026-11-18: jackvreeken
             [Python] #3611 Faster overload resolution when not using -builtin and an argument,
