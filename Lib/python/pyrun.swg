@@ -239,12 +239,9 @@ SWIG_Python_CheckNoKeywords(PyObject *kwargs, const char *name) {
 /*
   Helper for static pointer initialization for both C and C++ code, for example
   static PyObject *SWIG_STATIC_POINTER(MyVar) = NewSomething(...);
+  The pointer is initialized again on each call while it is NULL, such as after NewSomething() failed.
 */
-#ifdef __cplusplus
-#define SWIG_STATIC_POINTER(var)  var
-#else
 #define SWIG_STATIC_POINTER(var)  var = 0; if (!var) var
-#endif
 
 #ifdef __cplusplus
 extern "C" {
