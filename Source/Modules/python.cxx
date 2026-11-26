@@ -4362,7 +4362,6 @@ public:
     if (!have_globals) {
       Printf(f_init, "\t globals = SWIG_globals();\n");
       Printf(f_init, "\t if (!globals) {\n");
-      Printf(f_init, "     PyErr_SetString(PyExc_TypeError, \"Failure to create SWIG globals.\");\n");
       Printf(f_init, "\t   return -1;\n");
       Printf(f_init, "\t }\n");
       Printf(f_init, "\t PyDict_SetItemString(md, \"%s\", globals);\n", global_name);

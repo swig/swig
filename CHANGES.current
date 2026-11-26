@@ -10,7 +10,7 @@ Version 4.6.0 (in progress)
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a
-            SystemError and now raise an appropriate exception, such as MemoryError, instead.
+            SystemError or TypeError and now raise an appropriate exception, such as MemoryError.
 
 2026-11-25: wsfulton
             [Python] Fix crashes using a Python class deriving from the SwigPyObject type, which is
