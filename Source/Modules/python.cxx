@@ -4366,8 +4366,11 @@ public:
       Printf(f_init, "\t }\n");
       Printf(f_init, "\t PyDict_SetItemString(md, \"%s\", globals);\n", global_name);
       emitLowLevelStubVariable(global_name);
-      if (builtin)
-        Printf(f_init, "\t SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\");\n", global_name);
+      if (builtin) {
+        Printf(f_init, "\t if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", global_name);
+        Printf(f_init, "\t   return -1;\n");
+        Printf(f_init, "\t }\n");
+      }
       have_globals = 1;
       if (shadow && !(shadow & PYSHADOW_MEMBER)) {
         if (!builtin)
@@ -4457,7 +4460,9 @@ public:
     Printf(varlinks, "\t SWIG_addvarlink(globals, \"%s\", %s, %s);\n", iname, vargetname, varsetname);
     if (builtin && shadow && !assignable && !in_class) {
       Printf(varlinks, "\t PyDict_SetItemString(md, \"%s\", PyObject_GetAttrString(globals, \"%s\"));\n", iname, iname);
-      Printf(varlinks, "\t SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\");\n", iname);
+      Printf(varlinks, "\t if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", iname);
+      Printf(varlinks, "\t   return -1;\n");
+      Printf(varlinks, "\t }\n");
     }
     Delete(vargetname);
     Delete(varsetname);
@@ -5460,7 +5465,9 @@ public:
     Printf(f_init, "      SWIG_Py_DECREF((PyObject *)builtin_pytype);\n");
     Printv(f_init, "      return -1;\n", NIL);
     Printf(f_init, "    }\n", symname);
-    Printf(f_init, "    SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\");\n", symname);
+    Printf(f_init, "    if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", symname);
+    Printv(f_init, "      return -1;\n", NIL);
+    Printv(f_init, "    }\n", NIL);
     if (Getattr(n, "python:tp_init_doc")) {
       /* Replace the default tp_init slot wrapper for __init__ with a method descriptor that carries
          the doxygen docstring. type.__call__ still uses the tp_init slot for instantiation. */

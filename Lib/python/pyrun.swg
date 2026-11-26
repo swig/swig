@@ -84,11 +84,12 @@ SWIG_Python_SetErrorMsg(PyObject *errtype, const char *msg) {
 
 #if defined(SWIGPYTHON_BUILTIN)
 
-SWIGINTERN void
+SWIGINTERN int
 SwigPyBuiltin_AddPublicSymbol(PyObject *seq, const char *key) {
   PyObject *s = PyUnicode_InternFromString(key);
-  PyList_Append(seq, s);
-  SWIG_Py_DECREF(s);
+  int res = s ? PyList_Append(seq, s) : -1;
+  SWIG_Py_XDECREF(s);
+  return res;
 }
 
 SWIGINTERN void

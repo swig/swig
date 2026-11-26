@@ -326,10 +326,14 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
     return -1;
   }
   SWIG_Py_DECREF(public_interface);
-  for (i = 0; SwigMethods[i].ml_name != NULL; ++i)
-    SwigPyBuiltin_AddPublicSymbol(public_interface, SwigMethods[i].ml_name);
-  for (i = 0; swig_const_table[i].name != 0; ++i)
-    SwigPyBuiltin_AddPublicSymbol(public_interface, swig_const_table[i].name);
+  for (i = 0; SwigMethods[i].ml_name != NULL; ++i) {
+    if (SwigPyBuiltin_AddPublicSymbol(public_interface, SwigMethods[i].ml_name) != 0)
+      return -1;
+  }
+  for (i = 0; swig_const_table[i].name != 0; ++i) {
+    if (SwigPyBuiltin_AddPublicSymbol(public_interface, swig_const_table[i].name) != 0)
+      return -1;
+  }
 #endif
 
   SWIG_InstallConstants(d,swig_const_table);
