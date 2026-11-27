@@ -299,6 +299,11 @@ Version 4.6.0 (in progress)
             that wrapper and the C++ object it owned were never freed. They are now freed with the
             object.
 
+2026-11-27: davidcl
+            [Scilab] Generate loader.sce, builder.sce and the gateway XML files in the
+            directory set by -outdir, instead of the current directory, like the other
+            language specific files.
+
 2026-11-27: wsfulton
             Bump SWIG_RUNTIME_VERSION to 6 due to a change in the layout of the Python runtime type
             SwigPyObject. For every target language, modules built with SWIG 4.4 and 4.5 no longer
