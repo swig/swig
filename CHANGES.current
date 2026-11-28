@@ -8,6 +8,15 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-11-28: wsfulton
+            [Python] Fix a module not sharing SWIG's runtime type data about its wrapped C/C++ types
+            with the other modules when it was the first SWIG module imported into a sub-interpreter
+            and no other interpreter had imported it. Passing an object between it and a module used
+            by the other interpreters failed with a TypeError. Its functions also returned objects
+            without their class. All the modules in a process now share this runtime type data, except
+            before Python 3.8 or with the limited API, which cannot reach the main interpreter where the
+            data is kept.
+
+2026-11-28: wsfulton
             [Python] #3567 Fix using a module in more than one interpreter sharing the GIL, such as the
             sub-interpreters an application embedding Python makes with Py_NewInterpreter():
 

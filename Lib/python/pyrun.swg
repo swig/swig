@@ -2222,6 +2222,16 @@ SWIG_Python_TypeCache(void) {
   return Swig_TypeCache_global;
 }
 
+/* The capsule wrapping the module information is also kept in the state dict of the main interpreter, so that a module first
+   imported into a (sub-)interpreter using no other module joins the list of the modules of the other interpreters, which unifies
+   their types. The limited API has no PyInterpreterState_Main() to find the main interpreter and Python before 3.8 has no
+   PyInterpreterState_GetDict(). A module then starts a new list, joined to the other list but with its types not unified
+   when a module of the other list is imported. The capsule and even the state dict can be created by a sub-interpreter,
+   which they then outlive. */
+#if !defined(SWIG_LINK_RUNTIME) && !defined(Py_LIMITED_API) && PY_VERSION_HEX >= 0x03080000
+# define SWIGPY_PROCESS_CAPSULE
+#endif
+
 SWIGRUNTIME swig_module_info *
 SWIG_Python_GetModule(void *SWIGUNUSEDPARM(clientdata)) {
 #ifdef SWIG_LINK_RUNTIME
@@ -2236,6 +2246,26 @@ SWIG_Python_GetModule(void *SWIGUNUSEDPARM(clientdata)) {
     PyErr_Clear();
     type_pointer = (void *)0;
   }
+#ifdef SWIGPY_PROCESS_CAPSULE
+  /* The first module used in a (sub-)interpreter adds the capsule kept in the main interpreter */
+  if (!type_pointer) {
+    PyObject *dict = PyInterpreterState_GetDict(PyInterpreterState_Main());
+    PyObject *capsule = 0;
+    if (dict)
+      SWIG_PyDict_GetItemStringRef(dict, SWIGPY_CAPSULE_NAME, &capsule);
+    if (capsule && PyCapsule_IsValid(capsule, SWIGPY_CAPSULE_NAME)) {
+      type_pointer = PyCapsule_GetPointer(capsule, SWIGPY_CAPSULE_NAME);
+      if (SWIG_Python_AddRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME, capsule) != 0) {
+        SWIG_Py_DECREF(capsule);
+        type_pointer = (void *)0;
+      }
+    } else {
+      SWIG_Py_XDECREF(capsule);
+    }
+    if (PyErr_Occurred())
+      PyErr_Clear();
+  }
+#endif
 #endif
   return (swig_module_info *) type_pointer;
 }
@@ -2340,7 +2370,8 @@ SWIG_Python_DestroyModule(PyObject *obj)
 }
 
 /* Add the capsule wrapping the module information to the swig_runtime_data module of the current (sub-)interpreter. A module
-   already loaded into another (sub-)interpreter adds the capsule it uses there, as every (sub-)interpreter shares the types. */
+   already loaded into another (sub-)interpreter adds the capsule it uses there, as every (sub-)interpreter shares the types.
+   A new capsule is also kept in the state dict of the main interpreter. */
 SWIGRUNTIME void
 SWIG_Python_SetModule(swig_module_info *swig_module) {
   PyObject *pointer = Swig_Capsule_global;
@@ -2354,6 +2385,11 @@ SWIG_Python_SetModule(swig_module_info *swig_module) {
   pointer = PyCapsule_New((void *) swig_module, SWIGPY_CAPSULE_NAME, 0);
   if (pointer) {
     if (SWIG_Python_AddRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME, pointer) == 0) {
+#ifdef SWIGPY_PROCESS_CAPSULE
+      PyObject *dict = PyInterpreterState_GetDict(PyInterpreterState_Main());
+      if (dict)
+        PyDict_SetItemString(dict, SWIGPY_CAPSULE_NAME, pointer);
+#endif
       PyCapsule_SetDestructor(pointer, SWIG_Python_DestroyModule);
       Swig_Capsule_global = pointer;
     } else {
@@ -2362,9 +2398,9 @@ SWIG_Python_SetModule(swig_module_info *swig_module) {
   }
 }
 
-/* The owning wrappers of a module loaded after the first one, which created the capsule wrapping the module information,
-   take a reference on the capsule too. The pointer is borrowed, as in the first module, and forgotten when the capsule is
-   destroyed. Returns -1 with an exception set on failure. */
+/* A module loaded after the first one, which created the capsule wrapping the module information, keeps the capsule too, so
+   that it adds the capsule to the swig_runtime_data module of another (sub-)interpreter importing it. The pointer is borrowed,
+   as in the first module. It is forgotten when the capsule is destroyed. Returns -1 with an exception set on failure. */
 SWIGRUNTIME int
 SWIG_Python_UseCapsule(void) {
   PyObject *capsule;
