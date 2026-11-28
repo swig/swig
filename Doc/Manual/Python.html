@@ -157,6 +157,12 @@
 </ul>
 <li><a href="#Python_free_threading">Free threading Python</a>
 </ul>
+<li><a href="#Python_subinterpreters">Sub-interpreters</a>
+<ul>
+<li><a href="#Python_subinterpreters_not_supported">Main interpreter only</a>
+<li><a href="#Python_subinterpreters_shared_gil">Sub-interpreters sharing the GIL</a>
+<li><a href="#Python_subinterpreters_own_gil">Sub-interpreters with their own GIL</a>
+</ul>
 </ul>
 </div>
 <!-- INDEX -->
@@ -2722,6 +2728,7 @@ The runtime module contains the following:
 
 <ol>
   <li> A <a href="https://docs.python.org/3/c-api/capsule.html">Python Capsule</a> containing a pointer to the underlying C module data structure used by the runtime type checker. For multiple modules to access the common runtime implementation. The Capsule is named <tt>type_pointer_capsule</tt> except when using <tt>-builtin</tt> when it is instead called <tt>type_pointer_capsule_builtin</tt>.</li>
+  <li> A Capsule holding the runtime data of the Python interpreter, such as the types below. It is named <tt>interpreter_capsule</tt>, or <tt>interpreter_capsule_builtin</tt> when using <tt>-builtin</tt>. Each interpreter has its own runtime module, see <a href="#Python_subinterpreters">Sub-interpreters</a>.</li>
   <li> The builtin type <tt>SwigPyObject</tt> - Swig object holding a C/C++ pointer. For 'normal' pointers, that is, not for function pointers nor member function pointers.</li>
   <li> The builtin type <tt>SwigPyObjectType</tt> - Metaclass for SWIG wrapped types. Only used by <tt>-builtin</tt>.</li>
   <li> The builtin type <tt>SwigPyPacked</tt> - Swig object holding a C/C++ function pointer. For C pointers to a function or C++ member function pointers.</li>
@@ -2747,7 +2754,7 @@ The interpreter session below demonstrates this with a SWIG generated module cal
 &gt;&gt;&gt; import swig_runtime_data6
 &gt;&gt;&gt; dir(swig_runtime_data6)
 ['SwigPyObject', 'SwigPyPacked', 'SwigVarLink', '__doc__', '__loader__', '__name__', '__package__',
-'__spec__', 'type_pointer_capsule']
+'__spec__', 'interpreter_capsule', 'type_pointer_capsule']
 </pre>
 </div>
 
@@ -2759,7 +2766,8 @@ The output when using <tt>-builtin</tt> is of course slightly different:
 <pre>
 &gt;&gt;&gt; dir(swig_runtime_data6)
 ['SwigPyObject', 'SwigPyObjectType', 'SwigPyPacked', 'SwigPyStaticVar', 'SwigVarLink', '__doc__',
-'__loader__', '__name__', '__package__', '__spec__', 'type_pointer_capsule_builtin']
+'__loader__', '__name__', '__package__', '__spec__', 'interpreter_capsule_builtin',
+'type_pointer_capsule_builtin']
 </pre>
 </div>
 
@@ -8464,6 +8472,16 @@ However, this does not automatically make the code thread-safe for using in a fr
 the code being wrapped by SWIG to also be thread-safe.
 Users must also write thread-safe code and prevent unsafe shared mutation using either Python-level locking in
 Python code or using C/C++ native locking.
+Sub-interpreters are supported, except those running at the same time in different threads, which a module built with
+<tt>-nogil</tt> allows, see the next section, <a href="#Python_subinterpreters">Sub-interpreters</a>.
+</p>
+
+<p>
+The SWIG runtime keeps C data that every SWIG module in the process shares, such as the list of the wrapped C/C++ types.
+A module changes it without a lock when it is imported.
+So import the modules built with <tt>-nogil</tt> from one thread before starting the threads using them.
+Importing modules at the same time in different threads can give the modules separate lists of the types or crash the
+program.
 </p>
 
 <p>
@@ -8477,6 +8495,154 @@ an explicit locking system for it and should not rely on the GIL to protect it.
 <p>
 <b>Compatibility Note:</b> Support for free threading Python was added in SWIG-4.4.0.
 </p>
+
+<H2 id="Python_subinterpreters">35.14 Sub-interpreters</H2>
+
+
+<p>
+An application embedding Python can run more than one Python interpreter in a process.
+The interpreters other than the main one are called sub-interpreters. There are two kinds of them.
+A sub-interpreter can share the Global Interpreter Lock (GIL) with the main interpreter, as the sub-interpreters created by
+<a href="https://docs.python.org/3/c-api/subinterpreters.html#c.Py_NewInterpreter">Py_NewInterpreter()</a> do.
+A sub-interpreter can instead have a GIL of its own, as the sub-interpreters created by the
+<a href="https://docs.python.org/3/library/concurrent.interpreters.html">concurrent.interpreters</a> module of Python 3.14
+and later do.
+<a href="https://docs.python.org/3/c-api/subinterpreters.html#c.Py_NewInterpreterFromConfig">Py_NewInterpreterFromConfig()</a>
+can create either kind.
+</p>
+
+<p>
+An extension module says which interpreters can import it with the value of its
+<a href="https://docs.python.org/3/c-api/module.html#c.Py_mod_multiple_interpreters">Py_mod_multiple_interpreters</a>
+slot, from Python 3.12:
+</p>
+
+<ul>
+  <li><tt>Py_MOD_MULTIPLE_INTERPRETERS_NOT_SUPPORTED</tt>: only the main interpreter, see
+      <a href="#Python_subinterpreters_not_supported">Main interpreter only</a>.</li>
+  <li><tt>Py_MOD_MULTIPLE_INTERPRETERS_SUPPORTED</tt>: sub-interpreters sharing the GIL too, see
+      <a href="#Python_subinterpreters_shared_gil">Sub-interpreters sharing the GIL</a>.
+      This is the default value used for a module that does not specify this slot.</li>
+  <li><tt>Py_MOD_PER_INTERPRETER_GIL_SUPPORTED</tt>: sub-interpreters with their own GIL too, see
+      <a href="#Python_subinterpreters_own_gil">Sub-interpreters with their own GIL</a>.</li>
+</ul>
+
+<p>
+A SWIG generated module has no <tt>Py_mod_multiple_interpreters</tt> slot, so it supports sub-interpreters sharing the
+GIL, but not sub-interpreters with their own GIL.
+</p>
+
+<H3 id="Python_subinterpreters_not_supported">35.14.1 Main interpreter only</H3>
+
+
+<p>
+A module with the <tt>Py_MOD_MULTIPLE_INTERPRETERS_NOT_SUPPORTED</tt> value is meant for the main interpreter only.
+SWIG does not generate such a module.
+Note that the value does not stop every sub-interpreter from importing the module.
+Python only refuses the import in a sub-interpreter that checks the extension modules it imports, which a sub-interpreter
+created by <tt>Py_NewInterpreter()</tt> does only in a free threading build of Python.
+</p>
+
+<H3 id="Python_subinterpreters_shared_gil">35.14.2 Sub-interpreters sharing the GIL</H3>
+
+
+<p>
+A SWIG generated module can be imported into any number of interpreters that share the GIL, such as the sub-interpreters
+created by <tt>Py_NewInterpreter()</tt>.
+</p>
+
+<p>
+A Python object must only be used by the interpreter that created it, so each interpreter has its own Python objects for a
+module:
+</p>
+
+<ul>
+  <li>The proxy classes of the wrapped C/C++ classes, or their Python types when using <tt>-builtin</tt>.</li>
+  <li>The Python types of the SWIG runtime, such as <tt>SwigPyObject</tt>, which are described in the
+      <a href="#Python_runtime_module">Python runtime module</a> section.</li>
+  <li>The <tt>cvar</tt> object for the global variables.</li>
+</ul>
+
+<p>
+An object returned by a wrapped function is created with the classes of the interpreter calling it, so use an object only
+in the interpreter that created it.
+</p>
+
+<p>
+SWIG's runtime type data, the information about the wrapped C/C++ types used by the
+<a href="Typemaps.html#Typemaps_runtime_type_checker">runtime type checker</a>, is not made of Python objects.
+It is C data, such as the name of each C/C++ type and the casts between the types, which every interpreter in the process
+shares.
+It lets a pointer of a wrapped C/C++ type pass between the SWIG modules in each interpreter, as it does with one
+interpreter, whichever interpreter first imported the modules.
+For example, an object of a class wrapped by one module can be passed to a function of another module taking a pointer to
+its base class, in any interpreter.
+</p>
+
+<p>
+SWIG cannot make the code being wrapped, or the code in the interface file, safe to use in more than one interpreter:
+</p>
+
+<ul>
+  <li>A C/C++ global or static variable is shared by every interpreter. Keep no Python object in one, such as a Python
+      callback stored by a typemap or by <tt>%inline</tt> code, as the object belongs to the interpreter that stored it.</li>
+  <li>The <tt>-threads</tt> option uses the <tt>PyGILState</tt> functions of the Python C API, which do not work well with
+      sub-interpreters, as described in the
+      <a href="https://docs.python.org/3/c-api/subinterpreters.html#bugs-and-caveats">Bugs and caveats</a> of the Python
+      documentation. A call into Python from a thread that Python did not create, such as a director method called from a
+      thread of the wrapped library, then runs in the main interpreter.</li>
+</ul>
+
+<p>
+A <a href="#Python_free_threading">free threading</a> build of Python runs without a GIL while every extension module it
+has imported supports this, such as a module built with <tt>-nogil</tt>.
+Its sub-interpreters, those created by <tt>Py_NewInterpreter()</tt> included, then run at the same time in different
+threads.
+Using a module built with <tt>-nogil</tt> in interpreters running at the same time is not supported.
+The SWIG runtime changes the C data shared by the interpreters without a lock, so an interpreter could lose a proxy class
+or the program could crash.
+</p>
+
+<p>
+Telling the interpreters apart needs the id of the current interpreter, which the SWIG runtime gets from
+<a href="https://docs.python.org/3/c-api/subinterpreters.html#c.PyInterpreterState_GetID">PyInterpreterState_GetID()</a>.
+It does so when the module is compiled with the header files of Python 3.7 or later.
+With the <a href="#Python_stable_abi">Stable ABI</a>, it also needs <tt>Py_LIMITED_API</tt> set to <tt>0x03090000</tt>
+(Python 3.9) or higher, as the Stable ABI has no function giving the current interpreter before then.
+Sub-interpreters are not supported with a module built for an older version, whose interpreters share the Python objects
+of the module, as with SWIG-4.5 and earlier.
+Build the module for a later version instead.
+With the Stable ABI or before Python 3.8, a module that no interpreter has imported yet does not share its runtime type
+data with the modules used by the other interpreters when it is the first SWIG module a sub-interpreter imports, as the
+runtime type data shared by the interpreters is kept in the main interpreter, which the Stable ABI cannot reach.
+Import a module that another interpreter uses first instead.
+Sub-interpreters cannot be used with <tt>-builtin</tt> when <tt>SWIG_NO_HEAPTYPES</tt> is defined, as the static
+types of the wrapped classes are shared by every interpreter.
+</p>
+
+<p>
+<b>Compatibility Note:</b> SWIG-4.6.0 is the first version to give each interpreter its own Python objects for a module.
+Before then, every interpreter used those of one of the interpreters, so an object could get the class of another
+interpreter and the program could crash once that interpreter ended.
+</p>
+
+<H3 id="Python_subinterpreters_own_gil">35.14.3 Sub-interpreters with their own GIL</H3>
+
+
+<p>
+Only a module with the <tt>Py_MOD_PER_INTERPRETER_GIL_SUPPORTED</tt> value can be imported into a sub-interpreter with its
+own GIL, such as one created by the <tt>concurrent.interpreters</tt> module.
+A SWIG generated module does not support such sub-interpreters, as the code of these interpreters runs at the same time.
+The SWIG runtime changes the C data shared by the interpreters without a lock and also shares some Python objects between
+them, which is only safe while they share the GIL.
+Importing a module named <tt>example</tt> into such a sub-interpreter fails with:
+</p>
+
+<div class="shell">
+<pre>
+ImportError: module _example does not support loading in subinterpreters
+</pre>
+</div>
 
 </body>
 </html>
