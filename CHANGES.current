@@ -8,6 +8,12 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-11-28: wsfulton
+            [Python] #3535 Fix using a module in a sub-interpreter while another interpreter is using
+            it too. The sub-interpreter did not find SWIG's runtime data, so the first query of a type
+            there, such as when converting a std::vector of pointers, crashed. Every interpreter now
+            shares the runtime data.
+
+2026-11-28: wsfulton
             Fix the list of the modules sharing type information becoming corrupt when a module
             already loaded into one interpreter is loaded into another interpreter, which has loaded a
             module that the first interpreter has not. The types of some modules were then no longer

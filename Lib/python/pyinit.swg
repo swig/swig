@@ -260,8 +260,6 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   (void)globals;
 
   /* Create singletons now to avoid potential deadlocks with multi-threaded usage after module initialization */
-  if (!SWIG_runtime_data_module())
-    return -1;
 #if defined(SWIGPYTHON_BUILTIN)
   /* Metaclass is used to implement static member variables */
   metatype = SwigPyObjectType_Type();

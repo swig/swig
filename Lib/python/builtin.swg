@@ -297,14 +297,13 @@ SwigPyStaticVar_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT|Py_TPFLAGS_HAVE_GC|Py_TPFLAGS_BASETYPE,
     slots
   };
-  PyObject *runtime_data_module = SWIG_runtime_data_module();
-  PyObject *pytype = PyObject_GetAttrString(runtime_data_module, "SwigPyStaticVar");
+  PyObject *pytype = SWIG_Python_GetRuntimeObject("SwigPyStaticVar");
   if (pytype) {
     return (PyTypeObject *)pytype;
   }
   PyErr_Clear();
   pytype = PyType_FromSpec(&spec);
-  if (pytype && PyModule_AddObject(runtime_data_module, "SwigPyStaticVar", pytype) != 0) {
+  if (pytype && SWIG_Python_AddRuntimeObject("SwigPyStaticVar", pytype) != 0) {
     SWIG_Py_DECREF(pytype);
     return NULL;
   }
@@ -418,14 +417,13 @@ SwigPyObjectType_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT|Py_TPFLAGS_BASETYPE,
     slots
   };
-  PyObject *runtime_data_module = SWIG_runtime_data_module();
-  PyObject *pytype = PyObject_GetAttrString(runtime_data_module, "SwigPyObjectType");
+  PyObject *pytype = SWIG_Python_GetRuntimeObject("SwigPyObjectType");
   if (pytype) {
     return (PyTypeObject *)pytype;
   }
   PyErr_Clear();
   pytype = PyType_FromSpec(&spec);
-  if (pytype && PyModule_AddObject(runtime_data_module, "SwigPyObjectType", pytype) != 0) {
+  if (pytype && SWIG_Python_AddRuntimeObject("SwigPyObjectType", pytype) != 0) {
     SWIG_Py_DECREF(pytype);
     return NULL;
   }
