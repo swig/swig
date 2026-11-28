@@ -1,5 +1,6 @@
 import sys
 from python_builtin import *
+from swig_test_utils import swig_check
 
 if is_python_builtin():
   # Test 0 for default tp_hash
@@ -147,3 +148,19 @@ if is_python_builtin():
   check_gsi(gsi, -100, -100, 1, 2)
   gsi(333)
   check_gsi(gsi, -100, -100, 1, -11)
+
+# Test 9 wrappers chained by a second __init__() or by append() are freed with the first wrapper
+c = Chained()
+c.__init__()
+del c
+swig_check(cvar.ChainedDestroyedCount, 2)
+c = Chained()
+appended = Chained()
+refs = sys.getrefcount(appended.this)
+c.this.append(appended.this)
+swig_check(sys.getrefcount(appended.this), refs + 1)
+del c
+swig_check(sys.getrefcount(appended.this), refs)
+swig_check(cvar.ChainedDestroyedCount, 3)
+del appended
+swig_check(cvar.ChainedDestroyedCount, 4)

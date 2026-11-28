@@ -265,3 +265,11 @@ public:
   }
 };
 %}
+
+// Test 9 wrappers chained by a second __init__() or by append() are freed with the first wrapper
+%inline %{
+static int ChainedDestroyedCount = 0;
+struct Chained {
+  ~Chained() { ChainedDestroyedCount++; }
+};
+%}

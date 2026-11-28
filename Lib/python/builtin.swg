@@ -535,6 +535,7 @@ SwigPyBuiltin_destructor_closure(SwigPyWrapperFunction wrapper, const char *wrap
     PyErr_Restore(type, value, traceback);
     SWIG_Py_XDECREF(o);
   }
+  SWIG_Py_XDECREF(sobj->next);
   if (PyType_IS_GC(tp)) {
     PyObject_GC_Del(a);
   } else {
