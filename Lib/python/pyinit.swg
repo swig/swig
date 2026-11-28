@@ -222,9 +222,9 @@ SWIG_init(void) {
 
 SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   PyObject *d, *md, *globals;
+  SwigPyInterpreterData *interp;
 
 #if defined(SWIGPYTHON_BUILTIN)
-  static SwigPyClientData SwigPyObject_clientdata = {0, 0, 0, 0, 0, 0, 0};
   static PyGetSetDef this_getset_def = {
     (char *)"this", &SwigPyBuiltin_ThisClosure, NULL, NULL, NULL
   };
@@ -260,18 +260,17 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   (void)globals;
 
   /* Create singletons now to avoid potential deadlocks with multi-threaded usage after module initialization */
+  interp = SWIG_Python_NewInterpreterData();
+  if (!interp)
+    return -1;
 #if defined(SWIGPYTHON_BUILTIN)
   /* Metaclass is used to implement static member variables */
   metatype = SwigPyObjectType_Type();
   if (!metatype || !SwigPyStaticVar_Type())
     return -1;
 #endif
-  if (!SWIG_This() || !SWIG_Python_TypeCache() || !SwigPyPacked_Type() || !SwigVarLink_Type())
+  if (!SWIG_This() || !SWIG_Python_TypeCache() || !SwigPyPacked_Type() || !SwigVarLink_Type() || !SwigPyObject_Type())
     return -1;
-#ifndef SWIGPYTHON_BUILTIN
-  if (!SwigPyObject_Type())
-    return -1;
-#endif
 
   /* Fix SwigMethods to carry the callback ptrs when needed */
   SWIG_Python_FixMethods(SwigMethods, swig_const_table, swig_types, swig_type_initial);
@@ -288,20 +287,20 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   SWIG_Python_SetModuleClientData(&swig_module);
   SWIG_InitializeModule(0);
   /* SWIG_Python_SetModule() cannot return a failure, so it leaves the exception set */
-  if (PyErr_Occurred() || SWIG_Python_UseCapsule() < 0)
+  if (PyErr_Occurred() || SWIG_Python_UseCapsule() < 0 || SWIG_Python_InterpreterDataUseModule(interp, &swig_module) < 0)
     return -1;
 
 #ifdef SWIGPYTHON_BUILTIN
-  swigpyobject = SwigPyObject_TypeOnce();
-  if (!swigpyobject)
-    return -1;
+  swigpyobject = SwigPyObject_Type();
 
   SwigPyObject_stype = SWIG_MangledTypeQuery("_p_SwigPyObject");
   assert(SwigPyObject_stype);
-  cd = (SwigPyClientData*) SwigPyObject_stype->clientdata;
+  cd = SWIG_Python_ClientData(SwigPyObject_stype);
   if (!cd) {
-    SwigPyObject_stype->clientdata = &SwigPyObject_clientdata;
-    SwigPyObject_clientdata.pytype = swigpyobject;
+    if (!SwigPyObject_stype->clientdata)
+      SwigPyObject_stype->clientdata = &SwigPyObject_clientdata;
+    if (SWIG_Python_SetBuiltinClientData((SwigPyClientData *) SwigPyObject_stype->clientdata, swigpyobject, 0) != 0)
+      return -1;
   } else if (swigpyobject->tp_basicsize != cd->pytype->tp_basicsize) {
     PyErr_SetString(PyExc_RuntimeError, "Import error: attempted to load two incompatible swig-generated modules.");
     return -1;

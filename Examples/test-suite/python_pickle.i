@@ -20,7 +20,7 @@ def __reduce__(self):
     PyTuple_SetItem(args, 0, SWIG_From_std_string(self->msg));
 
     swig_type_info *ty = SWIGTYPE_p_PickleMe;
-    SwigPyClientData *data = (SwigPyClientData *)ty->clientdata;
+    SwigPyClientData *data = SWIG_Python_ClientData(ty);
 #if defined(SWIGPYTHON_BUILTIN)
     PyObject *callable = (PyObject *)data->pytype;
 #else

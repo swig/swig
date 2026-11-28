@@ -126,7 +126,7 @@
                 
       static PyObject *from(const map_type& map) {
 	swig_type_info *desc = swig::type_info<map_type>();
-	if (desc && desc->clientdata) {
+	if (SWIG_Python_ClientData(desc)) {
 	  return SWIG_InternalNewPointerObj(new map_type(map), desc, SWIG_POINTER_OWN);
 	} else {
 	  return asdict(map);

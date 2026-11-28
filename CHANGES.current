@@ -8,10 +8,28 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-11-28: wsfulton
+            [Python] #3567 Fix using a module in more than one interpreter sharing the GIL, such as the
+            sub-interpreters an application embedding Python makes with Py_NewInterpreter():
+
+            - An object was given the class of the interpreter that imported the module last, even
+              after that interpreter had ended, instead of the class of its own interpreter.
+            - On Python 3.12 and later, an unrelated class in one interpreter could get an attribute of
+              a SWIG type, giving errors such as "descriptor '__init__' requires a 'type' object but
+              received a 'Victim'".
+            - With a free threading build of Python 3.14 or later, ending a sub-interpreter that
+              created an object of a module also used by another interpreter crashed.
+            - The global variables of a module (cvar) gained another copy of every variable for each
+              interpreter importing the module.
+
+            Each interpreter now has its own Python objects for a module: the proxy classes, the Python
+            types of the SWIG runtime and cvar. The interpreters still share SWIG's runtime type data
+            about the wrapped C/C++ types, so a wrapped object can still be passed between the modules.
+
+2026-11-28: wsfulton
             [Python] #3535 Fix using a module in a sub-interpreter while another interpreter is using
-            it too. The sub-interpreter did not find SWIG's runtime data, so the first query of a type
-            there, such as when converting a std::vector of pointers, crashed. Every interpreter now
-            shares the runtime data.
+            it too. The sub-interpreter did not find SWIG's runtime type data, so the first query of a
+            type there, such as when converting a std::vector of pointers, crashed. Every interpreter
+            now shares SWIG's runtime type data about the wrapped C/C++ types.
 
 2026-11-28: wsfulton
             Fix the list of the modules sharing type information becoming corrupt when a module

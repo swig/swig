@@ -278,6 +278,7 @@ SwigPyStaticVar_TypeOnce(void) {
       return NULL;
     type_init = 1;
   }
+  SWIG_Py_INCREF((PyObject *)&staticvar_type);
   return &staticvar_type;
 #else
   PyType_Slot slots[] = {
@@ -312,11 +313,24 @@ SwigPyStaticVar_TypeOnce(void) {
 #endif
 }
 
+/* The SwigPyStaticVar type of the current (sub-)interpreter, NULL if it has no runtime data */
 SWIGRUNTIME PyTypeObject *
 SwigPyStaticVar_Type(void) {
-  static PyTypeObject *SWIG_STATIC_POINTER(type) = SwigPyStaticVar_TypeOnce();
-  return type;
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  if (interp && !interp->staticvar_type)
+    interp->staticvar_type = SwigPyStaticVar_TypeOnce();
+  return interp ? interp->staticvar_type : 0;
 }
+
+#ifdef SWIG_HEAPTYPES
+/* Release the reference a class holds on its heap metatype, which type_dealloc() does not */
+SWIGINTERN void
+SwigPyObjectType_dealloc(PyObject *type) {
+  PyTypeObject *metatype = Py_TYPE(type);
+  PyType_Type.tp_dealloc(type);
+  SWIG_Py_DECREF((PyObject *)metatype);
+}
+#endif
 
 SWIGINTERN PyTypeObject*
 SwigPyObjectType_TypeOnce(void) {
@@ -402,9 +416,11 @@ SwigPyObjectType_TypeOnce(void) {
       return NULL;
     type_init = 1;
   }
+  SWIG_Py_INCREF((PyObject *)&swigpyobjecttype_type);
   return &swigpyobjecttype_type;
 #else
   PyType_Slot slots[] = {
+    { Py_tp_dealloc, (void *)SwigPyObjectType_dealloc },
     { Py_tp_setattro, (void *)SwigPyObjectType_setattro },
     { Py_tp_doc, (void *)SwigPyObjectType_doc},
     { Py_tp_base, (void *)&PyType_Type},
@@ -432,10 +448,13 @@ SwigPyObjectType_TypeOnce(void) {
 #endif
 }
 
+/* The SwigPyObjectType metaclass of the current (sub-)interpreter, NULL if it has no runtime data */
 SWIGRUNTIME PyTypeObject *
 SwigPyObjectType_Type(void) {
-  static PyTypeObject *SWIG_STATIC_POINTER(type) = SwigPyObjectType_TypeOnce();
-  return type;
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  if (interp && !interp->objecttype_type)
+    interp->objecttype_type = SwigPyObjectType_TypeOnce();
+  return interp ? interp->objecttype_type : 0;
 }
 
 SWIGINTERN PyGetSetDescrObject *
@@ -483,14 +502,22 @@ SwigPyBuiltin_ThisClosure (PyObject *self, void *SWIGUNUSEDPARM(closure)) {
   return result;
 }
 
+/* Make metatype the metaclass of type, which then holds a reference on a heap metatype */
 SWIGINTERN void
 SwigPyBuiltin_SetMetaType(PyTypeObject *type, PyTypeObject *metatype)
 {
+  PyTypeObject *old = Py_TYPE(type);
+  if (old == metatype)
+    return;
+  if (PyType_HasFeature(metatype, Py_TPFLAGS_HEAPTYPE))
+    SWIG_Py_INCREF((PyObject *)metatype);
 #if PY_VERSION_HEX >= 0x030900a4
   Py_SET_TYPE((PyObject *)type, metatype);
 #else
   Py_TYPE(type) = metatype;
 #endif
+  if (old && PyType_HasFeature(old, Py_TPFLAGS_HEAPTYPE))
+    SWIG_Py_DECREF((PyObject *)old);
 }
 
 

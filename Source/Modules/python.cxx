@@ -4369,7 +4369,11 @@ public:
       Printf(f_init, "\t if (!globals) {\n");
       Printf(f_init, "\t   return -1;\n");
       Printf(f_init, "\t }\n");
-      Printf(f_init, "\t PyDict_SetItemString(md, \"%s\", globals);\n", global_name);
+      Printf(f_init, "\t if (PyDict_SetItemString(md, \"%s\", globals) != 0) {\n", global_name);
+      Printf(f_init, "\t   SWIG_Py_DECREF(globals);\n");
+      Printf(f_init, "\t   return -1;\n");
+      Printf(f_init, "\t }\n");
+      Printf(f_init, "\t SWIG_Py_DECREF(globals);\n");
       emitLowLevelStubVariable(global_name);
       if (builtin) {
         Printf(f_init, "\t if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", global_name);
@@ -4916,8 +4920,8 @@ public:
         SwigType_add_pointer(base_name);
         String *base_mname = SwigType_manglestr(base_name);
         Printf(f_init, "  builtin_basetype = SWIG_MangledTypeQuery(\"%s\");\n", base_mname);
-        Printv(f_init, "  if (builtin_basetype && builtin_basetype->clientdata && ((SwigPyClientData *) builtin_basetype->clientdata)->pytype) {\n", NIL);
-        Printv(f_init, "    builtin_bases[builtin_base_count++] = ((SwigPyClientData *) builtin_basetype->clientdata)->pytype;\n", NIL);
+        Printv(f_init, "  if (SWIG_Python_BuiltinType(builtin_basetype)) {\n", NIL);
+        Printv(f_init, "    builtin_bases[builtin_base_count++] = SWIG_Python_BuiltinType(builtin_basetype);\n", NIL);
         Printv(f_init, "  } else {\n", NIL);
         Printf(f_init, "    PyErr_SetString(PyExc_TypeError, \"Could not create type '%s' as base '%s' has not been initialized.\\n\");\n", symname, bname);
         Printv(f_init, "      return -1;\n", NIL);
@@ -5454,16 +5458,15 @@ public:
       Delete(psmart);
     }
 
-    Printf(f, "SWIGINTERN SwigPyClientData %s_clientdata = {0, 0, 0, 0, 0, 0, 0};\n\n", templ);
+    Printf(f, "SWIGINTERN SwigPyClientData %s_clientdata = {0, 0, 0, 0, 0, 0, 0, 0, 0};\n\n", templ);
 
     Printf(f_init, "    builtin_pytype = %s_type_create(metatype, builtin_bases, d);\n", templ);
     Printf(f_init, "    if(!builtin_pytype) {\n", templ);
     Printv(f_init, "      return -1;\n", NIL);
     Printv(f_init, "    }\n", NIL);
-    Printf(f_init, "    SwigPyBuiltin_%s_clientdata.pytype = builtin_pytype;\n", mname);
-    if (GetFlag(n, "feature:implicitconv")) {
-      Printf(f_init, "    SwigPyBuiltin_%s_clientdata.klass = (PyObject *)builtin_pytype;\n", mname);
-    }
+    int implicitconv = GetFlag(n, "feature:implicitconv") ? 1 : 0;
+    Printf(f_init, "    if (SWIG_Python_SetBuiltinClientData(&SwigPyBuiltin_%s_clientdata, builtin_pytype, %d) != 0)\n", mname, implicitconv);
+    Printv(f_init, "      return -1;\n", NIL);
     Printv(f_init, "    SWIG_Py_INCREF((PyObject *)builtin_pytype);\n", NIL);
     emitLowLevelStubVariable(symname);
     Printf(f_init, "    if (PyModule_AddObject(m, \"%s\", (PyObject *)builtin_pytype) != 0) {\n", symname);
@@ -5599,7 +5602,7 @@ public:
       SwigType_add_pointer(p_real_classname);
       String *mangle = SwigType_manglestr(p_real_classname);
       String *descriptor = NewStringf("SWIGTYPE%s", mangle);
-      Printv(none_comparison, "Py_TYPE(self) != ((SwigPyClientData *)(", descriptor, ")->clientdata)->pytype", NIL);
+      Printv(none_comparison, "!SWIG_Python_IsBuiltinType(Py_TYPE(self), ", descriptor, ")", NIL);
       Delete(descriptor);
       Delete(mangle);
       Delete(p_real_classname);
@@ -5635,8 +5638,8 @@ public:
         Printv(f_wrappers, "  PyObject *obj = NULL;\n", NIL);
         Printv(f_wrappers, "  if (!SWIG_Python_UnpackTuple(args, \"swigregister\", 1, 1, &obj)) return NULL;\n", NIL);
 
-        Printv(
-          f_wrappers, "  SWIG_TypeNewClientData(SWIGTYPE", SwigType_manglestr(ct), ", SWIG_NewClientData(obj));\n", "  return SWIG_Py_Void();\n", "}\n\n", NIL);
+        Printv(f_wrappers, "  if (SWIG_Python_TypeNewClientData(SWIGTYPE", SwigType_manglestr(ct), ", obj) != 0) return NULL;\n", NIL);
+        Printv(f_wrappers, "  return SWIG_Py_Void();\n", "}\n\n", NIL);
         String *cname = NewStringf("%s_swigregister", class_name);
         add_method(cname, cname, 0, 0, 1, 1, 1);
         Delete(cname);

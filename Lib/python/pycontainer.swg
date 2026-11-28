@@ -838,7 +838,7 @@ namespace swig {
     static PyObject *from(const sequence& seq) {
 %#ifdef SWIG_PYTHON_EXTRA_NATIVE_CONTAINERS
       swig_type_info *desc = swig::type_info<sequence>();
-      if (desc && desc->clientdata) {
+      if (SWIG_Python_ClientData(desc)) {
 	return SWIG_InternalNewPointerObj(new sequence(seq), desc, SWIG_POINTER_OWN);
       }
 %#endif

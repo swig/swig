@@ -43,7 +43,7 @@ if is_python_builtin():
 
   # Test 4 for tp_dealloc (which is handled differently to other slots in the SWIG source)
   runtime = [m for n, m in sys.modules.items() if n.startswith("swig_runtime_data")][0]
-  capsule = getattr(runtime, [a for a in dir(runtime) if a.startswith("type_pointer_capsule")][0])
+  capsule = getattr(runtime, [a for a in dir(runtime) if a.startswith("interpreter_capsule")][0])
   capsule_refs = sys.getrefcount(capsule)
   d = Dealloc1()
   if cvar.Dealloc1CalledCount != 0:

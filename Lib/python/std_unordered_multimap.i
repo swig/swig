@@ -41,7 +41,7 @@
             
       static PyObject *from(const unordered_multimap_type& unordered_multimap) {
 	swig_type_info *desc = swig::type_info<unordered_multimap_type>();
-	if (desc && desc->clientdata) {
+	if (SWIG_Python_ClientData(desc)) {
 	  return SWIG_InternalNewPointerObj(new unordered_multimap_type(unordered_multimap), desc, SWIG_POINTER_OWN);
 	} else {
 	  size_type size = unordered_multimap.size();

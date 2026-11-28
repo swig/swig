@@ -34,7 +34,7 @@
             
       static PyObject *from(const multimap_type& multimap) {
 	swig_type_info *desc = swig::type_info<multimap_type>();
-	if (desc && desc->clientdata) {
+	if (SWIG_Python_ClientData(desc)) {
 	  return SWIG_InternalNewPointerObj(new multimap_type(multimap), desc, SWIG_POINTER_OWN);
 	} else {
 	  size_type size = multimap.size();

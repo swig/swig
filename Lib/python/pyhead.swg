@@ -38,10 +38,13 @@ SWIG_PyUnicode_AsUTF8AndSize(PyObject *str, Py_ssize_t *psize, PyObject **pbytes
 # define SWIGPY_USE_CAPSULE
 #ifdef SWIGPYTHON_BUILTIN
 # define SWIGPY_CAPSULE_ATTR_NAME "type_pointer_capsule_builtin" SWIG_TYPE_TABLE_NAME
+# define SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME "interpreter_capsule_builtin" SWIG_TYPE_TABLE_NAME
 #else
 # define SWIGPY_CAPSULE_ATTR_NAME "type_pointer_capsule" SWIG_TYPE_TABLE_NAME
+# define SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME "interpreter_capsule" SWIG_TYPE_TABLE_NAME
 #endif
 #define SWIGPY_CAPSULE_NAME SWIG_RUNTIME_MODULE "." SWIGPY_CAPSULE_ATTR_NAME
+#define SWIGPY_INTERPRETER_CAPSULE_NAME SWIG_RUNTIME_MODULE "." SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME
 
 #if defined(Py_LIMITED_API)
 # define PyTuple_GET_ITEM PyTuple_GetItem
