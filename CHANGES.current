@@ -8,6 +8,12 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-11-28: wsfulton
+            Fix the list of the modules sharing type information becoming corrupt when a module
+            already loaded into one interpreter is loaded into another interpreter, which has loaded a
+            module that the first interpreter has not. The types of some modules were then no longer
+            found and the program could crash.
+
+2026-11-28: wsfulton
             [Python] Fix a memory leak with -builtin when calling __init__() a second time on an object
             or when calling its append() method. The object chains the other wrapper to itself, but
             that wrapper and the C++ object it owned were never freed. They are now freed with the

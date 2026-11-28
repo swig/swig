@@ -198,9 +198,11 @@ SWIG_InitializeModule(SWIG_INIT_CLIENT_DATA_TYPE clientdata) {
       iter=iter->next;
     } while (iter!= module_head);
 
-    /* otherwise we must add our module into the list */
+    /* otherwise we must add our module into the list, together with the modules already in a list with it in a
+       different interpreter, as unlinking it from that list would corrupt it */
+    iter = swig_module.next;
     swig_module.next = module_head->next;
-    module_head->next = &swig_module;
+    module_head->next = iter;
   }
 
   /* When multiple interpreters are used, a module could have already been initialized in
