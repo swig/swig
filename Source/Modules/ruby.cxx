@@ -2467,7 +2467,8 @@ public:
   /* Set up the per-class TypedData descriptor: named after the C++ class (so it is
      recognisable in Ruby heap dumps and ObjectSpace statistics) with the shared mark
      and free callbacks. The flags enable embedding of the wrapper on Ruby 3.3+, the
-     same as the anonymous swig_type_data_type descriptor. */
+     same as the anonymous swig_type_data_type descriptor (on Ruby 4.1+ this also
+     requires RUBY_TYPED_THREAD_SAFE_FREE, handled inside SWIG_RUBY_TYPED_DATA_FLAGS). */
   void handleClassName(Node *) {
     Printf(klass->init, "SwigClass%s.cext_type.wrap_struct_name = \"C++ class %s\";\n", klass->name, klass->cname);
     Printf(klass->init, "SwigClass%s.cext_type.function.dmark = SWIG_Ruby_mark_swig_type;\n", klass->name);
