@@ -80,6 +80,12 @@ static int      extendmode   = 0;
 static int      compact_default_args = 0;
 static int      template_reduce = 0;
 static int      cparse_externc = 0;
+static String  *template_lbracket_file = 0;
+static int      template_lbracket_line = 0;
+/* Non-zero while speculative parsing via Swig_cparse_type()/Swig_cparse_parm()/
+ * Swig_cparse_parms(), which must fail gracefully (return 0) instead of
+ * reporting errors and exiting like file parsing does. */
+static int      cparse_speculative = 0;
 int		ignore_nested_classes = 0;
 int		kwargs_supported = 0;
 
@@ -97,6 +103,35 @@ static String *currentDeclComment = NULL; /* Comment of C/C++ declaration. */
 /* Called by the parser (yyparse) when an error is found.*/
 static void yyerror (const char *e) {
   (void)e;
+}
+
+/* Whether the template argument text between '<' and '>' contains a
+ * logical-and operator ('&&' or the 'and' keyword) which the grammar
+ * cannot parse in some positions (issue #2228).  Used to decide whether
+ * the error-recovery fallback in less_valparms_greater applies: only
+ * use the raw text fallback for such cases, otherwise propagate the
+ * syntax error to the outer error handling so genuine errors (and
+ * speculative parsing via Swig_cparse_type()) are not silently swallowed.
+ */
+static int template_text_contains_land(String *s) {
+  const char *p;
+  if (!s) return 0;
+  p = Char(s);
+  if (!p) return 0;
+  if (strstr(p, "&&")) return 1;
+  /* 'and' keyword with word boundaries (not part of an identifier). */
+  p = Char(s);
+  while ((p = strstr(p, "and")) != 0) {
+    char before = (p == Char(s)) ? ' ' : p[-1];
+    char after = p[3];
+    int before_ok = !(before == '_' || (before >= '0' && before <= '9') ||
+		       (before >= 'A' && before <= 'Z') || (before >= 'a' && before <= 'z'));
+    int after_ok = !(after == '_' || (after >= '0' && after <= '9') ||
+		      (after >= 'A' && after <= 'Z') || (after >= 'a' && after <= 'z'));
+    if (before_ok && after_ok) return 1;
+    p += 3;
+  }
+  return 0;
 }
 
 static Node *new_node(const_String_or_char_ptr tag) {
@@ -2320,6 +2355,7 @@ static SwigType *add_noexcept_qualifier(SwigType *qualifier, String *nexcept) {
 %type <dtype>    expr exprnum exprstring exprsimple exprcompound valexpr exprmem sizeof_paren;
 %type <id>       ename ;
 %type <str>      less_valparms_greater;
+%type <p>        less_valparms_greater_parms;
 %type <str>      type_qualifier;
 %type <arraydim> array_dimension;
 %type <intvalue> array_qualifiers_opt;
@@ -10755,12 +10791,93 @@ mem_initializer : idcolon LPAREN {
 		}
                 ;
 
-less_valparms_greater : LESSTHAN valparms GREATERTHAN {
-                     String *s = NewStringEmpty();
-                     SwigType_add_template(s,$valparms);
-		     $$ = s;
-		     scanner_last_id(1);
-                }
+less_valparms_greater : LESSTHAN {
+		  /* Grab text between balanced < and > which we'll need for
+		   * handling cases involving && which we can't actually parse.
+		   * Don't flag unbalanced < and > errors here since > and <
+		   * may occur as operators in expressions within the valparms.
+		   * Use the no_error variant so a missing '>' is handled by
+		   * the outer error rules (e.g. PARSETYPE error for
+		   * speculative parsing, or declaration error for files),
+		   * not here.
+		   */
+		  $<str>$ = get_raw_text_balanced_no_error('<', '>');
+		  Delete(template_lbracket_file);
+		  template_lbracket_file = NewString(cparse_file);
+		  template_lbracket_line = cparse_line;
+		} less_valparms_greater_parms {
+		  String *s = NewStringEmpty();
+		  if ($3 && $3 != (Parm *)1) {
+		    SwigType_add_template(s, $3);
+		  } else if ($3 == 0) {
+		    /* Empty template argument list '<>' - valid, add empty. */
+		    SwigType_add_template(s, $3);
+		  } else if ($<str>2 && template_text_contains_land($<str>2)) {
+		    /* We fail to parse some template expressions containing &&
+		     * (or the 'and' keyword) and it's hard to fix the grammar
+		     * properly without introducing more conflicts, so we handle
+		     * this case via error recovery instead.  The raw text between
+		     * < and > becomes the template argument value.
+		     * Only do this when the text actually contains a logical-and;
+		     * otherwise report the syntax error (or fail gracefully for
+		     * speculative parsing) so genuine errors are not swallowed.
+		     */
+		    String *valparms = $<str>2;
+		    /* Remove the < and > delimiters. */
+		    Delitem(valparms, 0);
+		    Delitem(valparms, DOH_END);
+		    Parm *p = NewParmWithoutFileLineInfo(0, 0);
+		    Setfile(p, cparse_file);
+		    Setline(p, cparse_line);
+		    Setattr(p, "value", valparms);
+		    SwigType_add_template(s, p);
+		  } else {
+		    /* Either no balanced '>' was found, or the text contains no
+		     * logical-and so this is a genuine syntax error.
+		     */
+		    Delete(s);
+		    Delete($<str>2);
+		    $<str>2 = 0;
+		    if (cparse_speculative) {
+		      YYABORT;
+		    } else {
+		      Swig_error(cparse_file, cparse_line, "Syntax error in input(1).\n");
+		      Exit(EXIT_FAILURE);
+		    }
+		  }
+		  $$ = s;
+		  scanner_last_id(1);
+		  Delete($<str>2);
+		}
+		;
+
+less_valparms_greater_parms
+		: valparms GREATERTHAN { $$ = $1; }
+		| error GREATERTHAN {
+		  /* Error recovery for && in template arguments (issue #2228).
+		   * Discard tokens up to the closing '>' and use the raw text
+		   * captured above instead (if it contains a logical-and; see
+		   * the parent rule).  Use a sentinel (Parm *)1 to distinguish
+		   * error recovery from a valid empty '<>' (which yields 0).
+		   */
+		  $$ = (Parm *)1;
+		}
+		| error END {
+		  /* Missing '>'.  Without this rule, bison discards input to EOF
+		   * looking for GREATERTHAN and then aborts silently with no
+		   * error message.  Report it here (at the '<' location, like
+		   * commit 0f0d7cb did), or fail gracefully for speculative
+		   * parsing via Swig_cparse_type().
+		   */
+		  if (cparse_speculative) {
+		    YYABORT;
+		  } else {
+		    Swig_error(template_lbracket_file ? template_lbracket_file : cparse_file,
+			       template_lbracket_line ? template_lbracket_line : cparse_line,
+			       "Missing '>'. Reached end of input.\n");
+		    Exit(EXIT_FAILURE);
+		  }
+		}
 		;
 
 /* Identifiers including the C++11 identifiers with special meaning */
@@ -10993,39 +11110,49 @@ stringnum      : string
 
 SwigType *Swig_cparse_type(String *s) {
    String *ns;
+   SwigType *result;
    ns = NewString(s);
    Seek(ns,0,SEEK_SET);
    scanner_file(ns);
    top = 0;
    scanner_next_token(PARSETYPE);
+   cparse_speculative++;
    if (yyparse() == 2) {
       Swig_error(cparse_file, cparse_line, "Parser exceeded stack depth or ran out of memory\n");
       Exit(EXIT_FAILURE);
    }
+   cparse_speculative--;
    /*   Printf(stdout,"typeparse: '%s' ---> '%s'\n", s, top); */
-   return (SwigType *)top;
+   result = (SwigType *)top;
+   Delete(ns);
+   return result;
 }
 
 
 Parm *Swig_cparse_parm(String *s) {
    String *ns;
+   Parm *result;
    ns = NewString(s);
    Seek(ns,0,SEEK_SET);
    scanner_file(ns);
    top = 0;
    scanner_next_token(PARSEPARM);
+   cparse_speculative++;
    if (yyparse() == 2) {
       Swig_error(cparse_file, cparse_line, "Parser exceeded stack depth or ran out of memory\n");
       Exit(EXIT_FAILURE);
    }
+   cparse_speculative--;
    /*   Printf(stdout,"parmparse: '%s' ---> '%s'\n", s, top); */
+   result = (Parm *)top;
    Delete(ns);
-   return (Parm *)top;
+   return result;
 }
 
 
 ParmList *Swig_cparse_parms(String *s, Node *file_line_node) {
    String *ns;
+   ParmList *result;
    char *cs = Char(s);
    if (cs && cs[0] != '(') {
      ns = NewStringf("(%s)",s);
@@ -11038,11 +11165,14 @@ ParmList *Swig_cparse_parms(String *s, Node *file_line_node) {
    scanner_file(ns);
    top = 0;
    scanner_next_token(PARSEPARMS);
+   cparse_speculative++;
    if (yyparse() == 2) {
       Swig_error(cparse_file, cparse_line, "Parser exceeded stack depth or ran out of memory\n");
       Exit(EXIT_FAILURE);
    }
+   cparse_speculative--;
    /*   Printf(stdout,"parmsparse: '%s' ---> '%s'\n", s, top); */
-   return (ParmList *)top;
+   result = (ParmList *)top;
+   return result;
 }
 
