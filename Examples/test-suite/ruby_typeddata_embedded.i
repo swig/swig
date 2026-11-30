@@ -19,7 +19,18 @@ public:
    embedding support. */
 bool wrapper_embedded(VALUE obj) {
 #ifdef TYPED_DATA_EMBEDDED
-  return RTYPEDDATA_EMBEDDED_P(obj) ? true : false;
+#if defined(__GNUC__)
+/* RTYPEDDATA_EMBEDDED_P is deprecated as internal-only on Ruby 4.1+, but it is
+   still the only API that reports actual embeddedness (as opposed to the
+   EMBEDDABLE flag) on every Ruby with embedding support. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+  bool embedded = RTYPEDDATA_EMBEDDED_P(obj) ? true : false;
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+  return embedded;
 #else
   (void)obj;
   return false;
