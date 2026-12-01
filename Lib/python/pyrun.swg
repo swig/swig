@@ -1,10 +1,180 @@
 /* -----------------------------------------------------------------------------
  * pyrun.swg
  *
- * This file contains the runtime support for Python modules
- * and includes code for managing global variables and pointer
- * type checking.
+ * This file contains the runtime support for Python modules and includes code for managing global variables and pointer
+ * type checking. The overview below describes how the runtime data, the classes and the wrapped objects are made, shared
+ * and freed.
  *
+ * Terms
+ * -----
+ *
+ * Python runtime: set up by Py_Initialize() and torn down by Py_FinalizeEx(). A process can run one after another. Python
+ *   never unloads the shared library of a module, so its C/C++ static variables are kept from one to the next.
+ * Interpreter: the main interpreter or a sub-interpreter (Doc/Manual/Python.html#Python_subinterpreters). Each one imports
+ *   a module into its own sys.modules and must only use the Python objects it created. The C/C++ data is shared.
+ * Module: an extension module, such as _example.so. The SWIG runtime is compiled into each module as static functions and
+ *   variables (SWIGRUNTIME), so each module has its own copy of the static variables of this file. Python calls the exec
+ *   function, SWIG_mod_exec(), once in each interpreter importing the module.
+ * Runtime type data: the swig_type_info, swig_cast_info and swig_module_info of swigrun.swg. They are static variables of
+ *   the modules, so every interpreter shares them and they are kept from one Python runtime to the next.
+ * Runtime data module: SWIG_RUNTIME_MODULE, "swig_runtime_data" followed by SWIG_RUNTIME_VERSION, which the first SWIG
+ *   module imported into an interpreter adds to its sys.modules (Doc/Manual/Python.html#Python_runtime_module).
+ *
+ * C/C++ data shared by the interpreters
+ * -------------------------------------
+ *
+ *   swig_module_info A --next--> swig_module_info B --next--> ... --next--> A               the list of modules
+ *     types[i] --> swig_type_info "Foo *"
+ *                    clientdata --> SwigPyClientData --next--> SwigPyClientData --next--> 0   the class data list
+ *                                     interp: record of          interp: record of
+ *                                     the main interpreter       a sub-interpreter
+ *
+ * SWIG_InitializeModule() in swiginit.swg adds a module to the list the first time it is imported into the process. A type
+ * already in a module in the list is used instead of the module's own swig_type_info for it, so a pointer can pass from one
+ * module to another. Modules built with -builtin, with another SWIG_RUNTIME_VERSION or with another SWIG_TYPE_TABLE have a
+ * list of their own. The clientdata of each swig_module_info is a SwigPyModuleClientData, the functions with which one
+ * module makes every module in the list clear or forget its runtime data at the end (see "Life cycle" below).
+ *
+ * The clientdata of a swig_type_info starts a list with the class data of each interpreter having a class for the type
+ * (SWIG_Python_ClientData()). SWIG_TypeClientData() gives the list to the equivalent types too, such as a typedef of the
+ * class. owndata marks the type it was made for. A SwigPyClientData gives:
+ *   - klass: the proxy class, or the -builtin type of a class with implicit conversions;
+ *   - pytype: the -builtin type;
+ *   - destroy: the destructor wrapper, from the __swig_destroy__ attribute of a proxy class;
+ *   - newraw and newargs: the __new__ method of a proxy class and its arguments, to make a proxy object without __init__.
+ * The class data of a proxy class holds references on these objects. The class data of a -builtin type holds none, as the
+ * module object holds the type. The first entry for a -builtin type is a static variable of the module defining it.
+ *
+ * Python objects of an interpreter
+ * --------------------------------
+ *
+ * An arrow is a reference, except from a capsule to the pointer it wraps:
+ *
+ *   runtime data module --+--> runtime types: SwigPyObject, SwigPyPacked, SwigVarLink,
+ *                         |      SwigPyObjectType and SwigPyStaticVar with -builtin
+ *                         +--> module capsule ----------------------------------------> the list of modules
+ *                         +--> classes_capsule --> capsule --> record (SwigPyInterpreterData):
+ *                                                    ^           - the runtime types
+ *   each owning SwigPyObject ------------------------+           - the "this" string (SWIG_This())
+ *                                                                - the type query cache (SWIG_Python_TypeQuery())
+ *                                                                - the module capsule
+ *                                                                - a module in the list, to reach every type
+ *
+ * The module capsule (SWIGPY_CAPSULE_NAME) wraps the list of modules. SWIG_Python_GetModule() looks for it in the runtime
+ * data module, then in the state dict of the main interpreter (SWIGPY_PROCESS_CAPSULE, from Python 3.8 and not with the
+ * limited API). A module finding none calls SWIG_Python_SetModule(), which adds the module capsule the module already uses
+ * in another interpreter (its static Swig_Capsule_global, a borrowed pointer) or creates a new one. So the first module
+ * imported in a Python runtime creates it. Without the state dict of the main interpreter, the first module imported into a
+ * sub-interpreter can create another module capsule.
+ *
+ * The exec function of the first module imported into an interpreter creates its record and the runtime types
+ * (SWIG_Python_NewInterpreterData()). The modules find the record through the runtime data module and the interpreter id
+ * (SWIG_Python_InterpreterData()), caching it in Swig_InterpreterData_global. Without interpreter ids, before Python 3.7 or
+ * with the limited API before Python 3.9, every interpreter shares one record, so sub-interpreters are not supported. A
+ * function needing the record in an interpreter with no SWIG module imported, such as one called through the header made
+ * by -external-runtime, raises a RuntimeError (SWIG_Python_NoInterpreterData()).
+ *
+ * Two capsules (SWIGPY_INTERPRETER_CAPSULE_NAME) wrap the record. An owning SwigPyObject holds capsule, as its destructor
+ * needs the class data of its interpreter. A proxy class can hold an owning wrapper, such as in a class attribute, so the
+ * class data would keep capsule for ever if it released the class with capsule. classes_capsule, held only by the runtime
+ * data module, releases the proxy classes instead when the interpreter ends.
+ *
+ * Life cycle
+ * ----------
+ *
+ *   exec function of a module
+ *     SWIG_Python_NewInterpreterData()    find or create the record of the interpreter and its runtime types
+ *     SWIG_Python_GetModule()             find the module capsule
+ *     SWIG_InitializeModule()             join its list or start one, SWIG_Python_SetModule()
+ *     -builtin types                      create them, add their class data (SWIG_Python_SetBuiltinClientData())
+ *   class statement in the Python module
+ *     swigregister function               add the class data (SWIG_Python_TypeNewClientData())
+ *   end of the interpreter, Py_EndInterpreter() or Py_FinalizeEx()
+ *     runtime data module cleared         classes_capsule destroyed: SWIG_Python_ReleaseInterpreterClasses() releases the
+ *                                           proxy classes, then capsule
+ *     last owning wrapper freed           capsule destroyed: SWIG_Python_DestroyInterpreterData() resets the class data of
+ *                                           the interpreter and the record, releasing the Python objects of the record
+ *     last holder released                module capsule destroyed: SWIG_Python_DestroyModule() calls the
+ *                                           SWIG_Python_ClearModule() of every module, freeing its class data and records
+ *   end of Py_FinalizeEx()                SWIG_Python_ForgetModules(), registered with Py_AtExit() by the module that
+ *                                           created the module capsule, makes every module forget the Python objects
+ *                                           still kept, without releasing them
+ *
+ * Destroying capsule resets the record, with its id set to -1, rather than freeing it, as a module can still point to it in
+ * Swig_InterpreterData_global. The module that allocated it reuses it for another interpreter
+ * (Swig_InterpreterData_allocated). The class data of the interpreter is reset too, for the next interpreter using the
+ * class. Its destroy method is only released then, as an owning wrapper can be freed after its interpreter has ended, such
+ * as one held by C/C++ code.
+ *
+ * The state dict of the main interpreter keeps the module capsule until Py_FinalizeEx(). A wrapper leaked past
+ * Py_FinalizeEx() keeps the module capsule and its record for ever, which is why SWIG_Python_ForgetModules() is needed.
+ * When Py_Initialize() runs again, the list of modules and the runtime type data are kept and the first module imported
+ * creates a new module capsule.
+ *
+ * Wrapped objects and classes
+ * ---------------------------
+ *
+ * A SwigPyObject wraps a C/C++ pointer (ptr) of a type (ty). It owns the pointer when own is SWIG_POINTER_OWN.
+ * SwigPyObject_SetOwn() makes every change of ownership: thisown, disown(), acquire(), own() and converting an argument
+ * with SWIG_POINTER_DISOWN. An owning SwigPyObject holds the capsule of the record of its interpreter, which moves with the
+ * ownership. SwigPyObject_dealloc() calls the destroy method from the class data of that interpreter, then releases the
+ * capsule last. An owning SwigPyObject with no destroy method prints a memory leak message unless SWIG_PYTHON_SILENT_MEMLEAK
+ * is defined. The next member chains further SwigPyObjects added to the same object, such as by __init__ running again.
+ * swigdict is the __dict__ of a -builtin object. weakreflist holds the weak references to the object.
+ *
+ *                      proxy classes                                 -builtin
+ *                      -------------                                 --------
+ *   class              a Python class made by the class statement    a heap type made by the exec function with
+ *                      of the Python module                          PyType_FromSpecWithBases(), its metaclass being
+ *                                                                    the SwigPyObjectType of the interpreter
+ *   held by            the Python module, its instances and the      the module object, its instances and subclasses,
+ *                      class data until the interpreter ends         not the class data
+ *   object             a proxy object, whose "this" attribute holds  the object is its own SwigPyObject
+ *                      a SwigPyObject
+ *   constructor        __init__ calls the constructor wrapper, such  the tp_init slot is the constructor wrapper
+ *                      as new_Foo, returning an owning SwigPyObject  (SWIG_BUILTIN_INIT)
+ *   returned pointer   a SwigPyObject in a proxy object made with    an object of the type in the class data (pytype)
+ *                      newraw, without calling __init__
+ *   destructor         SwigPyObject_dealloc() calls destroy          tp_dealloc calls the destructor wrapper directly
+ *                                                                    (SwigPyBuiltin_destructor_closure())
+ *   holds capsule      an owning SwigPyObject                        never, as it needs no class data
+ *
+ * A pointer of a type with no class in the interpreter is returned as a SwigPyObject, which holds capsule when owning the
+ * pointer, as SwigPyObject_dealloc() frees it, with -builtin too. A -builtin type holds a reference on its metaclass
+ * (SwigPyBuiltin_SetMetaType()), which the tp_traverse and tp_dealloc slots of SwigPyObjectType visit and release. The
+ * capsules of the -builtin modules have other names, so they share no types or records with the other modules. When
+ * SWIG_NO_HEAPTYPES is defined, the runtime types and the -builtin types are static types shared by every interpreter.
+ * Sub-interpreters cannot then be used with -builtin and Py_Initialize() cannot be called again after Py_FinalizeEx().
+ *
+ * A SwigPyPacked holds a copy of a value, such as a C++ member pointer. For a smart pointer, such as std::shared_ptr, the
+ * wrapped pointer points to a smart pointer made for the wrapper, which the destructor wrapper deletes. A director object
+ * holds its Python object (swig_self) without a reference while Python owns the C++ object, then with one once C++ owns
+ * it, such as after __disown__().
+ *
+ * Global variables (cvar) and constants
+ * -------------------------------------
+ *
+ * The exec function adds a SwigVarLink object, cvar, to each module object. It holds the getter and setter functions of
+ * each global variable (SWIG_addvarlink()), which convert the value on every access. The getter of a class type returns a
+ * wrapper not owning the variable. Static member variables use the same functions, as properties of a proxy class or as
+ * SwigPyStaticVar descriptors of a -builtin type, which SwigPyObjectType also sets. A read only global variable of a
+ * -builtin module is also added to the module object, as its value when imported. Constants are added to the module
+ * object, a pointer as a SwigPyObject not owning it (SWIG_Python_InstallConstants()).
+ *
+ * Modules built by other SWIG releases
+ * ------------------------------------
+ *
+ * Modules built by SWIG releases with the same SWIG_RUNTIME_VERSION share the runtime data module, the list of modules, the
+ * records and the class data. SwigPyInterpreterData and SwigPyModuleClientData have a version member, so a later release
+ * can add members after the existing ones. A change to SwigPyObject or SwigPyClientData needs a new SWIG_RUNTIME_VERSION.
+ *
+ * Threads
+ * -------
+ *
+ * The runtime data is changed without a lock when a module is imported, when class data is added and when an interpreter
+ * ends. This relies on the GIL or, with a free threading build of Python, on these not running at the same time in
+ * different threads. So modules built with -nogil must be imported from one thread before starting the threads using them.
+ * Interpreters using them must not run at the same time (Doc/Manual/Python.html#Python_free_threading).
  * ----------------------------------------------------------------------------- */
 
 #if PY_VERSION_HEX < 0x03050000
