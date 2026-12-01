@@ -2167,6 +2167,7 @@ public:
     int status = SWIG_OK;
     int idx;
     bool ignored_method = GetFlag(n, "feature:ignore") ? true : false;
+    int outputs = 0;
 
     if (Cmp(storage, "virtual") == 0) {
       if (Cmp(value, "0") == 0) {
@@ -2266,7 +2267,7 @@ public:
       Parm *p;
       char source[256];
 
-      int outputs = 0;
+      outputs = 0;
       if (!is_void)
         outputs++;
 
@@ -2394,7 +2395,13 @@ public:
       Append(w->code, pstack);
       Delete(pstack);
       Append(w->code, "PUTBACK;\n");
-      Printf(w->code, "call_method(\"%s\", G_EVAL | G_SCALAR);\n", pyname);
+      if (outputs == 0) {
+        /* No return value or output arguments to fetch, so do not leave anything on the Perl stack. Using 'G_SCALAR' here
+           leaves one value on the stack per call, which corrupts the stack and crashes after many director calls. */
+        Printf(w->code, "call_method(\"%s\", G_EVAL | G_VOID);\n", pyname);
+      } else {
+        Printf(w->code, "call_method(\"%s\", G_EVAL | G_SCALAR);\n", pyname);
+      }
 
       if (dirprot_mode() && !is_public(n))
         Printf(w->code, "swig_set_inner(\"%s\", false);\n", name);
@@ -2407,7 +2414,10 @@ public:
           tm = Copy(tm);
       }
       Append(w->code, "if (SvTRUE(ERRSV)) {\n");
-      Append(w->code, "  PUTBACK;\n  FREETMPS;\n  LEAVE;\n");
+      if (outputs != 0) {
+        Append(w->code, "  PUTBACK;\n");
+      }
+      Append(w->code, "  FREETMPS;\n  LEAVE;\n");
       if ((tm) && Len(tm) && (Strcmp(tm, "1") != 0)) {
         Replaceall(tm, "$error", "ERRSV");
         Printv(w->code, Str(tm), "\n", NIL);
@@ -2498,7 +2508,9 @@ public:
     }
 
     if (!ignored_method) {
-      Append(w->code, "PUTBACK;\n");
+      if (outputs != 0) {
+        Append(w->code, "PUTBACK;\n");
+      }
       Append(w->code, "FREETMPS;\n");
       Append(w->code, "LEAVE;\n");
     }
