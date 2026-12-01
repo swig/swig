@@ -7,6 +7,11 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-01: jschueller
+            [Perl] #1959 Fix crash after many calls to a 'void' director method.
+            The generated wrapper left a value on the Perl stack on each call
+            and issued an extra PUTBACK, corrupting the stack.
+
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a
