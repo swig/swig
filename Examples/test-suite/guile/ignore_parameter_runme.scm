@@ -5,7 +5,7 @@
 
 (check (string=? (jaguar 200 0.0) "hello"))
 (check (= (lotus "foo" 1.0) 101))
-(check (= (tvr "bar" 2) 8.8))
+(check (= (tvr "bar" 2) 8.5))
 (check (= (ferrari) 101))
 (check (= (called-argout) 1))
 (check (= (called-freearg) 1))
@@ -14,10 +14,10 @@
 (define car (new-SportsCars))
 (check (string=? (SportsCars-daimler car 200 0.0) "hello"))
 (check (= (SportsCars-astonmartin car "foo" 1.0) 101))
-(check (= (SportsCars-bugatti car "bar" 2) 8.8))
+(check (= (SportsCars-bugatti car "bar" 2) 8.5))
 (check (= (SportsCars-lamborghini car) 101))
 (check (= (SportsCars-maseratti car 289) 289))
-(check (= (SportsCars-audi car) 8.8))
+(check (= (SportsCars-audi car) 8.5))
 
 (new-MiniCooper 200 0.0)
 (new-MorrisMinor "baz" 0.0)

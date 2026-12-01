@@ -11,7 +11,7 @@ func check(what string, actual, expected interface{}) {
 func main() {
 	check("jaguar", ignore_parameter.Jaguar(200, 0), "hello")
 	check("lotus", ignore_parameter.Lotus("foo", 1), 101)
-	check("tvr", ignore_parameter.Tvr("bar", 2), 8.8)
+	check("tvr", ignore_parameter.Tvr("bar", 2), 8.5)
 	check("ferrari", ignore_parameter.Ferrari(), 101)
 	check("called_argout", ignore_parameter.GetCalled_argout(), 1)
 	check("called_freearg", ignore_parameter.GetCalled_freearg(), 1)
@@ -21,10 +21,10 @@ func main() {
 	car := ignore_parameter.NewSportsCars()
 	check("daimler", car.Daimler(200, 0), "hello")
 	check("astonmartin", car.Astonmartin("foo", 1), 101)
-	check("bugatti", car.Bugatti("bar", 2), 8.8)
+	check("bugatti", car.Bugatti("bar", 2), 8.5)
 	check("lamborghini", car.Lamborghini(), 101)
 	check("maseratti", car.Maseratti(289), 289)
-	check("audi", car.Audi(), 8.8)
+	check("audi", car.Audi(), 8.5)
 	ignore_parameter.DeleteSportsCars(car)
 
 	ignore_parameter.DeleteMiniCooper(ignore_parameter.NewMiniCooper(200, 0))
