@@ -12,7 +12,7 @@ int main(int argc, const char *argv[]) {
 
   assert(strcmp(jaguar(200, 0), "hello") == 0);
   assert(lotus(foo, 1) == 101);
-  assert(tvr(bar, 2) == 8.8);
+  assert(tvr(bar, 2) == 8.5);
   assert(ferrari() == 101);
   assert(called_argout() == 1);
   assert(called_freearg() == 1);
@@ -22,10 +22,10 @@ int main(int argc, const char *argv[]) {
   SportsCars car;
   assert(strcmp(car.daimler(200, 0), "hello") == 0);
   assert(car.astonmartin(foo, 1) == 101);
-  assert(car.bugatti(bar, 2) == 8.8);
+  assert(car.bugatti(bar, 2) == 8.5);
   assert(car.lamborghini() == 101);
   assert(car.maseratti(289) == 289);
-  assert(car.audi() == 8.8);
+  assert(car.audi() == 8.5);
 
   MiniCooper mini(200, 0);
   MorrisMinor morris(baz, 0);
