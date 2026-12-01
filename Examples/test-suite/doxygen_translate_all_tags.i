@@ -413,4 +413,15 @@ void func10(int a, float b)
 {
 }
 
+/**
+ * Formulae without spaces around commands, issue #2921.
+ *
+ * \f$2\tau\f$.
+ *
+ * \f[2\tau\f]
+ */
+void func11(int a)
+{
+}
+
 %}

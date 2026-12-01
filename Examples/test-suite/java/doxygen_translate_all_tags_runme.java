@@ -148,6 +148,12 @@ public class doxygen_translate_all_tags_runme {
     		" $ @ \\ &amp; ~ &lt; &gt; # % &quot; . :: \n" +
     		" And here goes simple text \n" +
     		"");
+    wantedComments.put("doxygen_translate_all_tags.doxygen_translate_all_tags.func11(int)",
+                       " Formulae without spaces around commands, issue #2921.\n" +
+    		" \n" +
+    		"  2\\tau.\n" +
+    		" \n" +
+    		"  2\\tau\n");
     // and ask the parser to check comments for us
     System.exit(CommentParser.check(wantedComments));
   }
