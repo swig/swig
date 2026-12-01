@@ -8,6 +8,8 @@
 %{
 #include <string>
 static int counted_live = 0;
+static PyObject *remembered_this_string = NULL;
+static PyObject *remembered_type_cache = NULL;
 
 /* Run code in the __main__ module. Returns 0, or -1 after printing the exception the code raised. */
 static int run_code(const char *code) {
@@ -47,6 +49,8 @@ Sub *make_sub(int v) { return new Sub(v); }
 int global_var = 1;
 bool module_visible() { return SWIG_GetModule(0) != 0; }
 bool type_query(const char *name) { return SWIG_TypeQuery(name) != 0; }
+void remember_this_and_type_cache() { remembered_this_string = SWIG_This(); remembered_type_cache = SWIG_Python_TypeCache(); }
+bool own_this_and_type_cache() { return SWIG_This() != remembered_this_string && SWIG_Python_TypeCache() != remembered_type_cache; }
 bool interpreter_ids() {
 #if defined(SWIGPY_INTERPRETER_IDS)
   return true;

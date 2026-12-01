@@ -196,6 +196,8 @@ typedef struct SwigPyInterpreterData {
   PyTypeObject *varlink_type;           /* SwigVarLink */
   PyTypeObject *objecttype_type;        /* SwigPyObjectType, the -builtin metaclass */
   PyTypeObject *staticvar_type;         /* SwigPyStaticVar, the -builtin static member variable descriptor */
+  PyObject *this_string;                /* the name of the 'this' attribute of a proxy object */
+  PyObject *type_cache;                 /* the dict caching the types found by SWIG_Python_TypeQuery() */
 } SwigPyInterpreterData;
 
 #define SWIGPY_INTERPRETER_DATA_VERSION 1
@@ -1037,6 +1039,8 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
 {
   SwigPyInterpreterData *interp = (SwigPyInterpreterData *) PyCapsule_GetPointer(capsule, SWIGPY_INTERPRETER_CAPSULE_NAME);
   PyObject *module_capsule = interp ? interp->module_capsule : 0;
+  PyObject *this_string = interp ? interp->this_string : 0;
+  PyObject *type_cache = interp ? interp->type_cache : 0;
   swig_module_info *head = interp ? interp->modules : 0;
   swig_module_info *iter = head;
   PyTypeObject *types[5];
@@ -1048,6 +1052,8 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
   interp->capsule = 0;
   interp->modules = 0;
   interp->module_capsule = 0;
+  interp->this_string = 0;
+  interp->type_cache = 0;
   if (head) {
     do {
       for (i = 0; i < iter->size; ++i) {
@@ -1072,6 +1078,8 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
   interp->staticvar_type = 0;
   for (i = 0; i < sizeof(types)/sizeof(types[0]); ++i)
     SWIG_Py_XDECREF((PyObject *)types[i]);
+  SWIG_Py_XDECREF(this_string);
+  SWIG_Py_XDECREF(type_cache);
   SWIG_Py_XDECREF(module_capsule);
 }
 
@@ -1879,14 +1887,16 @@ SwigPyPacked_UnpackData(PyObject *obj, void *ptr, size_t size)
  * pointers/data manipulation
  * ----------------------------------------------------------------------------- */
 
-static PyObject *Swig_This_global = NULL;
-
+/* The name of the 'this' attribute in the current (sub-)interpreter, or NULL with an exception set if it has no runtime data */
 SWIGRUNTIME PyObject *
 SWIG_This(void)
 {
-  if (Swig_This_global == NULL)
-    Swig_This_global = PyUnicode_FromString("this");
-  return Swig_This_global;
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  if (!interp)
+    return (PyObject *) SWIG_Python_NoInterpreterData();
+  if (!interp->this_string)
+    interp->this_string = PyUnicode_FromString("this");
+  return interp->this_string;
 }
 
 /* Returns a new reference to the 'this' object */
@@ -1917,9 +1927,12 @@ SWIG_Python_GetSwigThis(PyObject *pyobj)
   return NULL;
 #else
 
-  obj = 0;
-
-  SWIG_PyObject_GetOptionalAttr(pyobj, SWIG_This(), &obj);
+  {
+    PyObject *this_string = SWIG_This();
+    obj = 0;
+    if (this_string)
+      SWIG_PyObject_GetOptionalAttr(pyobj, this_string, &obj);
+  }
   if (!obj) {
     if (PyErr_Occurred()) PyErr_Clear();
     return 0;
@@ -2131,6 +2144,13 @@ SWIG_Python_ConvertPacked(PyObject *obj, void *ptr, size_t sz, swig_type_info *t
  * Create a new pointer object
  * ----------------------------------------------------------------------------- */
 
+SWIGRUNTIME int
+SWIG_Python_SetSwigThis(PyObject *inst, PyObject *swig_this)
+{
+  PyObject *this_string = SWIG_This();
+  return this_string ? PyObject_SetAttr(inst, this_string, swig_this) : -1;
+}
+
 /*
   Create a new instance object, without calling __init__, and set the
   'this' attribute.
@@ -2144,7 +2164,7 @@ SWIG_Python_NewShadowInstance(SwigPyClientData *data, PyObject *swig_this)
   if (newraw) {
     inst = PyObject_Call(newraw, data->newargs, NULL);
     if (inst) {
-      if (PyObject_SetAttr(inst, SWIG_This(), swig_this) == -1) {
+      if (SWIG_Python_SetSwigThis(inst, swig_this) == -1) {
         SWIG_Py_DECREF(inst);
         inst = 0;
       }
@@ -2162,7 +2182,7 @@ SWIG_Python_NewShadowInstance(SwigPyClientData *data, PyObject *swig_this)
         inst = newfn((PyTypeObject *)data->newargs, empty_args, empty_kwargs);
         SWIG_Py_DECREF(empty_kwargs);
         if (inst) {
-          if (PyObject_SetAttr(inst, SWIG_This(), swig_this) == -1) {
+          if (SWIG_Python_SetSwigThis(inst, swig_this) == -1) {
             SWIG_Py_DECREF(inst);
             inst = 0;
           } else {
@@ -2175,12 +2195,6 @@ SWIG_Python_NewShadowInstance(SwigPyClientData *data, PyObject *swig_this)
   }
   return inst;
 }
-
-SWIGRUNTIME int
-SWIG_Python_SetSwigThis(PyObject *inst, PyObject *swig_this)
-{
-  return PyObject_SetAttr(inst, SWIG_This(), swig_this);
-} 
 
 
 SWIGINTERN PyObject *
@@ -2278,15 +2292,13 @@ SWIG_Python_NewPackedObj(void *ptr, size_t sz, swig_type_info *type) {
 void *SWIG_ReturnGlobalTypeList(void *);
 #endif
 
-static PyObject *Swig_TypeCache_global = NULL;
-
-/* The python cached type query */
+/* The dict caching the types found by SWIG_Python_TypeQuery() in the current (sub-)interpreter, NULL if it has no runtime data */
 SWIGRUNTIME PyObject *
 SWIG_Python_TypeCache(void) {
-  if (Swig_TypeCache_global == NULL) {
-    Swig_TypeCache_global = PyDict_New();
-  }
-  return Swig_TypeCache_global;
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  if (interp && !interp->type_cache)
+    interp->type_cache = PyDict_New();
+  return interp ? interp->type_cache : 0;
 }
 
 /* The capsule wrapping the module information is also kept in the state dict of the main interpreter, so that a module first
@@ -2338,12 +2350,6 @@ SWIG_Python_GetModule(void *SWIGUNUSEDPARM(clientdata)) {
 }
 
 
-#if defined(SWIG_REFCNT_DEBUG)
-#define SWIG_PYOBJ_REFCNT(OBJ) fprintf(stdout, "" #OBJ " count %ld\n", (OBJ ? Py_REFCNT(OBJ) : 0))
-#else
-#define SWIG_PYOBJ_REFCNT(OBJ)
-#endif
-
 /* The clientdata of a module's swig_module_info, as SwigPyClientData is the clientdata of a swig_type_info. The module that
    created the capsule wrapping the module information uses it to clear the runtime data of every module using the capsule and
    to make every module in the list of the modules forget the runtime data at the end of Py_FinalizeEx(). Every module must be
@@ -2360,14 +2366,6 @@ typedef struct {
 SWIGRUNTIME SwigPyModuleClientData *
 SWIG_Python_GetModuleClientData(swig_module_info *swig_module) {
   return (SwigPyModuleClientData *) swig_module->clientdata;
-}
-
-/* Clear a cached runtime object before releasing it, as releasing it can run code that uses the cache */
-SWIGRUNTIME void
-SWIG_Python_ClearGlobal(PyObject **global) {
-  PyObject *obj = *global;
-  *global = NULL;
-  SWIG_Py_XDECREF(obj);
 }
 
 #ifndef SWIGPYTHON_BUILTIN
@@ -2389,8 +2387,7 @@ SWIG_Python_TypeClearClientData(swig_type_info *ty, void *clientdata) {
 /* Called for every module using the capsule wrapping the module information when the capsule is destroyed, after the runtime
    data of every (sub-)interpreter using the types, as no interpreter uses them any more. The module forgets the capsule if it
    uses it. It also forgets the runtime data record it last used, which another module using the capsule can have allocated
-   and frees. A module that used the capsule or created it also frees the class data of its types and its runtime data records
-   and clears its runtime data. */
+   and frees. A module that used the capsule or created it also frees the class data of its types and its runtime data records. */
 SWIGRUNTIME void
 SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
   int used = Swig_Capsule_global == capsule;
@@ -2427,12 +2424,6 @@ SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
     if (interp->id == -1 && !interp->capsule)
       free(interp);
   }
-
-  SWIG_PYOBJ_REFCNT(Swig_This_global);
-  SWIG_Python_ClearGlobal(&Swig_This_global);
-
-  SWIG_PYOBJ_REFCNT(Swig_TypeCache_global);
-  SWIG_Python_ClearGlobal(&Swig_TypeCache_global);
 }
 
 /* Called for every module in the list of the modules at the end of Py_FinalizeEx(), once the Python runtime has ended. The
@@ -2459,8 +2450,6 @@ SWIG_Python_ForgetModule(swig_module_info *swig_module) {
   }
   Swig_InterpreterData_global = NULL;
   Swig_Capsule_global = NULL;
-  Swig_This_global = NULL;
-  Swig_TypeCache_global = NULL;
 }
 
 /* Set the clientdata of a module so that the module that created the capsule can call SWIG_Python_ClearModule() and
@@ -2560,14 +2549,15 @@ SWIG_Python_TypeQuery(const char *type)
 {
   swig_type_info *descriptor;
   PyObject *cache = SWIG_Python_TypeCache();
-  PyObject *obj;
-  SWIG_PyDict_GetItemStringRef(cache, type, &obj);
+  PyObject *obj = 0;
+  if (cache)
+    SWIG_PyDict_GetItemStringRef(cache, type, &obj);
   if (obj) {
     descriptor = (swig_type_info *) PyCapsule_GetPointer(obj, NULL);
   } else {
     swig_module_info *swig_module = SWIG_GetModule(0);
     descriptor = SWIG_TypeQueryModule(swig_module, swig_module, type);
-    if (descriptor) {
+    if (descriptor && cache) {
       obj = PyCapsule_New((void*) descriptor, NULL, NULL);
       if (obj) PyDict_SetItemString(cache, type, obj);
     }

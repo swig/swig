@@ -5,6 +5,7 @@ import python_subinterpreter
 
 s = python_subinterpreter.Sub(1)
 swig_check(python_subinterpreter.module_visible(), True)
+python_subinterpreter.remember_this_and_type_cache()
 
 # A legacy sub-interpreter importing the module while this interpreter uses it finds the types, the first type query included, and has its own classes.
 # Static -builtin types (SWIG_NO_HEAPTYPES) are made ready again in each interpreter, which loses their attributes.
@@ -17,6 +18,8 @@ if not python_subinterpreter.module_visible():
     raise RuntimeError("module information not found")
 if not python_subinterpreter.type_query("Sub *"):
     raise RuntimeError("type Sub * not found")
+if python_subinterpreter.interpreter_ids() and not python_subinterpreter.own_this_and_type_cache():
+    raise RuntimeError("the 'this' string or the type query cache of another interpreter used")
 if type(python_subinterpreter.make_sub(2)) is not python_subinterpreter.Sub:
     raise RuntimeError("make_sub() returned another class")
 if python_subinterpreter.Sub(2).v != 2:
@@ -51,6 +54,7 @@ if {ids!r} and (type(kept) is not python_subinterpreter.Sub or type(python_subin
 
 swig_check(s.v, 1)
 swig_check(python_subinterpreter.type_query("Sub *"), True)
+swig_check(python_subinterpreter.own_this_and_type_cache(), False)
 
 # Python ended and initialized again, as an application embedding Python can do, in another process as Python cannot end in this one
 # Not on Windows, which calls the atexit() functions of a DLL while it unloads the DLL
