@@ -8618,6 +8618,8 @@ runtime type data shared by the interpreters is kept in the main interpreter, wh
 Import a module that another interpreter uses first instead.
 Sub-interpreters cannot be used with <tt>-builtin</tt> when <tt>SWIG_NO_HEAPTYPES</tt> is defined, as the static
 types of the wrapped classes are shared by every interpreter.
+Calling <tt>Py_Initialize()</tt> again after <tt>Py_FinalizeEx()</tt> is not supported when <tt>SWIG_NO_HEAPTYPES</tt>
+is defined, as the static types of the SWIG runtime are only made ready once.
 </p>
 
 <p>

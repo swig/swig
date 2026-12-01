@@ -8,6 +8,16 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-01: wsfulton
+            [Python] Fix using a module after Py_FinalizeEx() and Py_Initialize(), as an application
+            embedding Python can do. Using an object of a proxy class failed with errors such as:
+
+              AttributeError: 'swig_runtime_data5.SwigPyObject' object has no attribute 'own'
+
+            SWIG kept using Python objects that Py_FinalizeEx() had freed and could crash. A module now
+            works after Py_Initialize(), also when an object of the module leaked past Py_FinalizeEx(),
+            such as one whose last reference is never released.
+
+2026-12-01: wsfulton
             [Python] Fix the C++ destructor never being called for an object held by a class attribute
             of a proxy class, such as Foo(0) in:
 

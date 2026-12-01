@@ -1,3 +1,4 @@
+import subprocess
 import sys
 from swig_test_utils import swig_check
 import python_subinterpreter
@@ -50,3 +51,30 @@ if {ids!r} and (type(kept) is not python_subinterpreter.Sub or type(python_subin
 
 swig_check(s.v, 1)
 swig_check(python_subinterpreter.type_query("Sub *"), True)
+
+# Python ended and initialized again, as an application embedding Python can do, in another process as Python cannot end in this one
+# Not on Windows, which calls the atexit() functions of a DLL while it unloads the DLL
+if python_subinterpreter.heap_types() and sys.platform != "win32":
+    reinit = """
+import sys
+sys.path[:] = {path!r}
+import python_subinterpreter
+if not python_subinterpreter.Sub(2).thisown:
+    raise RuntimeError("Sub(2).thisown wrong")
+live = python_subinterpreter.live_counted()
+python_subinterpreter.Counted()
+if python_subinterpreter.live_counted() != live:
+    raise RuntimeError("Counted not deleted")
+if type(python_subinterpreter.get_base()) is not python_subinterpreter.Base:
+    raise RuntimeError("get_base() returned another class")
+python_subinterpreter.get_hidden()
+""".format(path=sys.path)
+    child = """
+import sys
+sys.path[:] = {path!r}
+import python_subinterpreter
+# A reference never released on purpose, as C code keeping an object can do, so the object outlives Python
+python_subinterpreter.leak_reference(python_subinterpreter.Sub(1).this)
+python_subinterpreter.reinitialize_and_exit({reinit!r})
+""".format(path=sys.path, reinit=reinit)
+    swig_check(subprocess.call([sys.executable, "-c", child]), 0)

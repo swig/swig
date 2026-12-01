@@ -2345,12 +2345,14 @@ SWIG_Python_GetModule(void *SWIGUNUSEDPARM(clientdata)) {
 #endif
 
 /* The clientdata of a module's swig_module_info, as SwigPyClientData is the clientdata of a swig_type_info. The module that
-   created the capsule wrapping the module information uses it to clear the runtime data of every module using the capsule.
-   Every module must be cleared to forget its pointer to the capsule, so the clientdata of any version is used. A later release
-   can only add members after these and increase SWIGPY_MODULE_CLIENTDATA_VERSION, checking the version before using one. */
+   created the capsule wrapping the module information uses it to clear the runtime data of every module using the capsule and
+   to make every module in the list of the modules forget the runtime data at the end of Py_FinalizeEx(). Every module must be
+   cleared to forget its pointer to the capsule, so the clientdata of any version is used. A later release can only add members
+   after these and increase SWIGPY_MODULE_CLIENTDATA_VERSION, checking the version before using one. */
 typedef struct {
   int version;
   void (*clear)(swig_module_info *swig_module, PyObject *capsule);
+  void (*forget)(swig_module_info *swig_module);
 } SwigPyModuleClientData;
 
 #define SWIGPY_MODULE_CLIENTDATA_VERSION 1
@@ -2367,6 +2369,22 @@ SWIG_Python_ClearGlobal(PyObject **global) {
   *global = NULL;
   SWIG_Py_XDECREF(obj);
 }
+
+#ifndef SWIGPYTHON_BUILTIN
+/* Clear the class data of a type and of the equivalent types that SWIG_TypeClientData() gave it to */
+SWIGRUNTIME void
+SWIG_Python_TypeClearClientData(swig_type_info *ty, void *clientdata) {
+  swig_cast_info *head;
+  ty->clientdata = 0;
+  for (head = ty->cast; head; head = head->next) {
+    swig_cast_info *cast;
+    for (cast = head; (unsigned int)(cast - head) <= head->value; cast++) {
+      if (!cast->converter && cast->type->clientdata == clientdata)
+        SWIG_Python_TypeClearClientData(cast->type, clientdata);
+    }
+  }
+}
+#endif
 
 /* Called for every module using the capsule wrapping the module information when the capsule is destroyed, after the runtime
    data of every (sub-)interpreter using the types, as no interpreter uses them any more. The module forgets the capsule if it
@@ -2392,7 +2410,8 @@ SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
 #else
     if (ty->owndata) {
       SwigPyClientData *data = (SwigPyClientData *) ty->clientdata;
-      ty->clientdata = 0;
+      SWIG_Python_TypeClearClientData(ty, data);
+      ty->owndata = 0;
       while (data) {
         SwigPyClientData *next = data->next;
         SwigPyClientData_Del(data);
@@ -2416,11 +2435,59 @@ SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
   SWIG_Python_ClearGlobal(&Swig_TypeCache_global);
 }
 
-/* Set the clientdata of a module so that the module that created the capsule can call SWIG_Python_ClearModule() for it */
+/* Called for every module in the list of the modules at the end of Py_FinalizeEx(), once the Python runtime has ended. The
+   runtime data is normally cleared by then, but not when an object leaked past Py_FinalizeEx(), such as an owning wrapper whose
+   last reference is never released, keeps the capsule wrapping the module information. The module then forgets the Python
+   objects it kept without releasing them, as the Python API can no longer be used, so that the next Python runtime neither uses
+   nor releases them. A record kept by such an object is left as it is: its capsule is set, so it is neither reused nor freed,
+   and no module finds it once the cached record is forgotten. */
+SWIGRUNTIME void
+SWIG_Python_ForgetModule(swig_module_info *swig_module) {
+  size_t i;
+  for (i = 0; i < swig_module->size; ++i) {
+    swig_type_info *ty = swig_module->types[i];
+#ifdef SWIGPYTHON_BUILTIN
+    SwigPyClientData *data = (SwigPyClientData *) ty->clientdata;
+#else
+    SwigPyClientData *data = ty->owndata ? (SwigPyClientData *) ty->clientdata : 0;
+#endif
+    for (; data; data = data->next) {
+      SwigPyClientData *next = data->next;
+      memset(data, 0, sizeof(SwigPyClientData));
+      data->next = next;
+    }
+  }
+  Swig_InterpreterData_global = NULL;
+  Swig_Capsule_global = NULL;
+  Swig_This_global = NULL;
+  Swig_TypeCache_global = NULL;
+}
+
+/* Set the clientdata of a module so that the module that created the capsule can call SWIG_Python_ClearModule() and
+   SWIG_Python_ForgetModule() for it */
 SWIGRUNTIME void
 SWIG_Python_SetModuleClientData(swig_module_info *swig_module) {
-  static SwigPyModuleClientData clientdata = { SWIGPY_MODULE_CLIENTDATA_VERSION, SWIG_Python_ClearModule };
+  static SwigPyModuleClientData clientdata = { SWIGPY_MODULE_CLIENTDATA_VERSION, SWIG_Python_ClearModule, SWIG_Python_ForgetModule };
   swig_module->clientdata = &clientdata;
+}
+
+/* The module whose list of modules SWIG_Python_ForgetModules() goes through, set while the function is registered */
+static swig_module_info *Swig_ForgetModules_module = NULL;
+
+/* Registered with Py_AtExit() by the module creating the capsule wrapping the module information, once for each Python runtime,
+   which Py_Initialize() sets up and Py_FinalizeEx() tears down, as Py_FinalizeEx() forgets the functions after calling them.
+   One function goes through the list of the modules, as Py_AtExit() takes at most 32 functions. */
+SWIGRUNTIME void
+SWIG_Python_ForgetModules(void) {
+  swig_module_info *head = Swig_ForgetModules_module;
+  swig_module_info *iter = head;
+  Swig_ForgetModules_module = NULL;
+  do {
+    SwigPyModuleClientData *data = SWIG_Python_GetModuleClientData(iter);
+    if (data)
+      data->forget(iter);
+    iter = iter->next;
+  } while (iter != head);
 }
 
 SWIGRUNTIME void
@@ -2459,6 +2526,8 @@ SWIG_Python_SetModule(swig_module_info *swig_module) {
 #endif
       PyCapsule_SetDestructor(pointer, SWIG_Python_DestroyModule);
       Swig_Capsule_global = pointer;
+      if (!Swig_ForgetModules_module && Py_AtExit(SWIG_Python_ForgetModules) == 0)
+        Swig_ForgetModules_module = swig_module;
     } else {
       SWIG_Py_DECREF(pointer);
     }
