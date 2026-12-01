@@ -29,4 +29,12 @@ bool is_python_builtin() { return true; }
 #else
 bool is_python_builtin() { return false; }
 #endif
+
+// The capsule of the runtime data that the owning wrappers made in the current interpreter hold
+PyObject *wrapper_capsule() {
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  PyObject *capsule = interp ? interp->capsule : Py_None;
+  Py_INCREF(capsule);
+  return capsule;
+}
 %}

@@ -7,6 +7,18 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-01: wsfulton
+            [Python] Fix the C++ destructor never being called for an object held by a class attribute
+            of a proxy class, such as Foo(0) in:
+
+              %pythoncode %{
+              Foo.ZERO = Foo(0)
+              %}
+
+            SWIG's runtime data kept the class alive and so the object too, even after the interpreter
+            had ended. The proxy classes of an interpreter are now released when the interpreter ends,
+            which frees such objects at exit and at the end of a sub-interpreter.
+
 2026-11-28: wsfulton
             [Python] Fix a module not sharing SWIG's runtime type data about its wrapped C/C++ types
             with the other modules when it was the first SWIG module imported into a sub-interpreter

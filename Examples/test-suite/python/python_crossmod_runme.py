@@ -1,3 +1,4 @@
+import gc
 import sys
 from swig_test_utils import swig_check
 import python_crossmod_a
@@ -14,7 +15,7 @@ if c.methC() != 3:
 # Freeing a plain pointer wrapper made by the second module must leave the refcount of the runtime data capsule of the interpreter unchanged
 runtime = [m for n, m in sys.modules.items() if n.startswith("swig_runtime_data")][0]
 capsule_name = [a for a in dir(runtime) if a.startswith("interpreter_capsule")][0]
-capsule = getattr(runtime, capsule_name)
+capsule = python_crossmod_a.wrapper_capsule()
 before = sys.getrefcount(capsule)
 p = python_crossmod_b.get_int_ptr()
 del p
@@ -67,15 +68,20 @@ swig_check(sys.getrefcount(capsule), before)
 del p
 swig_check(sys.getrefcount(capsule), before)
 
-# Destroying the capsule releases the proxy class of the second module too, once its owning wrappers are freed, so the instance's reference and the two of the class data go
+# Removing the capsule from the runtime module releases the two references of the class data at once, then freeing d still calls the C++ destructor
 del c
 d = python_crossmod_b.D()
 swig_check(python_crossmod_a.is_d(d), True)
 destroyed = python_crossmod_b.cvar.d_destroyed
+# gc.collect() adds the references an instance holds on its class in each thread of a free threading build to the reference count of the class
+gc.collect()
 class_refs = sys.getrefcount(python_crossmod_b.D)
 delattr(runtime, capsule_name)
+if not python_crossmod_a.is_python_builtin():
+    swig_check(sys.getrefcount(python_crossmod_b.D), class_refs - 2)
 del capsule
 del d
 swig_check(python_crossmod_b.cvar.d_destroyed, destroyed + 1)
+gc.collect()
 if not python_crossmod_a.is_python_builtin():
     swig_check(sys.getrefcount(python_crossmod_b.D), class_refs - 3)

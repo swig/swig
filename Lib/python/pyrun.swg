@@ -172,9 +172,12 @@ SWIG_Python_InterpreterId(void) {
 }
 
 /* The runtime data of a (sub-)interpreter, shared by the modules using the same capsule wrapping the module information. Python
-   objects such as the SwigPyObject type must not be used by more than one interpreter. A capsule in the swig_runtime_data module
-   of the interpreter holds the record, as does each owning wrapper made there. The record is reset for reuse when the capsule
-   is destroyed. Only the module that made the record resets, reuses and frees it.
+   objects such as the SwigPyObject type must not be used by more than one interpreter. Two capsules hold the record. The first,
+   capsule, is held by each owning wrapper made in the interpreter, as its destructor needs the class data. The record is reset
+   for reuse when this capsule is destroyed. The second, classes_capsule, is held by the swig_runtime_data module of the
+   interpreter and holds a reference on the first. It releases the proxy classes when the module is cleared at the end of the
+   interpreter, as a class holding an owning wrapper, such as in a class attribute, would otherwise keep the first capsule for
+   ever. Only the module that made the record resets it. It reuses or frees the record once its id is -1 and its capsule is NULL.
    Modules built by other SWIG releases with the same SWIG_RUNTIME_VERSION use the record too, as the classes of an interpreter
    are found through its one record, which can be older or newer than the module. A later release can only add members after
    these and increase SWIGPY_INTERPRETER_DATA_VERSION. It must check the version of a record before using a member it added and
@@ -183,7 +186,8 @@ SWIG_Python_InterpreterId(void) {
 typedef struct SwigPyInterpreterData {
   int version;
   int64_t id;                           /* the id of the interpreter, -1 once the record is reset */
-  PyObject *capsule;                    /* the capsule holding the record, a borrowed reference */
+  PyObject *capsule;                    /* the capsule held by the owning wrappers, a borrowed reference */
+  PyObject *classes_capsule;            /* the capsule held by the swig_runtime_data module, a borrowed reference */
   struct SwigPyInterpreterData *next;   /* the next record allocated by the same module */
   swig_module_info *modules;            /* a module in the list of the modules using the types */
   PyObject *module_capsule;             /* the capsule wrapping the module information, if there is one */
@@ -262,6 +266,32 @@ SWIG_Python_NoInterpreterData(void) {
 }
 
 SWIGRUNTIME void SWIG_Python_DestroyInterpreterData(PyObject *capsule);
+SWIGRUNTIME void SWIG_Python_ReleaseInterpreterClasses(PyObject *classes_capsule);
+
+/* Add the capsule of the runtime data held by the swig_runtime_data module to that module of the current (sub-)interpreter,
+   creating it if there is none. 0 on success, -1 with an exception set. */
+SWIGRUNTIME int
+SWIG_Python_AddInterpreterCapsule(SwigPyInterpreterData *interp) {
+  PyObject *classes_capsule = interp->classes_capsule;
+  if (classes_capsule) {
+    SWIG_Py_INCREF(classes_capsule);
+  } else {
+    classes_capsule = PyCapsule_New((void *) interp, SWIGPY_INTERPRETER_CAPSULE_NAME, 0);
+    if (!classes_capsule)
+      return -1;
+  }
+  if (SWIG_Python_AddRuntimeObject(SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME, classes_capsule) != 0) {
+    SWIG_Py_DECREF(classes_capsule);
+    return -1;
+  }
+  if (!interp->classes_capsule) {
+    /* The destructor is only set once the capsule is added, so that it does not run if adding the capsule fails */
+    SWIG_Py_INCREF(interp->capsule);
+    PyCapsule_SetDestructor(classes_capsule, SWIG_Python_ReleaseInterpreterClasses);
+    interp->classes_capsule = classes_capsule;
+  }
+  return 0;
+}
 
 /* The runtime data of the current (sub-)interpreter, created if it has none, or NULL with an exception set on failure */
 SWIGRUNTIME SwigPyInterpreterData *
@@ -270,18 +300,13 @@ SWIG_Python_NewInterpreterData(void) {
   PyObject *capsule;
 #if !defined(SWIGPY_INTERPRETER_IDS)
   /* The (sub-)interpreters cannot be told apart, so each one adds the same capsule, which is destroyed after the last one ends */
-  if (interp && !SWIG_Python_FindInterpreterData()) {
-    SWIG_Py_INCREF(interp->capsule);
-    if (SWIG_Python_AddRuntimeObject(SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME, interp->capsule) != 0) {
-      SWIG_Py_DECREF(interp->capsule);
-      return NULL;
-    }
-  }
+  if (interp && !SWIG_Python_FindInterpreterData() && SWIG_Python_AddInterpreterCapsule(interp) != 0)
+    return NULL;
 #endif
   if (interp)
     return interp;
   interp = Swig_InterpreterData_allocated;
-  while (interp && interp->id != -1)
+  while (interp && (interp->id != -1 || interp->capsule))
     interp = interp->next;
   if (!interp) {
     interp = (SwigPyInterpreterData *) calloc(1, sizeof(SwigPyInterpreterData));
@@ -297,13 +322,15 @@ SWIG_Python_NewInterpreterData(void) {
   capsule = PyCapsule_New((void *) interp, SWIGPY_INTERPRETER_CAPSULE_NAME, 0);
   if (!capsule)
     return NULL;
-  /* The destructor is only set once the capsule is added, so that it does not run if adding the capsule fails */
-  if (SWIG_Python_AddRuntimeObject(SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME, capsule) != 0) {
+  interp->capsule = capsule;
+  if (SWIG_Python_AddInterpreterCapsule(interp) != 0) {
+    interp->capsule = 0;
     SWIG_Py_DECREF(capsule);
     return NULL;
   }
+  /* The destructor is only set once the other capsule holds the capsule, so that it does not run if adding that one fails */
   PyCapsule_SetDestructor(capsule, SWIG_Python_DestroyInterpreterData);
-  interp->capsule = capsule;
+  SWIG_Py_DECREF(capsule);
   interp->id = SWIG_Python_InterpreterId();
   Swig_InterpreterData_global = interp;
   return interp;
@@ -720,7 +747,8 @@ SWIG_Py_Void(void)
 /* SwigPyClientData, the Python class of a type in a (sub-)interpreter, as each interpreter has its own classes. The clientdata
    of a swig_type_info is the class data of the first interpreter using the class, which starts the list of the class data of
    each interpreter. The class data of an interpreter is reset, not freed, when its runtime data is destroyed, so that the next
-   interpreter using the class reuses it. A -builtin type is not a reference, unlike the objects of a proxy class.
+   interpreter using the class reuses it. A proxy class is released before then, at the end of the interpreter, with klass,
+   newraw and newargs set to NULL. A -builtin type is not a reference, unlike the objects of a proxy class.
    Modules built by other SWIG releases with the same SWIG_RUNTIME_VERSION allocate, reuse, reset and free the class data of the
    same types. It has no version, so any change to it needs a new SWIG_RUNTIME_VERSION. */
 
@@ -964,8 +992,46 @@ SWIG_Python_ClearClientDataList(SwigPyClientData *data)
   }
 }
 
-/* The capsule destructor of the runtime data of a (sub-)interpreter, which resets the class data of the interpreter in every
-   type and releases its runtime types, so that the record can be reused */
+/* The destructor of the capsule of the runtime data held by the swig_runtime_data module of a (sub-)interpreter, which releases
+   the proxy classes of the interpreter when the module is cleared at its end. The class data keeps the destroy method, as an
+   owning wrapper can be freed later. */
+SWIGRUNTIME void
+SWIG_Python_ReleaseInterpreterClasses(PyObject *classes_capsule)
+{
+  SwigPyInterpreterData *interp = (SwigPyInterpreterData *) PyCapsule_GetPointer(classes_capsule, SWIGPY_INTERPRETER_CAPSULE_NAME);
+  PyObject *capsule = interp ? interp->capsule : 0;
+  swig_module_info *head = interp ? interp->modules : 0;
+  swig_module_info *iter = head;
+  size_t i;
+  if (!interp)
+    return;
+  interp->classes_capsule = 0;
+  if (head) {
+    do {
+      for (i = 0; i < iter->size; ++i) {
+        SwigPyClientData *data = (SwigPyClientData *) iter->types[i]->clientdata;
+        for (; data; data = data->next) {
+          if (data->interp == interp && !data->pytype) {
+            PyObject *klass = data->klass;
+            PyObject *newraw = data->newraw;
+            PyObject *newargs = data->newargs;
+            data->klass = 0;
+            data->newraw = 0;
+            data->newargs = 0;
+            SWIG_Py_XDECREF(klass);
+            SWIG_Py_XDECREF(newraw);
+            SWIG_Py_XDECREF(newargs);
+          }
+        }
+      }
+      iter = iter->next;
+    } while (iter != head);
+  }
+  SWIG_Py_XDECREF(capsule);
+}
+
+/* The destructor of the capsule of the runtime data held by the owning wrappers of a (sub-)interpreter, which resets the class
+   data of the interpreter in every type and releases its runtime types, so that the record can be reused */
 SWIGRUNTIME void
 SWIG_Python_DestroyInterpreterData(PyObject *capsule)
 {
@@ -2188,7 +2254,8 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
   assert(!(flags & SWIG_BUILTIN_TP_INIT));
 
   robj = SwigPyObject_New(ptr, type, own);
-  if (robj && clientdata && !(flags & SWIG_POINTER_NOSHADOW)) {
+  /* The class data has no class once it is released at the end of the interpreter */
+  if (robj && clientdata && clientdata->klass && !(flags & SWIG_POINTER_NOSHADOW)) {
     PyObject *inst = SWIG_Python_NewShadowInstance(clientdata, robj);
     SWIG_Py_DECREF(robj);
     robj = inst;

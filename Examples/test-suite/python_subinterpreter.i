@@ -3,6 +3,10 @@
 %newobject make_sub;
 %nothread run_in_subinterpreter;
 
+%{
+static int counted_live = 0;
+%}
+
 %inline %{
 struct Sub {
   int v;
@@ -26,6 +30,19 @@ bool static_builtin_types() {
   return false;
 #endif
 }
+bool is_python_builtin() {
+#if defined(SWIGPYTHON_BUILTIN)
+  return true;
+#else
+  return false;
+#endif
+}
+
+struct Counted {
+  Counted() { ++counted_live; }
+  ~Counted() { --counted_live; }
+};
+int live_counted() { return counted_live; }
 
 /* Run code in a new legacy sub-interpreter and end it, as an application embedding Python does. Returns 0, or -1 after printing the exception the code raised. */
 int run_in_subinterpreter(const char *code) {

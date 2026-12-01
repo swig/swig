@@ -26,6 +26,14 @@ if python_subinterpreter.Sub(2).v != 2:
     # Sub-interpreters not importing the module, ending with objects of the module still alive and running another sub-interpreter
     swig_check(python_subinterpreter.run_in_subinterpreter("pass"), 0)
     swig_check(python_subinterpreter.run_in_subinterpreter(code + "kept = [python_subinterpreter.Sub(i) for i in range(3)]\n"), 0)
+    # Objects held by a module global or by a class attribute, which a -builtin class cannot have, are freed when the sub-interpreter ends
+    if python_subinterpreter.interpreter_ids():
+        live = python_subinterpreter.live_counted()
+        keep = "python_subinterpreter.kept = python_subinterpreter.Counted()\n"
+        if not python_subinterpreter.is_python_builtin():
+            keep += "python_subinterpreter.Counted.kept = python_subinterpreter.Counted()\n"
+        swig_check(python_subinterpreter.run_in_subinterpreter(code + keep), 0)
+        swig_check(python_subinterpreter.live_counted(), live)
     # Without interpreter ids the interpreters share the classes, so the nested sub-interpreter replaces those of the other one
     nested = code + """
 kept = python_subinterpreter.Sub(3)
