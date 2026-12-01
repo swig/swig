@@ -48,6 +48,14 @@ std::string getBaseCommand(const std::string &cmd) {
 // Find the first position beyond the word command.  Extra logic is
 // used to avoid putting the characters "," and "." in
 // DOXYGEN_WORD_CHARS.
+static bool isTwoCharFormulaCommand(const std::string &line, size_t pos) {
+  // The LaTeX formula commands \f$, \f[, \f] and \f} are exactly two
+  // characters, so formula content may follow without intervening
+  // whitespace, as in \f$2\tau\f$ (issue #2921).
+  // \f{ is excluded as the braces hold an environment name in Doxygen.
+  return line.substr(pos, 2) == "f$" || line.substr(pos, 2) == "f[" || line.substr(pos, 2) == "f]" || line.substr(pos, 2) == "f}";
+}
+
 static size_t getEndOfWordCommand(const std::string &line, size_t pos) {
   size_t endOfWordPos = line.find_first_not_of(DOXYGEN_WORD_CHARS, pos);
   if (line.substr(pos, 6) == "param[")
@@ -56,6 +64,9 @@ static size_t getEndOfWordCommand(const std::string &line, size_t pos) {
   else if (line.substr(pos, 5) == "code{")
     // include ".", which can appear in e.g. code{.py}
     endOfWordPos = line.find_first_not_of(string(DOXYGEN_WORD_CHARS) + ".", pos);
+  else if (isTwoCharFormulaCommand(line, pos))
+    // the command ends right after the bracket, content belongs to the formula
+    endOfWordPos = pos + 2;
   return endOfWordPos;
 }
 
@@ -1119,6 +1130,12 @@ size_t DoxygenParser::processVerbatimText(size_t pos, const std::string &line) {
     pos++;
     size_t endOfWordPos = line.find_first_not_of(DOXYGEN_WORD_CHARS, pos);
     string cmd = line.substr(pos, endOfWordPos - pos);
+    if (cmd.size() > 2 && isTwoCharFormulaCommand(line, pos)) {
+      // formula end commands \f$, \f] and \f} are exactly two characters,
+      // content may follow without intervening whitespace (issue #2921)
+      cmd = cmd.substr(0, 2);
+      endOfWordPos = pos + 2;
+    }
 
     if (cmd == CMD_END_HTML_ONLY || cmd == CMD_END_VERBATIM || cmd == CMD_END_LATEX_1 || cmd == CMD_END_LATEX_2 || cmd == CMD_END_LATEX_3 ||
         cmd == CMD_END_CODE) {
