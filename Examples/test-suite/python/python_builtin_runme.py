@@ -1,6 +1,7 @@
+import gc
 import sys
 from python_builtin import *
-from swig_test_utils import swig_check
+from swig_test_utils import swig_assert, swig_check
 
 if is_python_builtin():
   # Test 0 for default tp_hash
@@ -164,3 +165,8 @@ swig_check(sys.getrefcount(appended.this), refs)
 swig_check(cvar.ChainedDestroyedCount, 3)
 del appended
 swig_check(cvar.ChainedDestroyedCount, 4)
+
+# Test 10 the garbage collector sees the reference a class holds on its heap metaclass
+Py_TPFLAGS_HEAPTYPE = 1 << 9
+if is_python_builtin() and sys.version_info >= (3, 9) and type(SimpleValue).__flags__ & Py_TPFLAGS_HEAPTYPE:
+  swig_assert(SimpleValue in gc.get_referrers(type(SimpleValue)), "SimpleValue not found as referring to its metaclass")

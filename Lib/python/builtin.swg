@@ -330,6 +330,16 @@ SwigPyObjectType_dealloc(PyObject *type) {
   PyType_Type.tp_dealloc(type);
   SWIG_Py_DECREF((PyObject *)metatype);
 }
+
+/* Visit the reference a class holds on its heap metatype, which type_traverse() does not.
+   Before Python 3.9 subtype_traverse() visits it for a Python subclass of the metatype too, so it is not visited here. */
+SWIGINTERN int
+SwigPyObjectType_traverse(PyObject *type, visitproc visit, void *arg) {
+#if PY_VERSION_HEX >= 0x03090000
+  Py_VISIT(Py_TYPE(type));
+#endif
+  return PyType_Type.tp_traverse(type, visit, arg);
+}
 #endif
 
 SWIGINTERN PyTypeObject*
@@ -421,6 +431,8 @@ SwigPyObjectType_TypeOnce(void) {
 #else
   PyType_Slot slots[] = {
     { Py_tp_dealloc, (void *)SwigPyObjectType_dealloc },
+    { Py_tp_traverse, (void *)SwigPyObjectType_traverse },
+    { Py_tp_clear, (void *)PyType_Type.tp_clear },
     { Py_tp_setattro, (void *)SwigPyObjectType_setattro },
     { Py_tp_doc, (void *)SwigPyObjectType_doc},
     { Py_tp_base, (void *)&PyType_Type},
@@ -430,7 +442,7 @@ SwigPyObjectType_TypeOnce(void) {
     SWIG_RUNTIME_MODULE ".SwigPyObjectType",
     (int)PyType_Type.tp_basicsize,
     0,
-    Py_TPFLAGS_DEFAULT|Py_TPFLAGS_BASETYPE,
+    Py_TPFLAGS_DEFAULT|Py_TPFLAGS_HAVE_GC|Py_TPFLAGS_BASETYPE,
     slots
   };
   PyObject *pytype = SWIG_Python_GetRuntimeObject("SwigPyObjectType");
