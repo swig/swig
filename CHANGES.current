@@ -7,6 +7,12 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-01: jschueller
+            #1441 [Go] Fix crash generating directors when a using declaration
+            introduces non-virtual methods into the same overload set as virtual
+            methods. The director dispatch function now only considers director
+            methods.
+
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a
