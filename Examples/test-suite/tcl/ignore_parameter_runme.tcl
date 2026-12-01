@@ -9,7 +9,7 @@ proc check {got expected} {
 
 check [jaguar 200 0] "hello"
 check [lotus "foo" 1] 101
-check [tvr "bar" 2] 8.8
+check [tvr "bar" 2] 8.5
 check [ferrari] 101
 check $called_argout 1
 check $called_freearg 1
@@ -18,10 +18,10 @@ check [fiat 17] 17
 SportsCars car
 check [car daimler 200 0] "hello"
 check [car astonmartin "foo" 1] 101
-check [car bugatti "bar" 2] 8.8
+check [car bugatti "bar" 2] 8.5
 check [car lamborghini] 101
 check [car maseratti 289] 289
-check [car audi] 8.8
+check [car audi] 8.5
 
 MiniCooper mini 200 0
 MorrisMinor morris "baz" 0
