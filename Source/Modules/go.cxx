@@ -4256,6 +4256,23 @@ private:
     bool add_to_interface = (interfaces && !is_constructor && !is_destructor && !is_static && !is_upcall);
 
     List *dispatch = Swig_overload_rank(n, false);
+    if (is_director && !is_constructor && !is_destructor) {
+      // For director methods, the overload chain may contain non-virtual
+      // methods (for example brought in by a using declaration) which were
+      // never processed by oneClassDirectorMethod and thus lack go:type and
+      // director-specific wrappers. Filter the dispatch list to only director
+      // methods to avoid crashing. See Github issue #1441.
+      List *filtered = NewList();
+      for (int i = 0; i < Len(dispatch); ++i) {
+        Node *nn = Getitem(dispatch, i);
+        Node *ni = Getattr(nn, "directorNode") ? Getattr(nn, "directorNode") : nn;
+        if (Getattr(ni, "go:type")) {
+          Append(filtered, nn);
+        }
+      }
+      Delete(dispatch);
+      dispatch = filtered;
+    }
     int nfunc = Len(dispatch);
 
     SwigType *all_result;
