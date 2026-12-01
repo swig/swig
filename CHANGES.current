@@ -7,6 +7,12 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-01: jschueller
+            #2921 [Doxygen] Fix parsing of LaTeX formulae such as \f$2\tau\f$
+            where content follows the command without intervening whitespace.
+            Previously warned about unknown commands f$2 and tau and a missing
+            end command.
+
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a
