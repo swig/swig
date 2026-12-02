@@ -511,6 +511,19 @@ SwigPyBuiltin_InitBases(PyTypeObject **bases) {
   return tuple;
 }
 
+/* The size of an instance of type, or -1 with an exception set */
+SWIGINTERN Py_ssize_t
+SwigPyBuiltin_BasicSize(PyTypeObject *type) {
+#ifdef Py_LIMITED_API
+  PyObject *basicsize = PyObject_GetAttrString((PyObject *)type, "__basicsize__");
+  Py_ssize_t size = basicsize ? PyLong_AsSsize_t(basicsize) : -1;
+  SWIG_Py_XDECREF(basicsize);
+  return size;
+#else
+  return type->tp_basicsize;
+#endif
+}
+
 SWIGINTERN PyObject *
 SwigPyBuiltin_ThisClosure (PyObject *self, void *SWIGUNUSEDPARM(closure)) {
   PyObject *result;

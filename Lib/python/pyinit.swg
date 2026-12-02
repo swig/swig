@@ -301,9 +301,13 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
       SwigPyObject_stype->clientdata = &SwigPyObject_clientdata;
     if (SWIG_Python_SetBuiltinClientData((SwigPyClientData *) SwigPyObject_stype->clientdata, swigpyobject, 0) != 0)
       return -1;
-  } else if (swigpyobject->tp_basicsize != cd->pytype->tp_basicsize) {
-    PyErr_SetString(PyExc_RuntimeError, "Import error: attempted to load two incompatible swig-generated modules.");
-    return -1;
+  } else {
+    Py_ssize_t basicsize = SwigPyBuiltin_BasicSize(swigpyobject);
+    if (basicsize < 0 || basicsize != SwigPyBuiltin_BasicSize(cd->pytype)) {
+      if (!PyErr_Occurred())
+        PyErr_SetString(PyExc_RuntimeError, "Import error: attempted to load two incompatible swig-generated modules.");
+      return -1;
+    }
   }
 
   /* All objects have a 'this' attribute */
