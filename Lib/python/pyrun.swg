@@ -2861,6 +2861,36 @@ SWIG_Python_MustGetPtr(PyObject *obj, swig_type_info *ty, int SWIGUNUSEDPARM(arg
 }
 
 #ifdef SWIGPYTHON_BUILTIN
+/* Look up name in the dictionaries of type and its bases in method resolution order, as _PyType_Lookup() does, but return a new reference.
+   Return NULL with an exception set only if the look up fails. */
+SWIGRUNTIME PyObject *
+SWIG_Python_TypeLookup(PyTypeObject *type, PyObject *name) {
+#ifdef Py_LIMITED_API
+  PyObject *result = NULL;
+  PyObject *mro = PyObject_GetAttrString((PyObject *)type, "__mro__");
+  Py_ssize_t size = mro ? PyTuple_Size(mro) : -1;
+  Py_ssize_t i;
+  for (i = 0; i < size && !result; ++i) {
+    PyObject *dict = PyObject_GetAttrString(PyTuple_GetItem(mro, i), "__dict__");
+    if (!dict)
+      break;
+    result = PyObject_GetItem(dict, name);
+    SWIG_Py_DECREF(dict);
+    if (!result) {
+      if (!PyErr_ExceptionMatches(PyExc_KeyError))
+        break;
+      PyErr_Clear();
+    }
+  }
+  SWIG_Py_XDECREF(mro);
+  return result;
+#else
+  PyObject *result = _PyType_Lookup(type, name);
+  SWIG_Py_XINCREF(result);
+  return result;
+#endif
+}
+
 SWIGRUNTIME int
 SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
   PyTypeObject *tp = Py_TYPE(obj);
@@ -2887,7 +2917,9 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
     SWIG_Py_INCREF(name);
   }
 
-  descr = _PyType_Lookup(tp, name);
+  descr = SWIG_Python_TypeLookup(tp, name);
+  if (!descr && PyErr_Occurred())
+    goto done;
   f = NULL;
   if (descr != NULL) {
 #ifdef Py_LIMITED_API
@@ -2910,8 +2942,9 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
   } else {
     res = f(descr, obj, value);
   }
-  
+
   done:
+  SWIG_Py_XDECREF(descr);
   SWIG_Py_DECREF(name);
   return res;
 }

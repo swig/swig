@@ -171,10 +171,11 @@ SWIGINTERN int
 SwigPyObjectType_setattro(PyObject *typeobject, PyObject *name, PyObject *value) {
   PyObject *attribute;
   PyTypeObject *type;
+  int res = -1;
 
   assert(PyType_Check(typeobject));
   type = (PyTypeObject *)typeobject;
-  attribute = _PyType_Lookup(type, name);
+  attribute = SWIG_Python_TypeLookup(type, name);
   if (attribute != NULL) {
     /* Implement descriptor functionality, if any */
 #ifdef Py_LIMITED_API
@@ -187,15 +188,16 @@ SwigPyObjectType_setattro(PyObject *typeobject, PyObject *name, PyObject *value)
       PyErr_Format(PyExc_AttributeError, "cannot modify read-only attribute '%S.%S'", tpname, name);
       SWIG_Py_DECREF(tpname);
     } else {
-      return local_set(attribute, (PyObject *)type, value);
+      res = local_set(attribute, (PyObject *)type, value);
     }
-  } else {
+    SWIG_Py_DECREF(attribute);
+  } else if (!PyErr_Occurred()) {
     PyObject *tpname = SWIG_PyType_GetFullyQualifiedName(type);
     PyErr_Format(PyExc_AttributeError, "type '%S' has no attribute '%S'", tpname, name);
     SWIG_Py_DECREF(tpname);
   }
 
-  return -1;
+  return res;
 }
 
 SWIGINTERN PyTypeObject*
