@@ -34,6 +34,7 @@ CPP_TEST_CASES += \
 	lua_no_module_global \
 	lua_inherit_getitem  \
 	lua_lightuserdata  \
+	lua_typemaps_overload \
 
 CPP11_TEST_CASES += \
 	cpp11_std_unordered_map \

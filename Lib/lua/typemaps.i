@@ -63,6 +63,11 @@ or provide a %apply statement
 %typemap(in,checkfn="lua_isnumber")	const TYPE *INPUT($*ltype temp)
 %{ temp = ($*ltype)lua_tonumber(L,$input);
    $1 = &temp; %}
+%typemap(typecheck) TYPE *INPUT = TYPE;
+%typemap(typecheck) TYPE &INPUT = TYPE;
+%typemap(typecheck) const TYPE *INPUT = TYPE;
+%typemap(typecheck) TYPE *INOUT = TYPE;
+%typemap(typecheck) TYPE &INOUT = TYPE;
 %enddef
 
 // now the code
@@ -94,6 +99,11 @@ SWIG_NUMBER_TYPEMAP(long long); SWIG_NUMBER_TYPEMAP(unsigned long long); SWIG_NU
 %typemap(argout) bool *INOUT = bool *OUTPUT;
 %typemap(in) bool &INOUT = bool &INPUT;
 %typemap(argout) bool &INOUT = bool &OUTPUT;
+
+%typemap(typecheck) bool *INPUT = bool;
+%typemap(typecheck) bool &INPUT = bool;
+%typemap(typecheck) bool *INOUT = bool;
+%typemap(typecheck) bool &INOUT = bool;
 
 /* -----------------------------------------------------------------------------
  *                          Pointer-Pointer typemaps

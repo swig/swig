@@ -7,6 +7,11 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-02: jschueller
+            [Lua] Add missing 'typecheck' typemaps for the scalar 'INPUT' and 'INOUT'
+            typemaps in Lib/lua/typemaps.i. Overloaded functions taking a number or
+            boolean via these typemaps now resolve correctly.
+
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a
