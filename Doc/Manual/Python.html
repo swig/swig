@@ -4283,8 +4283,12 @@ or simply define the macro using your C/C++ compiler's <tt>-D</tt> command line 
 
 <p>
 The default SWIG command line options generate code that enable the limited API/stable ABI.
-Some options, such as <tt>-builtin</tt>, <tt>-fastproxy</tt> (used by <tt>-O</tt>) do not use the limited API and hence when <tt>Py_LIMITED_API</tt> is defined there will be missing symbols during compilation.
-The limited API is only known to work with the default code generation options.
+The <a href="#Python_builtin_types"><tt>-builtin</tt></a> option also supports it, but needs <tt>Py_LIMITED_API</tt> to be set to <tt>0x030a0000</tt> (Python 3.10) or higher.
+The built-in types read the slots of Python's own types, such as <tt>type</tt>, which the limited API only supports from Python 3.10.
+Compiling the <tt>-builtin</tt> wrappers fails with an error for a lower value.
+Some options, such as <tt>-fastproxy</tt> (used by <tt>-O</tt>), do not use the limited API and hence when <tt>Py_LIMITED_API</tt> is defined there will be missing symbols during compilation.
+This does not apply to <tt>-builtin</tt>, which does not use the <tt>-fastproxy</tt> code.
+The limited API is only known to work with the default code generation options and with <tt>-builtin</tt>.
 Compatibility of user's custom typemaps is of course dependent on the Python APIs used in the typemaps.
 </p>
 
@@ -4300,7 +4304,7 @@ The <a href="https://github.com/capi-workgroup/problems/issues">capi-workgroup/p
 <p>
 There is a lot of information to digest in this space, but a simple approach would be to follow the offical recommendation of testing an extension with all minor Python versions you want to support,
 and to build with the lowest supported version.
-SWIG supports at least Python 3.4 for the Stable ABI so this would be a good version to compile a SWIG extension against.
+SWIG supports at least Python 3.4 for the Stable ABI, or Python 3.10 with <tt>-builtin</tt>, so this would be a good version to compile a SWIG extension against.
 There is also a useful tool <a href="https://github.com/trailofbits/abi3audit/">abi3audit</a> which can be used to check the compiled extension for Stable ABI conformance.
 It can be easily installed with pip and then used to check a SWIG generated shared object or wheel even.
 Note that if you are using it to check a shared object, the shared object must be renamed to have abi3 in the name.
@@ -4341,6 +4345,7 @@ So merely by changing your compiler optimisation level may switch your Python ex
 
 <p>
 <b>Compatibility Note:</b> Support for the stable ABI was added in SWIG-4.2.0.
+Support for the stable ABI with <tt>-builtin</tt> was added in SWIG-4.6.0.
 </p>
 
 <H2 id="Python_nn45">35.7 Tips and techniques</H2>

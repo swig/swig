@@ -8,6 +8,15 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-02: wsfulton
+            [Python] #3207 Add support for the limited API (stable ABI) to the -builtin wrappers.
+            Compiling them with Py_LIMITED_API defined failed with errors such as:
+
+              error: invalid use of incomplete type 'PyTypeObject'
+
+            They now need Py_LIMITED_API to be 0x030a0000 (Python 3.10) or later. Compiling them
+            with a lower value fails with an #error.
+
+2026-12-02: wsfulton
             [Python] Fix %implicitconv in programs using threads. While one thread converted an
             argument implicitly, by calling the proxy class, the other threads could not convert
             arguments to the class implicitly and calling an explicit constructor of the class failed
