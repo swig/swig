@@ -177,7 +177,11 @@ SwigPyObjectType_setattro(PyObject *typeobject, PyObject *name, PyObject *value)
   attribute = _PyType_Lookup(type, name);
   if (attribute != NULL) {
     /* Implement descriptor functionality, if any */
+#ifdef Py_LIMITED_API
+    descrsetfunc local_set = (descrsetfunc)PyType_GetSlot(Py_TYPE(attribute), Py_tp_descr_set);
+#else
     descrsetfunc local_set = Py_TYPE(attribute)->tp_descr_set;
+#endif
     if (local_set == NULL) {
       PyObject *tpname = SWIG_PyType_GetFullyQualifiedName(type);
       PyErr_Format(PyExc_AttributeError, "cannot modify read-only attribute '%S.%S'", tpname, name);

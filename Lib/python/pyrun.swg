@@ -2889,8 +2889,13 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
 
   descr = _PyType_Lookup(tp, name);
   f = NULL;
-  if (descr != NULL)
+  if (descr != NULL) {
+#ifdef Py_LIMITED_API
+    f = (descrsetfunc)PyType_GetSlot(Py_TYPE(descr), Py_tp_descr_set);
+#else
     f = Py_TYPE(descr)->tp_descr_set;
+#endif
+  }
   if (!f) {
     if (PyBytes_Check(name)) {
       encoded_name = name;
