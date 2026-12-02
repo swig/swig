@@ -5013,29 +5013,27 @@ public:
     Printf(f, "}\n\n");
 
     /* For adding docstrings to constructor wrappers:
-       We can't just append {"__init__", ..., "doc"} to the tp_methods array as PyType_Ready
-       installs a wrapper_descriptor for tp_init in tp_dict["__init__"] with a fixed generic doc.
-       When the Python interpreter then adds the methods in the tp_methods, the "__init__" entry
-       is silently dropped as it already exists.
+       PyType_Ready installs a wrapper_descriptor for tp_init in tp_dict["__init__"] with a fixed
+       generic doc. An "__init__" method in tp_methods replaces it only with the METH_COEXIST flag,
+       otherwise it is silently dropped as the name already exists.
 
-       Instead, emit an adapter for tp_init and a standalone PyMethodDef and overwrite the slot
-       after PyType_Ready has been called. type.__call__ keeps using the tp_init slot directly, so
-       instantiation is unaffected. */
+       Emit an adapter for tp_init as this "__init__" method. type.__call__ keeps using the tp_init
+       slot directly, so instantiation is unaffected. */
     String *tp_init_doc = Getattr(n, "python:tp_init_doc");
-    if (tp_init_doc && builtin_tp_init) {
+    bool pyinit_method = tp_init_doc && builtin_tp_init;
+    if (pyinit_method) {
       Printf(f, "SWIGINTERN PyObject *%s_pyinit_wrapper(PyObject *self, PyObject *args, PyObject *kwargs) {\n", templ);
       Printf(f, "  if (%s(self, args, kwargs) < 0) return NULL;\n", builtin_tp_init);
       Printf(f, "  Py_RETURN_NONE;\n");
       Printf(f, "}\n");
       Printf(f, "\n");
-      Printf(f, "SWIGINTERN PyMethodDef %s_pyinit_methoddef = {\n", templ);
-      Printf(f, "  \"__init__\", (PyCFunction)(void(*)(void))%s_pyinit_wrapper, METH_VARARGS|METH_KEYWORDS, \"%s\"\n", templ, tp_init_doc);
-      Printf(f, "};\n\n");
     }
 
     // Methods
     Printf(f, "SWIGINTERN PyMethodDef %s_methods[] = {\n", templ);
     Dump(builtin_methods, f);
+    if (pyinit_method)
+      Printf(f, "  { \"__init__\", (PyCFunction)(void(*)(void))%s_pyinit_wrapper, METH_VARARGS|METH_KEYWORDS|METH_COEXIST, \"%s\" },\n", templ, tp_init_doc);
     Printf(f, "  { NULL, NULL, 0, NULL } /* Sentinel */\n};\n\n");
 
     // No instance dict for nondynamic objects
@@ -5430,7 +5428,7 @@ public:
       Printv(f, "#endif\n", NIL);
     }
     Printf(f, "  if (pytype) {\n");
-    Printf(f, "    if (PyDict_Merge(pytype->tp_dict, dict, 1) == 0) {\n");
+    Printf(f, "    if (SwigPyBuiltin_MergeTypeDict(pytype, dict) == 0) {\n");
     Printv(f, "      SwigPyBuiltin_SetMetaType(pytype, type);\n", NIL);
     Printf(f, "      PyType_Modified(pytype);\n");
     Printf(f, "    } else {\n");
@@ -5476,20 +5474,6 @@ public:
     Printf(f_init, "    if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", symname);
     Printv(f_init, "      return -1;\n", NIL);
     Printv(f_init, "    }\n", NIL);
-    if (Getattr(n, "python:tp_init_doc")) {
-      /* Replace the default tp_init slot wrapper for __init__ with a method descriptor that carries
-         the doxygen docstring. type.__call__ still uses the tp_init slot for instantiation. */
-      Printf(f_init, "    {\n");
-      Printf(f_init, "      PyObject *init_desc = PyDescr_NewMethod(builtin_pytype, &%s_pyinit_methoddef);\n", templ);
-      Printf(f_init, "      if (!init_desc) return -1;\n");
-      Printf(f_init, "      if (PyDict_SetItemString(builtin_pytype->tp_dict, \"__init__\", init_desc) != 0) {\n");
-      Printf(f_init, "        SWIG_Py_DECREF(init_desc);\n");
-      Printf(f_init, "        return -1;\n");
-      Printf(f_init, "      }\n");
-      Printf(f_init, "      SWIG_Py_DECREF(init_desc);\n");
-      Printf(f_init, "      PyType_Modified(builtin_pytype);\n");
-      Printf(f_init, "    }\n");
-    }
     Printv(f_init, "    d = md;\n", NIL);
 
     Delete(clientdata);

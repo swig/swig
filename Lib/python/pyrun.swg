@@ -2887,11 +2887,6 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
     SWIG_Py_INCREF(name);
   }
 
-  if (!tp->tp_dict) {
-    if (PyType_Ready(tp) != 0)
-      goto done;
-  }
-
   descr = _PyType_Lookup(tp, name);
   f = NULL;
   if (descr != NULL)

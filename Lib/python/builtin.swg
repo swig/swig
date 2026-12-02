@@ -514,6 +514,29 @@ SwigPyBuiltin_ThisClosure (PyObject *self, void *SWIGUNUSEDPARM(closure)) {
   return result;
 }
 
+#ifdef SWIG_HEAPTYPES
+/* Add the items in dict to the dictionary of the class type. With the limited API they are set with the 'tp_setattro' function of 'type',
+   as the metaclass of a derived class is already SwigPyObjectType from Python 3.12 and its 'tp_setattro' function only sets existing attributes. */
+SWIGINTERN int
+SwigPyBuiltin_MergeTypeDict(PyTypeObject *type, PyObject *dict) {
+#ifdef Py_LIMITED_API
+  setattrofunc type_setattro = (setattrofunc)PyType_GetSlot(&PyType_Type, Py_tp_setattro);
+  Py_ssize_t pos = 0;
+  PyObject *key;
+  PyObject *value;
+  if (!type_setattro)
+    return -1;
+  while (PyDict_Next(dict, &pos, &key, &value)) {
+    if (type_setattro((PyObject *)type, key, value) != 0)
+      return -1;
+  }
+  return 0;
+#else
+  return PyDict_Merge(type->tp_dict, dict, 1);
+#endif
+}
+#endif
+
 /* Make metatype the metaclass of type, which then holds a reference on a heap metatype */
 SWIGINTERN void
 SwigPyBuiltin_SetMetaType(PyTypeObject *type, PyTypeObject *metatype)
