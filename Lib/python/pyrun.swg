@@ -2896,6 +2896,7 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
   PyTypeObject *tp = Py_TYPE(obj);
   PyObject *descr;
   PyObject *encoded_name;
+  PyObject *tpname;
   descrsetfunc f;
   int res = -1;
 
@@ -2909,7 +2910,7 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
   if (!PyBytes_Check(name))
 # endif
   {
-    PyObject *tpname = SWIG_PyType_GetFullyQualifiedName(Py_TYPE(name));
+    tpname = SWIG_PyType_GetFullyQualifiedName(Py_TYPE(name));
     PyErr_Format(PyExc_TypeError, "attribute name must be string, not '%S'", tpname);
     SWIG_Py_DECREF(tpname);
     return -1;
@@ -2937,7 +2938,9 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
       if (!encoded_name)
         goto done;
     }
-    PyErr_Format(PyExc_AttributeError, "'%s' object has no attribute '%s'", tp->tp_name, PyBytes_AsString(encoded_name));
+    tpname = SWIG_PyType_GetFullyQualifiedName(tp);
+    PyErr_Format(PyExc_AttributeError, "'%S' object has no attribute '%s'", tpname, PyBytes_AsString(encoded_name));
+    SWIG_Py_DECREF(tpname);
     SWIG_Py_DECREF(encoded_name);
   } else {
     res = f(descr, obj, value);
