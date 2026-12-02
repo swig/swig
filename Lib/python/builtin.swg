@@ -1,3 +1,7 @@
+#if defined(Py_LIMITED_API) && Py_LIMITED_API+0 < 0x030a0000
+#error "-builtin requires Py_LIMITED_API to be 0x030a0000 (Python 3.10) or later"
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
