@@ -2338,7 +2338,12 @@ SWIG_Python_InitShadowInstance(PyObject *args) {
   if (!SWIG_Python_UnpackTuple(args, "swiginit", 2, 2, obj)) {
     return NULL;
   } else {
-    SwigPyObject *sthis = SWIG_Python_GetSwigThis(obj[0]);
+    SwigPyObject *sthis = NULL;
+    /* 'this' is not normally set yet, so we can usually skip the GetSwigThis,
+       which is expensive in limited API builds (since it calls
+       SWIG_PyObject_GetOptionalAttr which may raise and handle an exception) */
+    if (PyObject_HasAttr(obj[0], SWIG_This()))
+      sthis = SWIG_Python_GetSwigThis(obj[0]);
     if (sthis) {
       SWIG_Py_DECREF(SwigPyObject_append((PyObject*) sthis, obj[1]));
       SWIG_Py_DECREF((PyObject *)sthis);
