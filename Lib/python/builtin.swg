@@ -594,7 +594,7 @@ SwigPyBuiltin_MergeTypeDict(PyTypeObject *type, PyObject *dict) {
 SWIGINTERN void
 SwigPyBuiltin_SetMetaType(PyTypeObject *type, PyTypeObject *metatype)
 {
-  PyTypeObject *old = Py_TYPE(type);
+  PyTypeObject *old = Py_TYPE((PyObject *)type);
   if (old == metatype)
     return;
   if (PyType_HasFeature(metatype, Py_TPFLAGS_HEAPTYPE))
