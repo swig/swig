@@ -770,7 +770,14 @@ SwigPyObject_Type(void) {
 SWIGRUNTIME int
 SWIG_Python_IsRuntimeType(PyTypeObject *type, const char *name) {
   int match = 0;
-  PyObject *qualname = SWIG_PyType_GetQualName(type);
+  PyObject *qualname;
+
+  /* SWIG runtime types do not opt in for garbage collection, so we can cheaply
+     reject most arguments */
+  if (PyType_GetFlags(type) & Py_TPFLAGS_HAVE_GC)
+    return 0;
+
+  qualname = SWIG_PyType_GetQualName(type);
   if (qualname) {
     if (PyUnicode_Check(qualname) && PyUnicode_CompareWithASCIIString(qualname, name) == 0) {
       PyObject *modname = SWIG_PyType_GetModuleName(type);
