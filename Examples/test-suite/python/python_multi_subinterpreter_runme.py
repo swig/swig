@@ -35,6 +35,10 @@ if {shared!r} and type(b.make_sub_b(5)) is not a.Sub:
     raise RuntimeError("make_sub_b() returned the class of the other sub-interpreter")
 """.format(code=code, shared=shared, ids=python_multi_subinterpreter_a.interpreter_ids())
     swig_check(python_multi_subinterpreter_a.run_in_subinterpreter(nested), 0)
+    # This interpreter imports python_multi_subinterpreter_c, whose Other type is that of python_multi_subinterpreter_b, while a sub-interpreter whose first module is python_multi_subinterpreter_b exists; its end must keep the class of Other here
+    swig_check(python_multi_subinterpreter_a.run_in_subinterpreter(code, "import python_multi_subinterpreter_c"), 0)
+    import python_multi_subinterpreter_c
+    swig_check(type(python_multi_subinterpreter_c.make_other(9)) is python_multi_subinterpreter_c.Other, True)
 
 # This interpreter imports python_multi_subinterpreter_b after the sub-interpreters that imported it have ended
 import python_multi_subinterpreter_b
