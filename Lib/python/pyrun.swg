@@ -1471,10 +1471,18 @@ SwigPyObject_Check(PyObject *op) {
      or one freed after the runtime data of its interpreter, such as by its destructor. */
   if (target_tp && PyType_IsSubtype(op_type, target_tp))
     return 1;
+#ifdef Py_LIMITED_API
+  /* SwigPyObject and the classes derived from it are all heap types with the limited API */
+  for (; op_type && PyType_HasFeature(op_type, Py_TPFLAGS_HEAPTYPE); op_type = (PyTypeObject *)PyType_GetSlot(op_type, Py_tp_base)) {
+    if (SWIG_Python_IsRuntimeType(op_type, "SwigPyObject"))
+      return 1;
+  }
+#else
   for (; op_type; op_type = op_type->tp_base) {
     if (strcmp(op_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyObject") == 0)
       return 1;
   }
+#endif
   return 0;
 #else
   /* Check for an exact match to SwigPyObject */
