@@ -211,6 +211,20 @@ jobs:
           PY_ABI_VER: '3.14'
           CSTD: gnu99
         - SWIGLANG: python
+          VER: '3.10'
+          PY_ABI_VER: '3.10'
+          SWIG_FEATURES: -builtin
+        - SWIGLANG: python
+          VER: '3.14'
+          PY_ABI_VER: '3.10'
+          CSTD: gnu99
+          SWIG_FEATURES: -builtin
+        - SWIGLANG: python
+          VER: '3.14'
+          PY_ABI_VER: '3.14'
+          CSTD: gnu99
+          SWIG_FEATURES: -builtin
+        - SWIGLANG: python
           VER: '3.14'
           CSTD: gnu99
         - SWIGLANG: python
