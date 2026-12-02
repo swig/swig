@@ -25,7 +25,7 @@ T cube(T x) requires Numeric<T> {
 // between the template head and the return type.
 template<typename T>
 requires Numeric<T>
-T quad(T x) {
+T swig_test_quad(T x) {
   return x * x * x * x;
 }
 
@@ -137,8 +137,8 @@ bool check_container(T c) requires BasicContainer<T> {
 
 %template(cube_int)     cube<int>;
 %template(cube_double)  cube<double>;
-%template(quad_int)     quad<int>;
-%template(quad_double)  quad<double>;
+%template(quad_int)     swig_test_quad<int>;
+%template(quad_double)  swig_test_quad<double>;
 %template(half_int)     half<int>;
 %template(identity_int) identity<int>;
 %template(negate_value_int) negate_value<int>;
