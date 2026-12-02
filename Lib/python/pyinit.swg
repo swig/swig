@@ -239,7 +239,7 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   int builtin_base_count;
   swig_type_info *builtin_basetype;
   PyObject *tuple;
-  PyGetSetDescrObject *static_getset;
+  SwigPyStaticVar *static_getset;
   PyTypeObject *metatype;
   PyTypeObject *swigpyobject;
   SwigPyClientData *cd;

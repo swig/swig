@@ -128,42 +128,58 @@ SwigPyBuiltin_FunpackSetterClosure (PyObject *obj, PyObject *val, void *closure)
   return result ? 0 : -1;
 }
 
+/* A descriptor for a static member variable, which gets and sets it through both the class and its instances */
+typedef struct {
+  PyObject_HEAD
+  PyTypeObject *type;
+  PyObject *name;
+  PyGetSetDef *getset;
+} SwigPyStaticVar;
+
 SWIGINTERN void
-SwigPyStaticVar_dealloc(PyDescrObject *descr) {
+SwigPyStaticVar_dealloc(SwigPyStaticVar *descr) {
   PyTypeObject *tp = Py_TYPE((PyObject *)descr);
   PyObject_GC_UnTrack(descr);
-  SWIG_Py_XDECREF((PyObject *)PyDescr_TYPE(descr));
-  SWIG_Py_XDECREF((PyObject *)PyDescr_NAME(descr));
+  SWIG_Py_XDECREF((PyObject *)descr->type);
+  SWIG_Py_XDECREF(descr->name);
   PyObject_GC_Del(descr);
   SWIG_PyType_DeallocRelease(tp);
 }
 
 SWIGINTERN PyObject *
-SwigPyStaticVar_repr(PyGetSetDescrObject *descr) {
-  return PyUnicode_FromFormat("<class attribute '%S' of type '%s'>", PyDescr_NAME(descr), PyDescr_TYPE(descr)->tp_name);
+SwigPyStaticVar_repr(SwigPyStaticVar *descr) {
+  PyObject *tpname = SWIG_PyType_GetFullyQualifiedName(descr->type);
+  PyObject *repr = PyUnicode_FromFormat("<class attribute '%S' of type '%S'>", descr->name, tpname);
+  SWIG_Py_DECREF(tpname);
+  return repr;
 }
 
 SWIGINTERN int
 SwigPyStaticVar_traverse(PyObject *self, visitproc visit, void *arg) {
-  PyDescrObject *descr;
-  descr = (PyDescrObject *)self;
-  Py_VISIT((PyObject*) PyDescr_TYPE(descr));
+  SwigPyStaticVar *descr = (SwigPyStaticVar *)self;
+  Py_VISIT((PyObject *)descr->type);
   return 0;
 }
 
 SWIGINTERN PyObject *
-SwigPyStaticVar_get(PyGetSetDescrObject *descr, PyObject *obj, PyObject *SWIGUNUSEDPARM(type)) {
-  if (descr->d_getset->get != NULL)
-    return descr->d_getset->get(obj, descr->d_getset->closure);
-  PyErr_Format(PyExc_AttributeError, "attribute '%S' of '%s' objects is not readable", PyDescr_NAME(descr), PyDescr_TYPE(descr)->tp_name);
+SwigPyStaticVar_get(SwigPyStaticVar *descr, PyObject *obj, PyObject *SWIGUNUSEDPARM(type)) {
+  PyObject *tpname;
+  if (descr->getset->get != NULL)
+    return descr->getset->get(obj, descr->getset->closure);
+  tpname = SWIG_PyType_GetFullyQualifiedName(descr->type);
+  PyErr_Format(PyExc_AttributeError, "attribute '%S' of '%S' objects is not readable", descr->name, tpname);
+  SWIG_Py_DECREF(tpname);
   return NULL;
 }
 
 SWIGINTERN int
-SwigPyStaticVar_set(PyGetSetDescrObject *descr, PyObject *obj, PyObject *value) {
-  if (descr->d_getset->set != NULL)
-    return descr->d_getset->set(obj, value, descr->d_getset->closure);
-  PyErr_Format(PyExc_AttributeError, "attribute '%S' of '%s' objects is not writable", PyDescr_NAME(descr), PyDescr_TYPE(descr)->tp_name);
+SwigPyStaticVar_set(SwigPyStaticVar *descr, PyObject *obj, PyObject *value) {
+  PyObject *tpname;
+  if (descr->getset->set != NULL)
+    return descr->getset->set(obj, value, descr->getset->closure);
+  tpname = SWIG_PyType_GetFullyQualifiedName(descr->type);
+  PyErr_Format(PyExc_AttributeError, "attribute '%S' of '%S' objects is not writable", descr->name, tpname);
+  SWIG_Py_DECREF(tpname);
   return -1;
 }
 
@@ -210,7 +226,7 @@ SwigPyStaticVar_TypeOnce(void) {
     const PyTypeObject type_template = {
       PyVarObject_HEAD_INIT(&PyType_Type, 0)
       SWIG_RUNTIME_MODULE ".SwigPyStaticVar",   /* tp_name */
-      sizeof(PyGetSetDescrObject),              /* tp_basicsize */
+      sizeof(SwigPyStaticVar),                  /* tp_basicsize */
       0,                                        /* tp_itemsize */
       (destructor)SwigPyStaticVar_dealloc,      /* tp_dealloc */
 #if PY_VERSION_HEX < 0x030800b4
@@ -299,7 +315,7 @@ SwigPyStaticVar_TypeOnce(void) {
   };
   PyType_Spec spec = {
     SWIG_RUNTIME_MODULE ".SwigPyStaticVar",
-    sizeof(PyGetSetDescrObject),
+    sizeof(SwigPyStaticVar),
     0,
     Py_TPFLAGS_DEFAULT|Py_TPFLAGS_HAVE_GC|Py_TPFLAGS_BASETYPE,
     slots
@@ -475,17 +491,17 @@ SwigPyObjectType_Type(void) {
   return interp ? interp->objecttype_type : 0;
 }
 
-SWIGINTERN PyGetSetDescrObject *
+SWIGINTERN SwigPyStaticVar *
 SwigPyStaticVar_new_getset(PyTypeObject *type, PyGetSetDef *getset) {
 
-  PyGetSetDescrObject *descr;
-  descr = (PyGetSetDescrObject *)PyType_GenericAlloc(SwigPyStaticVar_Type(), 0);
+  SwigPyStaticVar *descr;
+  descr = (SwigPyStaticVar *)PyType_GenericAlloc(SwigPyStaticVar_Type(), 0);
   assert(descr);
   SWIG_Py_XINCREF((PyObject *)type);
-  PyDescr_TYPE(descr) = type;
-  PyDescr_NAME(descr) = PyUnicode_InternFromString(getset->name);
-  descr->d_getset = getset;
-  if (PyDescr_NAME(descr) == NULL) {
+  descr->type = type;
+  descr->name = PyUnicode_InternFromString(getset->name);
+  descr->getset = getset;
+  if (descr->name == NULL) {
     SWIG_Py_DECREF((PyObject *)descr);
     descr = NULL;
   }
