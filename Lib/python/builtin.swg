@@ -349,7 +349,12 @@ SwigPyStaticVar_Type(void) {
 SWIGINTERN void
 SwigPyObjectType_dealloc(PyObject *type) {
   PyTypeObject *metatype = Py_TYPE(type);
-  PyType_Type.tp_dealloc(type);
+#ifdef Py_LIMITED_API
+  destructor type_dealloc = (destructor)PyType_GetSlot(&PyType_Type, Py_tp_dealloc);
+#else
+  destructor type_dealloc = PyType_Type.tp_dealloc;
+#endif
+  type_dealloc(type);
   SWIG_Py_DECREF((PyObject *)metatype);
 }
 
@@ -357,10 +362,15 @@ SwigPyObjectType_dealloc(PyObject *type) {
    Before Python 3.9 subtype_traverse() visits it for a Python subclass of the metatype too, so it is not visited here. */
 SWIGINTERN int
 SwigPyObjectType_traverse(PyObject *type, visitproc visit, void *arg) {
+#ifdef Py_LIMITED_API
+  traverseproc type_traverse = (traverseproc)PyType_GetSlot(&PyType_Type, Py_tp_traverse);
+#else
+  traverseproc type_traverse = PyType_Type.tp_traverse;
+#endif
 #if PY_VERSION_HEX >= 0x03090000
   Py_VISIT(Py_TYPE(type));
 #endif
-  return PyType_Type.tp_traverse(type, visit, arg);
+  return type_traverse(type, visit, arg);
 }
 #endif
 
@@ -454,7 +464,11 @@ SwigPyObjectType_TypeOnce(void) {
   PyType_Slot slots[] = {
     { Py_tp_dealloc, (void *)SwigPyObjectType_dealloc },
     { Py_tp_traverse, (void *)SwigPyObjectType_traverse },
+#ifdef Py_LIMITED_API
+    { Py_tp_clear, PyType_GetSlot(&PyType_Type, Py_tp_clear) },
+#else
     { Py_tp_clear, (void *)PyType_Type.tp_clear },
+#endif
     { Py_tp_setattro, (void *)SwigPyObjectType_setattro },
     { Py_tp_doc, (void *)SwigPyObjectType_doc},
     { Py_tp_base, (void *)&PyType_Type},
@@ -462,7 +476,11 @@ SwigPyObjectType_TypeOnce(void) {
   };
   PyType_Spec spec = {
     SWIG_RUNTIME_MODULE ".SwigPyObjectType",
+#ifdef Py_LIMITED_API
+    0, /* Inherits the size of 'type' */
+#else
     (int)PyType_Type.tp_basicsize,
+#endif
     0,
     Py_TPFLAGS_DEFAULT|Py_TPFLAGS_HAVE_GC|Py_TPFLAGS_BASETYPE,
     slots
