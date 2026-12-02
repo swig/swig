@@ -931,7 +931,6 @@ typedef struct SwigPyClientData {
   PyObject *newargs;
   PyObject *destroy;
   int delargs;
-  int implicitconv;
   PyTypeObject *pytype;
   SwigPyInterpreterData *interp;   /* the interpreter using the class data, NULL once it is reset */
   struct SwigPyClientData *next;   /* the class data of the type in the next interpreter */
@@ -969,11 +968,52 @@ SWIG_Python_IsBuiltinType(PyTypeObject *pytype, swig_type_info *ty) {
   return data != 0;
 }
 
-SWIGRUNTIMEINLINE int 
+/* The key in the thread state dict marking that the current thread is calling the class of data to convert an argument to it
+   implicitly, which is kept for each thread as other threads can convert arguments meanwhile, even with the GIL */
+SWIGRUNTIME PyObject *
+SWIG_Python_ImplicitConvKey(SwigPyClientData *data) {
+  return PyUnicode_FromFormat("swig_implicitconv %p", (void *)data);
+}
+
+/* Whether the current thread is calling the class of data to convert an argument to it implicitly */
+SWIGRUNTIME int
+SWIG_Python_ImplicitConvRunning(SwigPyClientData *data) {
+  PyObject *dict = PyThreadState_GetDict();
+  PyObject *key = dict ? SWIG_Python_ImplicitConvKey(data) : 0;
+  int running = dict ? -1 : 0;
+  if (key) {
+    running = PyDict_Contains(dict, key);
+    SWIG_Py_DECREF(key);
+  }
+  if (running < 0) {
+    PyErr_Clear();
+    running = 0;
+  }
+  return running;
+}
+
+/* Mark whether the current thread is calling the class of data to convert an argument to it implicitly, 0 on success or -1
+   with an exception set */
+SWIGRUNTIME int
+SWIG_Python_SetImplicitConvRunning(SwigPyClientData *data, int running) {
+  PyObject *dict = PyThreadState_GetDict();
+  PyObject *key = dict ? SWIG_Python_ImplicitConvKey(data) : 0;
+  int res = -1;
+  if (key) {
+    res = running ? PyDict_SetItem(dict, key, Py_True) : PyDict_DelItem(dict, key);
+    SWIG_Py_DECREF(key);
+  } else if (!dict) {
+    PyErr_SetString(PyExc_RuntimeError, "no thread state dict");
+  }
+  return res;
+}
+
+/* An 'explicit' constructor fails when called to convert an argument implicitly */
+SWIGRUNTIMEINLINE int
 SWIG_Python_CheckImplicit(swig_type_info *ty)
 {
   SwigPyClientData *data = SWIG_Python_ClientData(ty);
-  int fail = data ? data->implicitconv : 0;
+  int fail = data ? SWIG_Python_ImplicitConvRunning(data) : 0;
   if (fail)
     PyErr_SetString(PyExc_TypeError, "Implicit conversion is prohibited for explicit constructors.");
   return fail;
@@ -1028,7 +1068,6 @@ SwigPyClientData_Init(SwigPyClientData *data, PyObject *obj)
   } else {
     data->delargs = 0;
   }
-  data->implicitconv = 0;
   data->pytype = 0;
   data->interp = SWIG_Python_InterpreterData();
   return 0;
@@ -1061,7 +1100,6 @@ SwigPyClientData_Clear(SwigPyClientData *data)
   data->newargs = 0;
   data->destroy = 0;
   data->delargs = 0;
-  data->implicitconv = 0;
   data->pytype = 0;
   data->interp = 0;
   if (proxy) {
@@ -1387,7 +1425,7 @@ SWIGRUNTIME PyTypeObject* SwigPyObject_TypeOnce(void);
 #ifdef SWIGPYTHON_BUILTIN
 static swig_type_info *SwigPyObject_stype = 0;
 /* The start of the class data list of SwigPyObject_stype if this module is the first to set it */
-static SwigPyClientData SwigPyObject_clientdata = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+static SwigPyClientData SwigPyObject_clientdata = {0, 0, 0, 0, 0, 0, 0, 0};
 #endif
 
 /* The SwigPyObject type of the current (sub-)interpreter, NULL if it has no runtime data */
@@ -2210,17 +2248,19 @@ SWIG_Python_ConvertPtrAndOwn(PyObject *obj, void **ptr, swig_type_info *ty, int 
   } else {
     if (implicit_conv) {
       SwigPyClientData *data = SWIG_Python_ClientData(ty);
-      if (data && !data->implicitconv) {
+      if (data && !SWIG_Python_ImplicitConvRunning(data)) {
         PyObject *klass = data->klass;
-        if (klass) {
-          PyObject *impconv;
-          data->implicitconv = 1; /* avoid recursion and call 'explicit' constructors*/
-          impconv = SWIG_Python_CallFunctor(klass, obj);
-          data->implicitconv = 0;
+        /* marked to avoid recursion and to make 'explicit' constructors fail */
+        if (klass && SWIG_Python_SetImplicitConvRunning(data, 1) != 0) {
+          PyErr_Clear();
+        } else if (klass) {
+          PyObject *impconv = SWIG_Python_CallFunctor(klass, obj);
           if (PyErr_Occurred()) {
             PyErr_Clear();
             impconv = 0;
           }
+          if (SWIG_Python_SetImplicitConvRunning(data, 0) != 0)
+            PyErr_Clear();
           if (impconv) {
             SwigPyObject *iobj = SWIG_Python_GetSwigThis(impconv);
             if (iobj) {

@@ -5458,7 +5458,7 @@ public:
       Delete(psmart);
     }
 
-    Printf(f, "SWIGINTERN SwigPyClientData %s_clientdata = {0, 0, 0, 0, 0, 0, 0, 0, 0};\n\n", templ);
+    Printf(f, "SWIGINTERN SwigPyClientData %s_clientdata = {0, 0, 0, 0, 0, 0, 0, 0};\n\n", templ);
 
     Printf(f_init, "    builtin_pytype = %s_type_create(metatype, builtin_bases, d);\n", templ);
     Printf(f_init, "    if(!builtin_pytype) {\n", templ);

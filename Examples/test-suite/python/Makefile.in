@@ -67,6 +67,7 @@ CPP_TEST_CASES += \
 	python_docstring \
 	python_extranative \
 	python_flatstaticmethod \
+	python_implicitconv_threads \
 	python_moduleimport \
 	python_nokwargs_feature \
 	python_nokwargs_keyword \

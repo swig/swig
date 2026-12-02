@@ -7,6 +7,17 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-02: wsfulton
+            [Python] Fix %implicitconv in programs using threads. While one thread converted an
+            argument implicitly, by calling the proxy class, the other threads could not convert
+            arguments to the class implicitly and calling an explicit constructor of the class failed
+            with:
+
+              TypeError: Implicit conversion is prohibited for explicit constructors.
+
+            This could happen with the GIL too, as calling the proxy class runs Python code. An
+            implicit conversion now only affects the thread doing it.
+
 2026-12-01: wsfulton
             [Python] Fix using a module after Py_FinalizeEx() and Py_Initialize(), as an application
             embedding Python can do. Using an object of a proxy class failed with errors such as:
