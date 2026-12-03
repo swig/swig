@@ -158,9 +158,14 @@ SwigPyStaticVar_repr(SwigPyStaticVar *descr) {
   return repr;
 }
 
+/* Also visit the reference an instance holds on the heap type SwigPyStaticVar, as Python expects from 3.9.
+   Before Python 3.9 subtype_traverse() visits it for a Python subclass too, so it is not visited here. */
 SWIGINTERN int
 SwigPyStaticVar_traverse(PyObject *self, visitproc visit, void *arg) {
   SwigPyStaticVar *descr = (SwigPyStaticVar *)self;
+#if defined(SWIG_HEAPTYPES) && PY_VERSION_HEX >= 0x03090000
+  Py_VISIT(Py_TYPE(self));
+#endif
   Py_VISIT((PyObject *)descr->type);
   return 0;
 }

@@ -170,3 +170,9 @@ swig_check(cvar.ChainedDestroyedCount, 4)
 Py_TPFLAGS_HEAPTYPE = 1 << 9
 if is_python_builtin() and sys.version_info >= (3, 9) and type(SimpleValue).__flags__ & Py_TPFLAGS_HEAPTYPE:
   swig_assert(SimpleValue in gc.get_referrers(type(SimpleValue)), "SimpleValue not found as referring to its metaclass")
+
+# Test 11 the garbage collector sees the reference a static member variable descriptor holds on its heap type
+if is_python_builtin() and sys.version_info >= (3, 9):
+  static_var = MyClass.__dict__["less_than_counts"]
+  if type(static_var).__flags__ & Py_TPFLAGS_HEAPTYPE:
+    swig_assert(static_var in gc.get_referrers(type(static_var)), "less_than_counts descriptor not found as referring to its type")
