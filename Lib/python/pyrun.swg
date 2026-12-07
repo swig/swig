@@ -312,6 +312,20 @@ SWIG_Python_GetRuntimeObject(const char *name) {
   return obj;
 }
 
+#ifdef SWIG_HEAPTYPES
+/* Add the runtime heap type pytype, NULL if creating it failed, to the swig_runtime_data module. Returns the type for the
+   runtime data of the (sub-)interpreter, or NULL with an exception set. */
+SWIGINTERN PyTypeObject *
+SWIG_Python_AddRuntimeType(const char *name, PyObject *pytype) {
+  if (pytype && SWIG_Python_AddRuntimeObject(name, pytype) != 0) {
+    SWIG_Py_DECREF(pytype);
+    return NULL;
+  }
+  SWIG_Py_XINCREF(pytype);
+  return (PyTypeObject *)pytype;
+}
+#endif
+
 /* -----------------------------------------------------------------------------
  * The runtime data of each (sub-)interpreter
  * ----------------------------------------------------------------------------- */
@@ -832,13 +846,7 @@ SwigVarLink_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT,
     slots
   };
-  PyObject *pytype = PyType_FromSpec(&spec);
-  if (pytype && SWIG_Python_AddRuntimeObject("SwigVarLink", pytype) != 0) {
-    SWIG_Py_DECREF(pytype);
-    return NULL;
-  }
-  SWIG_Py_XINCREF(pytype);
-  return (PyTypeObject *)pytype;
+  return SWIG_Python_AddRuntimeType("SwigVarLink", PyType_FromSpec(&spec));
 #endif
 }
 
@@ -1837,12 +1845,7 @@ SwigPyObject_TypeOnce(void) {
   }
 #endif
 #endif
-  if (pytype && SWIG_Python_AddRuntimeObject("SwigPyObject", pytype) != 0) {
-    SWIG_Py_DECREF(pytype);
-    return NULL;
-  }
-  SWIG_Py_XINCREF(pytype);
-  return (PyTypeObject *)pytype;
+  return SWIG_Python_AddRuntimeType("SwigPyObject", pytype);
 #endif
 }
 
@@ -2049,13 +2052,7 @@ SwigPyPacked_TypeOnce(void) {
     Py_TPFLAGS_DEFAULT,
     slots
   };
-  PyObject *pytype = PyType_FromSpec(&spec);
-  if (pytype && SWIG_Python_AddRuntimeObject("SwigPyPacked", pytype) != 0) {
-    SWIG_Py_DECREF(pytype);
-    return NULL;
-  }
-  SWIG_Py_XINCREF(pytype);
-  return (PyTypeObject *)pytype;
+  return SWIG_Python_AddRuntimeType("SwigPyPacked", PyType_FromSpec(&spec));
 #endif
 }
 
