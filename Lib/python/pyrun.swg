@@ -1446,40 +1446,29 @@ SwigPyObject_New(void *ptr, swig_type_info *ty, int own);
 /* The capsule wrapping the module information, which this module adds to the swig_runtime_data module of a (sub-)interpreter */
 static PyObject* Swig_Capsule_global = NULL;
 
-/* An owning wrapper holds a reference on the capsule of the runtime data of its (sub-)interpreter, so that the class data it
-   needs, such as for its destructor, is kept until it is freed. A -builtin class instance needs none, as its tp_dealloc, which can
-   be a %feature("python:tp_dealloc") function, does not use the type's clientdata. */
+/* Change whether a wrapper owns its pointer. An owning wrapper holds a reference on the capsule of the runtime data of its
+   (sub-)interpreter, so that the class data it needs, such as for its destructor, is kept until it is freed. The reference
+   moves with the ownership, so every change of SwigPyObject::own must go through here. A -builtin class instance needs none,
+   as its tp_dealloc, which can be a %feature("python:tp_dealloc") function, does not use the type's clientdata. */
 SWIGRUNTIME void
-SwigPyObject_SetCapsule(SwigPyObject *sobj) {
+SwigPyObject_SetOwn(SwigPyObject *sobj, int own) {
+  PyObject *capsule = sobj->capsule;
   SwigPyInterpreterData *interp;
+  sobj->own = own;
+  if (own != SWIG_POINTER_OWN) {
+    sobj->capsule = 0;
+    SWIG_Py_XDECREF(capsule);
+    return;
+  }
 #ifdef SWIGPYTHON_BUILTIN
   if (Py_TYPE((PyObject *)sobj) != SwigPyObject_Type())
     return;
 #endif
-  interp = sobj->capsule ? 0 : SWIG_Python_InterpreterData();
+  interp = capsule ? 0 : SWIG_Python_InterpreterData();
   if (interp && interp->capsule) {
     sobj->capsule = interp->capsule;
     SWIG_Py_INCREF(sobj->capsule);
   }
-}
-
-SWIGRUNTIME void
-SwigPyObject_ClearCapsule(SwigPyObject *sobj) {
-  PyObject *capsule = sobj->capsule;
-  sobj->capsule = 0;
-  SWIG_Py_XDECREF(capsule);
-}
-
-/* Change whether a wrapper owns its pointer, so that the reference on the capsule moves with the ownership. Every change
-   of SwigPyObject::own after creation must go through here. */
-SWIGRUNTIME void
-SwigPyObject_SetOwn(SwigPyObject *sobj, int own) {
-  if (own == SWIG_POINTER_OWN) {
-    SwigPyObject_SetCapsule(sobj);
-  } else {
-    SwigPyObject_ClearCapsule(sobj);
-  }
-  sobj->own = own;
 }
 
 /* Clear the weak references to a wrapper being freed. A free-threaded build calls PyObject_ClearWeakRefs() without first
@@ -1796,13 +1785,11 @@ SwigPyObject_New(void *ptr, swig_type_info *ty, int own)
   if (sobj) {
     sobj->ptr  = ptr;
     sobj->ty   = ty;
-    sobj->own  = own;
     sobj->next = 0;
     sobj->swigdict = 0;
     sobj->weakreflist = 0;
     sobj->capsule = 0;
-    if (own == SWIG_POINTER_OWN)
-      SwigPyObject_SetCapsule(sobj);
+    SwigPyObject_SetOwn(sobj, own);
   }
   return (PyObject *)sobj;
 }
@@ -2060,19 +2047,10 @@ SWIG_Python_GetSwigThis(PyObject *pyobj)
 #ifdef SWIGPYTHON_BUILTIN
   obj = NULL;
   if (PyWeakref_CheckProxy(pyobj)) {
-#if (PY_VERSION_HEX >= 0x030d0000) && (!defined(Py_LIMITED_API) || Py_LIMITED_API+0 >= 0x030d0000)
-    if (PyWeakref_GetRef(pyobj, &obj) <= 0)
-      obj = NULL;
-#elif !defined(Py_LIMITED_API)
-    obj = PyWeakref_GetObject(pyobj);
-    SWIG_Py_XINCREF(obj);
-#else
-    /* PyWeakref_GetObject() is deprecated in Python 3.13 and removed from the 3.15 headers, but a proxy passes on getting the 'this'
-       attribute to the object it refers to, which returns itself */
+    /* A proxy passes on getting the 'this' attribute to the object it refers to, which returns itself */
     PyObject *this_string = SWIG_This();
     if (!this_string || SWIG_PyObject_GetOptionalAttr(pyobj, this_string, &obj) < 0)
       PyErr_Clear();
-#endif
     if (obj && SwigPyObject_Check(obj))
       return (SwigPyObject*) obj;
     SWIG_Py_XDECREF(obj);
