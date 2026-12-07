@@ -900,13 +900,10 @@ SWIG_Py_Void(void)
   return none;
 }
 
-/* SwigPyClientData, the Python class of a type in a (sub-)interpreter, as each interpreter has its own classes. The clientdata
-   of a swig_type_info is the class data of the first interpreter using the class, which starts the list of the class data of
-   each interpreter. The class data of an interpreter is reset, not freed, when its runtime data is destroyed, so that the next
-   interpreter using the class reuses it. A proxy class is released before then, at the end of the interpreter, with klass,
-   newraw and newargs set to NULL. A -builtin type is not a reference, unlike the objects of a proxy class.
-   Modules built by other SWIG releases with the same SWIG_RUNTIME_VERSION allocate, reuse, reset and free the class data of the
-   same types. It has no version, so any change to it needs a new SWIG_RUNTIME_VERSION. */
+/* SwigPyClientData, the Python class of a type in a (sub-)interpreter. The clientdata of a swig_type_info starts a list with the
+   class data of each interpreter, which is reset rather than freed when the interpreter ends, see the overview at the top of
+   this file. Modules built by other SWIG releases with the same SWIG_RUNTIME_VERSION use the same lists, so any change to it
+   needs a new SWIG_RUNTIME_VERSION. */
 
 typedef struct SwigPyClientData {
   PyObject *klass;
@@ -975,8 +972,8 @@ SWIG_Python_ImplicitConvRunning(SwigPyClientData *data) {
   return running;
 }
 
-/* Mark whether the current thread is calling the class of data to convert an argument to it implicitly, 0 on success or -1
-   with an exception set */
+/* Mark whether the current thread is calling the class of data to convert an argument to it implicitly, 0 on success or -1 on
+   failure, with no exception set */
 SWIGRUNTIME int
 SWIG_Python_SetImplicitConvRunning(SwigPyClientData *data, int running) {
   PyObject *dict = PyThreadState_GetDict();
@@ -985,9 +982,9 @@ SWIG_Python_SetImplicitConvRunning(SwigPyClientData *data, int running) {
   if (key) {
     res = running ? PyDict_SetItem(dict, key, Py_True) : PyDict_DelItem(dict, key);
     SWIG_Py_DECREF(key);
-  } else if (!dict) {
-    PyErr_SetString(PyExc_RuntimeError, "no thread state dict");
   }
+  if (res != 0)
+    PyErr_Clear();
   return res;
 }
 
@@ -1069,35 +1066,78 @@ SwigPyClientData_New(PyObject* obj)
   return data;
 }
 
-/* Reset the class data, which releases a proxy class, so that another (sub-)interpreter can reuse it */
+/* Release the proxy class of the class data, keeping its destroy method. A -builtin type is not a reference. */
 SWIGRUNTIME void
-SwigPyClientData_Clear(SwigPyClientData *data)
+SwigPyClientData_ReleaseClass(SwigPyClientData *data)
 {
   PyObject *klass = data->klass;
   PyObject *newraw = data->newraw;
   PyObject *newargs = data->newargs;
-  PyObject *destroy = data->destroy;
-  int proxy = !data->pytype;
+  if (data->pytype)
+    return;
   data->klass = 0;
   data->newraw = 0;
   data->newargs = 0;
-  data->destroy = 0;
-  data->delargs = 0;
-  data->pytype = 0;
-  data->interp = 0;
-  if (proxy) {
-    SWIG_Py_XDECREF(klass);
-    SWIG_Py_XDECREF(newraw);
-    SWIG_Py_XDECREF(newargs);
-    SWIG_Py_XDECREF(destroy);
-  }
+  SWIG_Py_XDECREF(klass);
+  SWIG_Py_XDECREF(newraw);
+  SWIG_Py_XDECREF(newargs);
 }
 
+/* Reset the class data, which releases a proxy class, so that another (sub-)interpreter can reuse it */
 SWIGRUNTIME void
-SwigPyClientData_Del(SwigPyClientData *data)
+SwigPyClientData_Clear(SwigPyClientData *data)
 {
-  SwigPyClientData_Clear(data);
-  free(data);
+  PyObject *destroy = data->pytype ? 0 : data->destroy;
+  data->destroy = 0;
+  data->delargs = 0;
+  data->interp = 0;
+  SwigPyClientData_ReleaseClass(data);
+  data->klass = 0;
+  data->pytype = 0;
+  SWIG_Py_XDECREF(destroy);
+}
+
+/* Call clear for the class data of interp in every type of the list of modules starting with head */
+SWIGRUNTIME void
+SWIG_Python_ClearInterpreterClientData(SwigPyInterpreterData *interp, swig_module_info *head, void (*clear)(SwigPyClientData *))
+{
+  swig_module_info *iter = head;
+  size_t i;
+  if (!head)
+    return;
+  do {
+    for (i = 0; i < iter->size; ++i) {
+      SwigPyClientData *data = (SwigPyClientData *) iter->types[i]->clientdata;
+      for (; data; data = data->next) {
+        if (data->interp == interp)
+          clear(data);
+      }
+    }
+    iter = iter->next;
+  } while (iter != head);
+}
+
+/* The class data of interp in the list starting with data: its own, else a reset one, else a new one added at the end of the
+   list. NULL with an exception set if memory runs out. */
+SWIGRUNTIME SwigPyClientData *
+SWIG_Python_ClientDataEntry(SwigPyClientData *data, SwigPyInterpreterData *interp)
+{
+  SwigPyClientData *unused = 0;
+  for (;; data = data->next) {
+    if (data->interp == interp)
+      return data;
+    if (!data->interp && !unused)
+      unused = data;
+    if (!data->next)
+      break;
+  }
+  if (!unused) {
+    unused = (SwigPyClientData *)calloc(1, sizeof(SwigPyClientData));
+    if (!unused)
+      PyErr_NoMemory();
+    data->next = unused;
+  }
+  return unused;
 }
 
 /* Set the proxy class obj of a type in the current (sub-)interpreter, 0 on success or -1 with an exception set */
@@ -1105,37 +1145,25 @@ SWIGRUNTIME int
 SWIG_Python_TypeNewClientData(swig_type_info *ty, PyObject *obj)
 {
   SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
-  /* A type with the class data of an equivalent type, which it was given by SWIG_TypeClientData(), starts a list of its own */
-  SwigPyClientData *data = ty->owndata ? (SwigPyClientData *) ty->clientdata : 0;
-  SwigPyClientData *last = 0;
-  SwigPyClientData *unused = 0;
+  SwigPyClientData *data;
   if (!interp) {
     SWIG_Python_NoInterpreterData();
     return -1;
   }
-  while (data && data->interp != interp) {
-    if (!data->interp && !unused)
-      unused = data;
-    last = data;
-    data = data->next;
+  /* A type with the class data of an equivalent type, which it was given by SWIG_TypeClientData(), starts a list of its own */
+  if (!ty->owndata) {
+    data = SwigPyClientData_New(obj);
+    if (!data)
+      return -1;
+    SWIG_TypeNewClientData(ty, data);
+    return 0;
   }
-  if (data) {
-    /* the class is set again in the same interpreter */
-    SwigPyClientData_Clear(data);
-  } else {
-    data = unused;
-  }
-  if (data)
-    return SwigPyClientData_Init(data, obj);
-  data = SwigPyClientData_New(obj);
+  data = SWIG_Python_ClientDataEntry((SwigPyClientData *) ty->clientdata, interp);
   if (!data)
     return -1;
-  if (last) {
-    last->next = data;
-  } else {
-    SWIG_TypeNewClientData(ty, data);
-  }
-  return 0;
+  /* the class can be set again in the same interpreter */
+  SwigPyClientData_Clear(data);
+  return SwigPyClientData_Init(data, obj);
 }
 
 /* Set the -builtin type of a class in the current (sub-)interpreter, in the list of class data starting with data, also using
@@ -1144,46 +1172,17 @@ SWIGRUNTIME int
 SWIG_Python_SetBuiltinClientData(SwigPyClientData *data, PyTypeObject *pytype, int klass)
 {
   SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
-  SwigPyClientData *last = data;
-  SwigPyClientData *unused = 0;
   if (!interp) {
     SWIG_Python_NoInterpreterData();
     return -1;
   }
-  while (data && data->interp != interp) {
-    if (!data->interp && !unused)
-      unused = data;
-    last = data;
-    data = data->next;
-  }
+  data = SWIG_Python_ClientDataEntry(data, interp);
   if (!data)
-    data = unused;
-  if (!data) {
-    data = (SwigPyClientData *)calloc(1, sizeof(SwigPyClientData));
-    if (!data) {
-      PyErr_NoMemory();
-      return -1;
-    }
-    last->next = data;
-  }
+    return -1;
   data->pytype = pytype;
   data->klass = klass ? (PyObject *)pytype : 0;
   data->interp = interp;
   return 0;
-}
-
-/* Free the class data after the first in a list and reset the first, which a -builtin class has as a static variable */
-SWIGRUNTIME void
-SWIG_Python_ClearClientDataList(SwigPyClientData *data)
-{
-  SwigPyClientData *next = data->next;
-  data->next = 0;
-  SwigPyClientData_Clear(data);
-  while (next) {
-    data = next;
-    next = data->next;
-    SwigPyClientData_Del(data);
-  }
 }
 
 /* The destructor of the capsule of the runtime data held by the swig_runtime_data module of a (sub-)interpreter, which releases
@@ -1194,33 +1193,10 @@ SWIG_Python_ReleaseInterpreterClasses(PyObject *classes_capsule)
 {
   SwigPyInterpreterData *interp = (SwigPyInterpreterData *) PyCapsule_GetPointer(classes_capsule, SWIGPY_INTERPRETER_CAPSULE_NAME);
   PyObject *capsule = interp ? interp->capsule : 0;
-  swig_module_info *head = interp ? interp->modules : 0;
-  swig_module_info *iter = head;
-  size_t i;
   if (!interp)
     return;
   interp->classes_capsule = 0;
-  if (head) {
-    do {
-      for (i = 0; i < iter->size; ++i) {
-        SwigPyClientData *data = (SwigPyClientData *) iter->types[i]->clientdata;
-        for (; data; data = data->next) {
-          if (data->interp == interp && !data->pytype) {
-            PyObject *klass = data->klass;
-            PyObject *newraw = data->newraw;
-            PyObject *newargs = data->newargs;
-            data->klass = 0;
-            data->newraw = 0;
-            data->newargs = 0;
-            SWIG_Py_XDECREF(klass);
-            SWIG_Py_XDECREF(newraw);
-            SWIG_Py_XDECREF(newargs);
-          }
-        }
-      }
-      iter = iter->next;
-    } while (iter != head);
-  }
+  SWIG_Python_ClearInterpreterClientData(interp, interp->modules, SwigPyClientData_ReleaseClass);
   SWIG_Py_XDECREF(capsule);
 }
 
@@ -1234,7 +1210,6 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
   PyObject *this_string = interp ? interp->this_string : 0;
   PyObject *type_cache = interp ? interp->type_cache : 0;
   swig_module_info *head = interp ? interp->modules : 0;
-  swig_module_info *iter = head;
   PyTypeObject *types[5];
   size_t i;
   if (!interp)
@@ -1246,18 +1221,7 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
   interp->module_capsule = 0;
   interp->this_string = 0;
   interp->type_cache = 0;
-  if (head) {
-    do {
-      for (i = 0; i < iter->size; ++i) {
-        SwigPyClientData *data = (SwigPyClientData *) iter->types[i]->clientdata;
-        for (; data; data = data->next) {
-          if (data->interp == interp)
-            SwigPyClientData_Clear(data);
-        }
-      }
-      iter = iter->next;
-    } while (iter != head);
-  }
+  SWIG_Python_ClearInterpreterClientData(interp, head, SwigPyClientData_Clear);
   types[0] = interp->object_type;
   types[1] = interp->packed_type;
   types[2] = interp->varlink_type;
@@ -2228,39 +2192,34 @@ SWIG_Python_ConvertPtrAndOwn(PyObject *obj, void **ptr, swig_type_info *ty, int 
   } else {
     if (implicit_conv) {
       SwigPyClientData *data = SWIG_Python_ClientData(ty);
-      if (data && !SWIG_Python_ImplicitConvRunning(data)) {
-        PyObject *klass = data->klass;
-        /* marked to avoid recursion and to make 'explicit' constructors fail */
-        if (klass && SWIG_Python_SetImplicitConvRunning(data, 1) != 0) {
+      PyObject *klass = data ? data->klass : 0;
+      /* marked to avoid recursion and to make 'explicit' constructors fail */
+      if (klass && !SWIG_Python_ImplicitConvRunning(data) && SWIG_Python_SetImplicitConvRunning(data, 1) == 0) {
+        PyObject *impconv = SWIG_Python_CallFunctor(klass, obj);
+        if (PyErr_Occurred()) {
           PyErr_Clear();
-        } else if (klass) {
-          PyObject *impconv = SWIG_Python_CallFunctor(klass, obj);
-          if (PyErr_Occurred()) {
-            PyErr_Clear();
-            impconv = 0;
-          }
-          if (SWIG_Python_SetImplicitConvRunning(data, 0) != 0)
-            PyErr_Clear();
-          if (impconv) {
-            SwigPyObject *iobj = SWIG_Python_GetSwigThis(impconv);
-            if (iobj) {
-              void *vptr;
-              res = SWIG_Python_ConvertPtrAndOwn((PyObject*)iobj, &vptr, ty, 0, 0);
-              if (SWIG_IsOK(res)) {
-                if (ptr) {
-                  *ptr = vptr;
-                  /* transfer the ownership to 'ptr' */
-                  SwigPyObject_SetOwn(iobj, 0);
-                  res = SWIG_AddCast(res);
-                  res = SWIG_AddNewMask(res);
-                } else {
-                  res = SWIG_AddCast(res);		    
-                }
+          impconv = 0;
+        }
+        SWIG_Python_SetImplicitConvRunning(data, 0);
+        if (impconv) {
+          SwigPyObject *iobj = SWIG_Python_GetSwigThis(impconv);
+          if (iobj) {
+            void *vptr;
+            res = SWIG_Python_ConvertPtrAndOwn((PyObject*)iobj, &vptr, ty, 0, 0);
+            if (SWIG_IsOK(res)) {
+              if (ptr) {
+                *ptr = vptr;
+                /* transfer the ownership to 'ptr' */
+                SwigPyObject_SetOwn(iobj, 0);
+                res = SWIG_AddCast(res);
+                res = SWIG_AddNewMask(res);
+              } else {
+                res = SWIG_AddCast(res);
               }
-              SWIG_Py_DECREF((PyObject *)iobj);
             }
-            SWIG_Py_DECREF(impconv);
+            SWIG_Py_DECREF((PyObject *)iobj);
           }
+          SWIG_Py_DECREF(impconv);
         }
       }
       if (!SWIG_IsOK(res) && obj == Py_None) {
@@ -2605,24 +2564,27 @@ SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
     return;
   for (i = 0; i < swig_module->size; ++i) {
     swig_type_info *ty = swig_module->types[i];
-    if (SWIG_Python_ClientDataUsed((SwigPyClientData *) ty->clientdata))
+    SwigPyClientData *data = (SwigPyClientData *) ty->clientdata;
+    SwigPyClientData *next;
+    /* The class data in a list that no interpreter uses is reset, so it is freed without releasing anything */
+    if (!data || SWIG_Python_ClientDataUsed(data))
       continue;
 #ifdef SWIGPYTHON_BUILTIN
     /* The class data list of a -builtin class starts with a static variable, as no module using the capsule has proxy classes */
-    if (ty->clientdata)
-      SWIG_Python_ClearClientDataList((SwigPyClientData *) ty->clientdata);
+    next = data->next;
+    data->next = 0;
 #else
-    if (ty->owndata) {
-      SwigPyClientData *data = (SwigPyClientData *) ty->clientdata;
-      SWIG_Python_TypeClearClientData(ty, data);
-      ty->owndata = 0;
-      while (data) {
-        SwigPyClientData *next = data->next;
-        SwigPyClientData_Del(data);
-        data = next;
-      }
-    }
+    if (!ty->owndata)
+      continue;
+    SWIG_Python_TypeClearClientData(ty, data);
+    ty->owndata = 0;
+    next = data;
 #endif
+    while (next) {
+      data = next;
+      next = data->next;
+      free(data);
+    }
   }
   while (Swig_InterpreterData_allocated) {
     interp = Swig_InterpreterData_allocated;
