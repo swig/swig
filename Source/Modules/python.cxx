@@ -5459,21 +5459,11 @@ public:
     Printf(f, "SWIGINTERN SwigPyClientData %s_clientdata = {0, 0, 0, 0, 0, 0, 0, 0};\n\n", templ);
 
     Printf(f_init, "    builtin_pytype = %s_type_create(metatype, builtin_bases, d);\n", templ);
-    Printf(f_init, "    if(!builtin_pytype) {\n", templ);
-    Printv(f_init, "      return -1;\n", NIL);
-    Printv(f_init, "    }\n", NIL);
     int implicitconv = GetFlag(n, "feature:implicitconv") ? 1 : 0;
-    Printf(f_init, "    if (SWIG_Python_SetBuiltinClientData(&SwigPyBuiltin_%s_clientdata, builtin_pytype, %d) != 0)\n", mname, implicitconv);
-    Printv(f_init, "      return -1;\n", NIL);
-    Printv(f_init, "    SWIG_Py_INCREF((PyObject *)builtin_pytype);\n", NIL);
     emitLowLevelStubVariable(symname);
-    Printf(f_init, "    if (PyModule_AddObject(m, \"%s\", (PyObject *)builtin_pytype) != 0) {\n", symname);
-    Printf(f_init, "      SWIG_Py_DECREF((PyObject *)builtin_pytype);\n");
+    Printf(f_init, "    if (SwigPyBuiltin_AddType(m, public_interface, \"%s\", builtin_pytype, ", symname);
+    Printf(f_init, "&SwigPyBuiltin_%s_clientdata, %d) != 0)\n", mname, implicitconv);
     Printv(f_init, "      return -1;\n", NIL);
-    Printf(f_init, "    }\n", symname);
-    Printf(f_init, "    if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", symname);
-    Printv(f_init, "      return -1;\n", NIL);
-    Printv(f_init, "    }\n", NIL);
     Printv(f_init, "    d = md;\n", NIL);
 
     Delete(clientdata);

@@ -578,6 +578,21 @@ SwigPyBuiltin_SetMetaType(PyTypeObject *type, PyTypeObject *metatype)
     SWIG_Py_DECREF((PyObject *)old);
 }
 
+/* Add the -builtin type pytype of a class, NULL if creating it failed, to the module m and its public interface. Also set the
+   class data of the type in the current (sub-)interpreter, using the type for implicit conversions if klass is set. 0 on
+   success or -1 with an exception set. */
+SWIGINTERN int
+SwigPyBuiltin_AddType(PyObject *m, PyObject *public_interface, const char *name, PyTypeObject *pytype, SwigPyClientData *data, int klass)
+{
+  if (!pytype || SWIG_Python_SetBuiltinClientData(data, pytype, klass) != 0)
+    return -1;
+  SWIG_Py_INCREF((PyObject *)pytype);
+  if (PyModule_AddObject(m, name, (PyObject *)pytype) != 0) {
+    SWIG_Py_DECREF((PyObject *)pytype);
+    return -1;
+  }
+  return SwigPyBuiltin_AddPublicSymbol(public_interface, name);
+}
 
 /* Start of callback function macros for use in PyTypeObject */
 
