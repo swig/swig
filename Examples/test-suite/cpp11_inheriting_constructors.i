@@ -22,6 +22,28 @@ public:
   using BaseClass::BaseClass; // Adds DerivedClass(int) constructor
 };
 
+// Copy and move constructors are not inherited (issue #3543).
+struct CopyBase {
+  CopyBase() {}
+  CopyBase(int v) : value(v) {}
+  CopyBase(const CopyBase &) {}
+  int value = 0;
+};
+struct CopyDerived : CopyBase {
+  using CopyBase::CopyBase;
+};
+#if !defined(SWIGC)
+struct MoveBase {
+  MoveBase() {}
+  MoveBase(int v) : value(v) {}
+  MoveBase(MoveBase &&) {}
+  int value = 0;
+};
+struct MoveDerived : MoveBase {
+  using MoveBase::MoveBase;
+};
+#endif
+
 // Member initialization at the site of the declaration
 class SomeClass {
 public:

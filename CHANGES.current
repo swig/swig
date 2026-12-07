@@ -7,6 +7,17 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-07: schueller
+            #3543 Fix inheriting constructors ('using Base::Base') also wrapping the base
+            copy and move constructors, which C++ does not inherit. For example:
+
+              struct A { A(int); A(const A &); };
+              struct B : A { using A::A; };
+
+            previously wrapped B(const A &) in addition to B(int), generating code
+            that does not compile. Only the non-copy, non-move constructors are
+            now wrapped.
+
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a

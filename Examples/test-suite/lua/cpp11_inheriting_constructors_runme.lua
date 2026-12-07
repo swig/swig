@@ -11,6 +11,10 @@ assert(v.UseInheritCtorTypedef(42):protectedValue() == 42, "UseInheritCtorTypede
 -- base whose constructors are inherited through the template parameter (issue #2951)
 assert(v.UseTemplateInheritCtor(42):protectedValue() == 42, "UseTemplateInheritCtor.protectedValue()")
 
+-- Copy and move constructors are not inherited (issue #3543)
+assert(v.CopyDerived(10).value == 10, "CopyDerived(10).value")
+assert(v.MoveDerived(10).value == 10, "MoveDerived(10).value")
+
 -- Member initialization at the site of the declaration
 local s = v.SomeClass()
 assert(s.value == 5, "s.value")

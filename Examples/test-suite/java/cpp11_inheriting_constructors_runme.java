@@ -26,6 +26,12 @@ public class cpp11_inheriting_constructors_runme {
     if (new UseTemplateInheritCtor(42).protectedValue() != 42)
         throw new RuntimeException("UseTemplateInheritCtor.protectedValue() failed");
 
+    // Copy and move constructors are not inherited (issue #3543)
+    if (new CopyDerived(10).getValue() != 10)
+        throw new RuntimeException("CopyDerived(10).value failed");
+    if (new MoveDerived(10).getValue() != 10)
+        throw new RuntimeException("MoveDerived(10).value failed");
+
     // Member initialization at the site of the declaration
     SomeClass s = new SomeClass();
     if (s.getValue() != 5)
