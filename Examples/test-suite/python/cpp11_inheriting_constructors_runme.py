@@ -14,6 +14,12 @@ if UseInheritCtorTypedef(42).protectedValue() != 42:
 if UseTemplateInheritCtor(42).protectedValue() != 42:
     raise RuntimeError("UseTemplateInheritCtor.protectedValue() failed");
 
+# Copy and move constructors are not inherited (issue #3543)
+if CopyDerived(10).value != 10:
+    raise RuntimeError("CopyDerived(10).value failed");
+if MoveDerived(10).value != 10:
+    raise RuntimeError("MoveDerived(10).value failed");
+
 # Member initialization at the site of the declaration
 s = SomeClass()
 if s.value != 5:

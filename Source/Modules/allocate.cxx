@@ -68,6 +68,81 @@ static Node *check_implemented(Node *n) {
 }
 }
 
+/* -----------------------------------------------------------------------------
+ * is_inherited_copy_or_move_constructor()
+ *
+ * Returns 1 if constructor c is a copy or move constructor of its parent class.
+ * Inheriting constructors ('using Base::Base') do not inherit the base copy or
+ * move constructors, so the caller skips such constructors when expanding the
+ * using declaration. A copy already carries the 'copy_constructor' flag, even
+ * when reached through a chained using declaration, while a move is detected
+ * from a single required rvalue reference parameter to the parent class.
+ * ----------------------------------------------------------------------------- */
+
+static int is_inherited_copy_or_move_constructor(Node *c) {
+  if (!Equal(nodeType(c), "constructor"))
+    return 0;
+  Node *parent = parentNode(c);
+  if (!parent || !Equal(nodeType(parent), "class"))
+    return 0;
+  String *base_name = Getattr(parent, "name");
+  if (!base_name)
+    return 0;
+  Parm *parms = Getattr(c, "parms");
+  if (!parms || ParmList_numrequired(parms) != 1)
+    return 0;
+  SwigType *pt = Getattr(parms, "type");
+  if (!pt)
+    return 0;
+  SwigType *pt_res = SwigType_typedef_resolve_all(pt);
+  int is_lvalue = SwigType_isreference(pt_res);
+  int is_rvalue = SwigType_isrvalue_reference(pt_res);
+  if (!is_lvalue && !is_rvalue) {
+    Delete(pt_res);
+    return 0;
+  }
+  if (Getattr(c, "copy_constructor")) {
+    /* A flagged copy reached through a chained using declaration still names the
+       ultimate base, not the parent, so the check below would miss it. The flag
+       also marks single pointer parameters, such as 'X(X *)', which are not copy
+       constructors and are inherited, so only skip reference parameters here. */
+    Delete(pt_res);
+    return 1;
+  }
+  SwigType *stripped = Copy(pt_res);
+  SwigType_remove_reference(stripped);
+  if (is_rvalue) {
+    /* A move constructor takes its class by unqualified rvalue reference.
+       A qualified rvalue reference, such as 'const A &&', is not a move constructor. */
+    if (SwigType_isqualifier(stripped)) {
+      Delete(pt_res);
+      Delete(stripped);
+      return 0;
+    }
+  } else {
+    SwigType_remove_qualifier(stripped);
+  }
+  SwigType *base_res = SwigType_typedef_resolve_all(base_name);
+  int match = 0;
+  if (SwigType_istemplate(base_name)) {
+    String *base_deftype = Swig_symbol_template_deftype(base_res, 0);
+    String *stripped_deftype = Swig_symbol_template_deftype(stripped, 0);
+    match = Equal(base_deftype, stripped_deftype);
+    Delete(base_deftype);
+    Delete(stripped_deftype);
+  } else {
+    match = Equal(stripped, base_res);
+  }
+  if (!match) {
+    Node *sn = Swig_symbol_clookup(stripped, 0);
+    match = (sn == parent);
+  }
+  Delete(pt_res);
+  Delete(stripped);
+  Delete(base_res);
+  return match;
+}
+
 class Allocate : public Dispatcher {
   Node *inclass;
   int extendmode;
@@ -625,6 +700,10 @@ class Allocate : public Dispatcher {
    * ----------------------------------------------------------------------------- */
 
   void add_member_for_using_declaration(Node *c, Node *n, int &ccount, Node *&unodes, Node *&last_unodes) {
+    if (GetFlag(n, "usingctor") && is_inherited_copy_or_move_constructor(c)) {
+      // Inheriting constructors do not inherit the base copy or move constructors.
+      return;
+    }
     if (GetFlag(c, "fvirtual:ignore")) {
       // This node was ignored by fvirtual. Thus, it has feature:ignore set.
       // However, we may have new sibling overrides that will make us want to keep it.
