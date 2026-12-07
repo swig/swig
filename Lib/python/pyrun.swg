@@ -400,22 +400,14 @@ SWIG_Python_FindInterpreterData(void) {
   PyObject *type = 0;
   PyObject *value = 0;
   PyObject *traceback = 0;
-  PyObject *module;
+  PyObject *module = 0;
+  PyObject *modules;
   PyErr_Fetch(&type, &value, &traceback);
-#if (PY_VERSION_HEX >= 0x03070000) && (!defined(Py_LIMITED_API) || Py_LIMITED_API+0 >= 0x03080000)
-  {
-    PyObject *name = PyUnicode_FromString(SWIG_RUNTIME_MODULE);
-    module = name ? PyImport_GetModule(name) : 0;
-    SWIG_Py_XDECREF(name);
-  }
-#else
-  {
-    /* Not PyImport_GetModuleDict(), which is a fatal error once the interpreter has cleared its modules */
-    PyObject *modules = PySys_GetObject("modules");
-    module = modules ? PyDict_GetItemString(modules, SWIG_RUNTIME_MODULE) : 0;
-    SWIG_Py_XINCREF(module);
-  }
-#endif
+  /* Not PyImport_GetModuleDict() nor PyImport_GetModule() before Python 3.9, which are a fatal error once the interpreter has
+     cleared its modules */
+  modules = PySys_GetObject("modules");
+  if (modules)
+    SWIG_PyDict_GetItemStringRef(modules, SWIG_RUNTIME_MODULE, &module);
   if (module) {
     PyObject *capsule = PyObject_GetAttrString(module, SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME);
     if (capsule) {
@@ -521,23 +513,6 @@ SWIG_Python_NewInterpreterData(void) {
   interp->id = SWIG_Python_InterpreterId();
   Swig_InterpreterData_global = interp;
   return interp;
-}
-
-/* Set the list of the modules whose types the (sub-)interpreter uses. Also keep a reference on the capsule wrapping the module
-   information, so that it outlives the runtime data of every interpreter using it. 0 on success, -1 with an exception set. */
-SWIGRUNTIME int
-SWIG_Python_InterpreterDataUseModule(SwigPyInterpreterData *interp, swig_module_info *swig_module) {
-  if (!interp->modules)
-    interp->modules = swig_module;
-  if (!interp->module_capsule) {
-    interp->module_capsule = SWIG_Python_GetRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME);
-    if (!interp->module_capsule) {
-      if (!PyErr_ExceptionMatches(PyExc_AttributeError))
-        return -1;
-      PyErr_Clear();
-    }
-  }
-  return 0;
 }
 
 #ifdef __cplusplus
@@ -2714,14 +2689,14 @@ SWIG_Python_ForgetModules(void) {
 SWIGRUNTIME void
 SWIG_Python_DestroyModule(PyObject *obj)
 {
-  swig_module_info *swig_module = (swig_module_info *) PyCapsule_GetPointer(obj, SWIGPY_CAPSULE_NAME);
-  swig_module_info *iter;
-  SWIG_Python_ClearModule(swig_module, obj);
-  for (iter = swig_module->next; iter != swig_module; iter = iter->next) {
+  swig_module_info *head = (swig_module_info *) PyCapsule_GetPointer(obj, SWIGPY_CAPSULE_NAME);
+  swig_module_info *iter = head;
+  do {
     SwigPyModuleClientData *data = SWIG_Python_GetModuleClientData(iter);
     if (data)
       data->clear(iter, obj);
-  }
+    iter = iter->next;
+  } while (iter != head);
 }
 
 /* Add the capsule wrapping the module information to the swig_runtime_data module of the current (sub-)interpreter. A module
@@ -2755,24 +2730,29 @@ SWIG_Python_SetModule(swig_module_info *swig_module) {
   }
 }
 
-/* A module loaded after the first one, which created the capsule wrapping the module information, keeps the capsule too, so
-   that it adds the capsule to the swig_runtime_data module of another (sub-)interpreter importing it. The pointer is borrowed,
-   as in the first module. It is forgotten when the capsule is destroyed. Returns -1 with an exception set on failure. */
+/* Use the list of the modules once swig_module is in it. The runtime data of the (sub-)interpreter keeps a module in the list,
+   to reach every type, and a reference on the capsule wrapping the module information, so that the capsule outlives it. A
+   module loaded after the first one, which created the capsule, keeps the capsule too, so that it adds the capsule to the
+   swig_runtime_data module of another (sub-)interpreter importing it. The pointer is borrowed, as in the first module. It is
+   forgotten when the capsule is destroyed. Returns 0 on success or -1 with an exception set. */
 SWIGRUNTIME int
-SWIG_Python_UseCapsule(void) {
-  PyObject *capsule;
-  if (Swig_Capsule_global)
-    return 0;
-  capsule = SWIG_Python_GetRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME);
+SWIG_Python_UseModule(SwigPyInterpreterData *interp, swig_module_info *swig_module) {
+  PyObject *capsule = SWIG_Python_GetRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME);
+  if (!interp->modules)
+    interp->modules = swig_module;
   if (!capsule) {
     if (!PyErr_ExceptionMatches(PyExc_AttributeError))
       return -1;
     PyErr_Clear();
     return 0;
   }
-  if (PyCapsule_IsValid(capsule, SWIGPY_CAPSULE_NAME))
+  if (!Swig_Capsule_global && PyCapsule_IsValid(capsule, SWIGPY_CAPSULE_NAME))
     Swig_Capsule_global = capsule; /* the swig_runtime_data module holds a reference */
-  SWIG_Py_DECREF(capsule);
+  if (interp->module_capsule) {
+    SWIG_Py_DECREF(capsule);
+  } else {
+    interp->module_capsule = capsule;
+  }
   return 0;
 }
 

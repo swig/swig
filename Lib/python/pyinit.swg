@@ -285,7 +285,7 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   SWIG_Python_SetModuleClientData(&swig_module);
   SWIG_InitializeModule(0);
   /* SWIG_Python_SetModule() cannot return a failure, so it leaves the exception set */
-  if (PyErr_Occurred() || SWIG_Python_UseCapsule() < 0 || SWIG_Python_InterpreterDataUseModule(interp, &swig_module) < 0)
+  if (PyErr_Occurred() || SWIG_Python_UseModule(interp, &swig_module) < 0)
     return -1;
 
 #ifdef SWIGPYTHON_BUILTIN
