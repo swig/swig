@@ -2530,6 +2530,7 @@ int Language::classHandler(Node *n) {
       SaveValue<AccessMode> old_mode(cplus_mode);
       cplus_mode = PROTECTED;
       int len = Len(vtable);
+      List *extra = NewList();
       for (int i = 0; i < len; i++) {
         Node *item = Getitem(vtable, i);
         Node *method = Getattr(item, "methodNode");
@@ -2544,18 +2545,69 @@ int Language::classHandler(Node *n) {
           Node *m = Copy(method);
           Setattr(m, "director", "1");
           Setattr(m, "parentNode", n);
-          /*
-           * There is a bug that needs fixing still...
-           * This area of code is creating methods which have not been overridden in a derived class (director methods that are protected in the base)
-           * If the method is overloaded, then Swig_overload_dispatch() incorrectly generates a call to the base wrapper, _wrap_xxx method
-           * See director_protected_overloaded.i - Possibly sym:overname needs correcting here.
-          Printf(stdout, "new method: %s::%s(%s)\n", Getattr(parentNode(m), "name"), Getattr(m, "name"), ParmList_str_defaultargs(Getattr(m, "parms")));
-          */
-          cDeclaration(m);
-          Delete(m);
+          Append(extra, m);
         }
         Delete(wrapname);
       }
+      // Fix up overloaded methods collected from the vtable.
+      // The copies retain the base class sym:overloaded/sym:nextSibling links, which
+      // point at the base class nodes. Those base nodes have no wrappers in this
+      // module when the base class is %imported, so Swig_overload_rank() finds no
+      // wrappers and generates an empty dispatch function. Re-link the copies into
+      // their own overload chains so the dispatch calls the derived wrappers.
+      // See https://sourceforge.net/p/swig/bugs/1359/
+      for (int i = 0; i < Len(extra); i++) {
+        Node *mi = Getitem(extra, i);
+        if (GetFlag(mi, "extra:linked"))
+          continue;
+        String *mname = Getattr(mi, "sym:name");
+        List *group = NewList();
+        Append(group, mi);
+        for (int j = i + 1; j < Len(extra); j++) {
+          Node *mj = Getitem(extra, j);
+          if (GetFlag(mj, "extra:linked"))
+            continue;
+          if (Cmp(mname, Getattr(mj, "sym:name")) == 0)
+            Append(group, mj);
+        }
+        int gsize = Len(group);
+        if (gsize == 1) {
+          // A single method needing an extra wrapper. Clear any inherited overload
+          // links so it is wrapped as a non-overloaded method. sym:overname is kept
+          // for the nonpublic_ duplicate guard in cDeclaration().
+          Delattr(mi, "sym:overloaded");
+          Delattr(mi, "sym:nextSibling");
+          Delattr(mi, "sym:previousSibling");
+        } else {
+          Node *first = Getitem(group, 0);
+          for (int k = 0; k < gsize; k++) {
+            Node *mk = Getitem(group, k);
+            Delattr(mk, "sym:overloaded");
+            Delattr(mk, "sym:nextSibling");
+            Delattr(mk, "sym:previousSibling");
+            if (!Getattr(mk, "sym:overname"))
+              Setattr(mk, "sym:overname", NewStringf("__SWIG_%d", k));
+            Setattr(mk, "sym:overloaded", first);
+            if (k > 0)
+              Setattr(mk, "sym:previousSibling", Getitem(group, k - 1));
+            if (k < gsize - 1)
+              Setattr(mk, "sym:nextSibling", Getitem(group, k + 1));
+            SetFlag(mk, "extra:linked");
+          }
+        }
+        SetFlag(mi, "extra:linked");
+        Delete(group);
+      }
+      for (int i = 0; i < Len(extra); i++) {
+        Node *m = Getitem(extra, i);
+        Delattr(m, "extra:linked");
+        cDeclaration(m);
+      }
+      for (int i = 0; i < Len(extra); i++) {
+        Node *m = Getitem(extra, i);
+        Delete(m);
+      }
+      Delete(extra);
     }
   }
 

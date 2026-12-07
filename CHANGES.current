@@ -7,6 +7,14 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-07: jschueller
+            Fix empty overloaded dispatch function for protected virtual methods
+            when directors and allprotected are used and the base class is %imported.
+            The derived module generated the overloaded wrappers but the dispatch
+            function contained no dispatch code, so calls failed with a message about
+            wrong number or type of arguments. The dispatch now calls the derived
+            wrappers.
+
 2026-11-26: wsfulton
             [Python] Fix further reference counting errors in the SWIG runtime code, mostly in the
             handling of failures such as running out of memory. Some of these failures raised a
