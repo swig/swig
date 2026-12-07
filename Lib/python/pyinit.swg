@@ -241,8 +241,6 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   PyObject *tuple;
   SwigPyStaticVar *static_getset;
   PyTypeObject *metatype;
-  PyTypeObject *swigpyobject;
-  SwigPyClientData *cd;
   PyObject *public_interface, *public_symbol;
   PyObject *this_descr;
   PyObject *thisown_descr;
@@ -291,25 +289,6 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
     return -1;
 
 #ifdef SWIGPYTHON_BUILTIN
-  swigpyobject = SwigPyObject_Type();
-
-  SwigPyObject_stype = SWIG_MangledTypeQuery("_p_SwigPyObject");
-  assert(SwigPyObject_stype);
-  cd = SWIG_Python_ClientData(SwigPyObject_stype);
-  if (!cd) {
-    if (!SwigPyObject_stype->clientdata)
-      SwigPyObject_stype->clientdata = &SwigPyObject_clientdata;
-    if (SWIG_Python_SetBuiltinClientData((SwigPyClientData *) SwigPyObject_stype->clientdata, swigpyobject, 0) != 0)
-      return -1;
-  } else {
-    Py_ssize_t basicsize = SwigPyBuiltin_BasicSize(swigpyobject);
-    if (basicsize < 0 || basicsize != SwigPyBuiltin_BasicSize(cd->pytype)) {
-      if (!PyErr_Occurred())
-        PyErr_SetString(PyExc_RuntimeError, "Import error: attempted to load two incompatible swig-generated modules.");
-      return -1;
-    }
-  }
-
   /* All objects have a 'this' attribute */
   this_descr = PyDescr_NewGetSet(SwigPyObject_Type(), &this_getset_def);
   if (!this_descr)

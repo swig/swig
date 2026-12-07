@@ -1422,12 +1422,6 @@ SwigPyObject_richcompare(PyObject *v, PyObject *w, int op)
 
 SWIGRUNTIME PyTypeObject* SwigPyObject_TypeOnce(void);
 
-#ifdef SWIGPYTHON_BUILTIN
-static swig_type_info *SwigPyObject_stype = 0;
-/* The start of the class data list of SwigPyObject_stype if this module is the first to set it */
-static SwigPyClientData SwigPyObject_clientdata = {0, 0, 0, 0, 0, 0, 0, 0};
-#endif
-
 /* The SwigPyObject type of the current (sub-)interpreter, NULL if it has no runtime data */
 SWIGRUNTIME PyTypeObject*
 SwigPyObject_Type(void) {
