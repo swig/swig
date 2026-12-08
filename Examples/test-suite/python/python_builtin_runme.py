@@ -184,3 +184,11 @@ npd = NoPublicDestructor.instance()
 npd_ref = weakref.ref(npd, freed.append)
 del npd
 swig_check(len(freed), 1)
+
+# Test 13 a read only global variable added to the module is not leaked
+if is_python_builtin():
+  rogc_ref = weakref.ref(read_only_global_class)
+  for module_name in ("_python_builtin", "python_builtin", __name__):
+    delattr(sys.modules[module_name], "read_only_global_class")
+  gc.collect()
+  swig_check(rogc_ref(), None)

@@ -285,3 +285,13 @@ public:
   }
 };
 %}
+
+// Test 13 a read only global variable added to the module is not leaked
+%immutable;
+%inline %{
+struct ReadOnlyGlobalClass {
+  int x;
+};
+ReadOnlyGlobalClass read_only_global_class;
+%}
+%mutable;

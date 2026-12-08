@@ -585,6 +585,17 @@ SwigPyBuiltin_AddType(PyObject *m, PyObject *public_interface, const char *name,
   return SwigPyBuiltin_AddPublicSymbol(public_interface, name);
 }
 
+/* Add the value of the read only global variable name of the cvar object, globals, to the module dict md and its public
+   interface. 0 on success or -1 with an exception set. */
+SWIGINTERN int
+SwigPyBuiltin_AddImmutableGlobal(PyObject *md, PyObject *public_interface, PyObject *globals, const char *name)
+{
+  PyObject *value = PyObject_GetAttrString(globals, name);
+  int res = value ? PyDict_SetItemString(md, name, value) : -1;
+  SWIG_Py_XDECREF(value);
+  return res == 0 ? SwigPyBuiltin_AddPublicSymbol(public_interface, name) : -1;
+}
+
 /* Start of callback function macros for use in PyTypeObject */
 
 typedef PyObject *(*SwigPyWrapperFunction)(PyObject *, PyObject *);

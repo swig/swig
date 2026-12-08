@@ -8,6 +8,12 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix a reference leak in -builtin modules with read only global variables.
+            Each import of the module leaked a reference to the value of each variable added to
+            the module, so a value of a class type was never freed. A failure getting the value
+            crashed instead of failing the import.
+
+2026-12-08: wsfulton
             [Python] Fix a crash importing a module when making the value of a constant fails,
             such as with a MemoryError or in a custom "constcode" typemap. The import now fails
             at once with that error.

@@ -4467,8 +4467,7 @@ public:
     /* Now add this to the variable linking mechanism */
     Printf(varlinks, "\t SWIG_addvarlink(globals, \"%s\", %s, %s);\n", iname, vargetname, varsetname);
     if (builtin && shadow && !assignable && !in_class) {
-      Printf(varlinks, "\t PyDict_SetItemString(md, \"%s\", PyObject_GetAttrString(globals, \"%s\"));\n", iname, iname);
-      Printf(varlinks, "\t if (SwigPyBuiltin_AddPublicSymbol(public_interface, \"%s\") != 0) {\n", iname);
+      Printf(varlinks, "\t if (SwigPyBuiltin_AddImmutableGlobal(md, public_interface, globals, \"%s\") != 0) {\n", iname);
       Printf(varlinks, "\t   return -1;\n");
       Printf(varlinks, "\t }\n");
     }
