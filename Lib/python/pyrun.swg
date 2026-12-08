@@ -2563,24 +2563,21 @@ SWIG_Python_ClientDataUsed(SwigPyClientData *data) {
   return 0;
 }
 
-/* Called for every module using the capsule wrapping the module information when the capsule is destroyed, after the runtime
-   data of every (sub-)interpreter using the capsule. The module forgets the capsule if it uses it. It also forgets the runtime
-   data record it last used, which another module using the capsule can have allocated and frees. A module that used the
-   capsule or created it also frees the class data of its types and its runtime data records.
+/* Called for every module in the list of the modules when a capsule wrapping the module information is destroyed, after the
+   runtime data of every (sub-)interpreter using the capsule. The module forgets the capsule if it uses it. It also forgets the
+   runtime data record it last used, which another module can have allocated and frees. It frees the class data of its types
+   that no interpreter uses and the runtime data records it allocated that are reset.
    Without SWIGPY_PROCESS_CAPSULE, another interpreter can still use some of the types through another capsule: the first module
    imported into a sub-interpreter can create a capsule, whose list of modules a module imported into both interpreters then
-   joins to the list of the other capsule. The class data of a type that an interpreter still uses is left as it is, for a
-   module using the other capsule to free. */
+   joins to the list of the other capsule. The class data that an interpreter still uses and the records still in use are left
+   as they are until the other capsule is destroyed. */
 SWIGRUNTIME void
 SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
-  int used = Swig_Capsule_global == capsule;
-  SwigPyInterpreterData *interp;
+  SwigPyInterpreterData **link = &Swig_InterpreterData_allocated;
   size_t i;
   Swig_InterpreterData_global = NULL;
-  if (used)
+  if (Swig_Capsule_global == capsule)
     Swig_Capsule_global = NULL;
-  if (!(used || PyCapsule_GetPointer(capsule, SWIGPY_CAPSULE_NAME) == swig_module))
-    return;
   for (i = 0; i < swig_module->size; ++i) {
     swig_type_info *ty = swig_module->types[i];
     SwigPyClientData *data = (SwigPyClientData *) ty->clientdata;
@@ -2605,12 +2602,15 @@ SWIG_Python_ClearModule(swig_module_info *swig_module, PyObject *capsule) {
       free(data);
     }
   }
-  while (Swig_InterpreterData_allocated) {
-    interp = Swig_InterpreterData_allocated;
-    Swig_InterpreterData_allocated = interp->next;
-    /* A record still in use is left, as its capsule did not keep the capsule wrapping the module information */
-    if (interp->id == -1 && !interp->capsule)
+  while (*link) {
+    SwigPyInterpreterData *interp = *link;
+    /* A record still in use is kept, as its capsule did not keep the capsule wrapping the module information */
+    if (interp->id == -1 && !interp->capsule) {
+      *link = interp->next;
       free(interp);
+    } else {
+      link = &interp->next;
+    }
   }
 }
 
