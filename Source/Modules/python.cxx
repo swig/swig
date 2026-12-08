@@ -4971,7 +4971,11 @@ public:
         Printf(f_init, "  SWIG_Py_DECREF(d);\n");
         Printf(f_init, "  return -1;\n");
         Printf(f_init, "}\n");
-        Printf(f_init, "PyDict_SetItemString(d, static_getset->getset->name, (PyObject *)static_getset);\n");
+        Printf(f_init, "if (PyDict_SetItemString(d, static_getset->getset->name, (PyObject *)static_getset) != 0) {\n");
+        Printf(f_init, "  SWIG_Py_DECREF((PyObject *)static_getset);\n");
+        Printf(f_init, "  SWIG_Py_DECREF(d);\n");
+        Printf(f_init, "  return -1;\n");
+        Printf(f_init, "}\n");
         Printf(f_init, "SWIG_Py_DECREF((PyObject *)static_getset);\n");
       } else {
         Printf(getset_def, "    %s,\n", entry);
@@ -5282,6 +5286,8 @@ public:
     Printv(f, "  SwigPyBuiltin_SetMetaType(pytype, type);\n", NIL);
     Printf(f, "  pytype->tp_new = %s;\n", getSlot(n, "feature:python:tp_new", tp_new));
     Printv(f, "  tuple_bases = SwigPyBuiltin_InitBases(bases);\n", NIL);
+    Printv(f, "  if (!tuple_bases)\n", NIL);
+    Printv(f, "    return NULL;\n", NIL);
     Printv(f, "  pytype->tp_base = bases[0];\n", NIL);
     Printv(f, "  SWIG_Py_INCREF(pytype->tp_base);\n", NIL);
     Printv(f, "  pytype->tp_bases = tuple_bases;\n", NIL);
@@ -5421,7 +5427,7 @@ public:
     Printf(f, "    slots\n");
     Printf(f, "  };\n");
     Printv(f, "  PyObject *tuple_bases = SwigPyBuiltin_InitBases(bases);\n", NIL);
-    Printf(f, "  PyTypeObject *pytype = (PyTypeObject *)PyType_FromSpecWithBases(&spec, tuple_bases);\n");
+    Printf(f, "  PyTypeObject *pytype = tuple_bases ? (PyTypeObject *)PyType_FromSpecWithBases(&spec, tuple_bases) : 0;\n");
     Printf(f, "  Py_XDECREF(tuple_bases);\n");
     if (bf_getbuffer || bf_releasebuffer) {
       Printv(f, "#if !defined(Py_LIMITED_API) && PY_VERSION_HEX < 0x03090000\n", NIL);

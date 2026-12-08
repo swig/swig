@@ -514,6 +514,8 @@ SwigPyBuiltin_InitBases(PyTypeObject **bases) {
   for (b = bases; *b != NULL; ++b)
     ++base_count;
   tuple = PyTuple_New(base_count);
+  if (!tuple)
+    return NULL;
   for (i = 0; i < base_count; ++i) {
     SWIG_Py_INCREF((PyObject *)bases[i]);
     PyTuple_SET_ITEM(tuple, i, (PyObject *)bases[i]);
