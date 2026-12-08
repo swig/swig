@@ -8,6 +8,11 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix a crash calling value() on an STL container iterator, such as one returned
+            by iterator(), when using -threads. Its wrapper released the GIL but value() uses the
+            Python C API. The GIL is now kept.
+
+2026-12-08: wsfulton
             [Python] Fix slicing an STL container, such as std::vector, with an index that is not
             an int or that is too big for Py_ssize_t. An index of another type, such as a string,
             gave a wrong slice instead of raising TypeError and an object with an __index__ method

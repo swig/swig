@@ -19,3 +19,6 @@ del v[-2**70:1]
 swig_check(list(v), [2000, 3000, 4000])
 with swig_assert_raises(TypeError):
     v["a":]
+
+# Iterator value() makes a Python object, so must take the GIL (values above 256 are not cached ints)
+swig_check(v.iterator().value(), 2000)

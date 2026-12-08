@@ -398,6 +398,9 @@ namespace swig
 
   %nodirector SwigPyIterator;
 
+  // value() makes a Python object, so needs the GIL
+  %feature("nothreadallow") SwigPyIterator::value;
+
 #if defined(SWIGPYTHON_BUILTIN)
   %feature("python:tp_iter") SwigPyIterator "&swig::make_output_iterator_builtin";
   %feature("python:slot", "tp_iternext", functype="iternextfunc") SwigPyIterator::__next__;
