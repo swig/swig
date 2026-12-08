@@ -8,6 +8,12 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix creating a -builtin object as an interpreter ends, such as in a __del__
+            method, once the SWIG runtime data of the interpreter has been destroyed. It failed
+            an assertion or, with assertions disabled, raised a SystemError and leaked the C++
+            object. The object is now created.
+
+2026-12-08: wsfulton
             [Python] Fix memory leaks when importing a -builtin module fails, such as when a
             class has a base class in another module that has not been imported yet:
 

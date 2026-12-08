@@ -2410,7 +2410,9 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
 
   clientdata = SWIG_Python_ClientData(type);
   own = (flags & SWIG_POINTER_OWN) ? SWIG_POINTER_OWN : 0;
-  if (clientdata && clientdata->pytype) {
+  /* The -builtin object being initialized, self, needs the class data only when it was initialized before, so that it can be
+     initialized after the class data is released at the end of the interpreter, such as by a __del__ method */
+  if ((clientdata && clientdata->pytype) || ((flags & SWIG_BUILTIN_TP_INIT) && !((SwigPyObject *)self)->ptr)) {
     SwigPyObject *newobj;
     if (flags & SWIG_BUILTIN_TP_INIT) {
       newobj = (SwigPyObject*) self;
@@ -2449,7 +2451,10 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
     return SWIG_Py_Void();
   }
 
-  assert(!(flags & SWIG_BUILTIN_TP_INIT));
+  if (flags & SWIG_BUILTIN_TP_INIT) {
+    PyErr_SetString(PyExc_RuntimeError, "cannot initialize a SWIG object again after its class was released");
+    return SWIG_Py_Void();
+  }
 
   robj = SwigPyObject_New(ptr, type, own);
   /* The class data has no class once it is released at the end of the interpreter */

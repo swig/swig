@@ -38,6 +38,11 @@ if python_subinterpreter.Sub(2).v != 2:
             keep += "python_subinterpreter.Counted.kept = python_subinterpreter.Counted()\n"
         swig_check(python_subinterpreter.run_in_subinterpreter(code + keep), 0)
         swig_check(python_subinterpreter.live_counted(), live)
+        # A __del__ method run as the sub-interpreter ends, after its runtime data is destroyed, can make a -builtin object
+        if python_subinterpreter.is_python_builtin():
+            create = "class Create:\n    def __init__(self):\n        self.cls = python_subinterpreter.Counted\n    def __del__(self):\n        self.cls()\ncreate = Create()\n"
+            swig_check(python_subinterpreter.run_in_subinterpreter(code + create), 0)
+            swig_check(python_subinterpreter.live_counted(), live)
     # Without interpreter ids the interpreters share the classes, so the nested sub-interpreter replaces those of the other one
     nested = code + """
 kept = python_subinterpreter.Sub(3)
