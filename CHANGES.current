@@ -7,6 +7,18 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: reardonia, wsfulton
+            [Python] #3540 Fix SWIG_LINK_RUNTIME and document it in the Modules chapter. The
+            SWIG_ReturnGlobalTypeList() function in linkruntime.c always returned NULL, so the
+            modules compiled with SWIG_LINK_RUNTIME did not share their types. SWIG_TypeQuery()
+            returned NULL in the application and passing an object to a function of another module
+            taking a pointer to its base class failed with:
+
+              TypeError: in method 'takes_base', argument 1 of type 'Base const *'
+
+            linkruntime.c now returns a list that every module adds itself to. It must be compiled
+            with the header made by -external-runtime included. "make install" now installs it.
+
 2026-12-08: benmwebb
             [Python] #3627 #3628 Speed up calling the methods and constructors of a proxy class
             when the module is built with the limited API (Py_LIMITED_API). A constructor call took
