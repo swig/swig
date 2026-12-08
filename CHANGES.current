@@ -7,6 +7,14 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: wsfulton
+            Rename the 'clientdata' member of the swig_module_info runtime structure to
+            'module_clientdata', so that it is not confused with the 'clientdata' member of
+            swig_type_info. Custom code using the member of a module, such as one returned by
+            SWIG_GetModule(), needs the new name.
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2026-12-02: wsfulton
             [Python] #3207 Add support for the limited API (stable ABI) to the -builtin wrappers.
             Compiling them with Py_LIMITED_API defined failed with errors such as:

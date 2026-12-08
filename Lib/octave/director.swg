@@ -90,9 +90,9 @@ namespace Swig {
       module = SWIG_GetModule(0);
     if (!module)
       return 0;
-    if (!module->clientdata)
-      module->clientdata = new rtdir_map;
-    return (rtdir_map *) module->clientdata;
+    if (!module->module_clientdata)
+      module->module_clientdata = new rtdir_map;
+    return (rtdir_map *) module->module_clientdata;
   }
 
   SWIGINTERNINLINE void set_rtdir(void *vptr, Director *d) {

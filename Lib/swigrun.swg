@@ -222,7 +222,7 @@ typedef struct swig_module_info {
   struct swig_module_info *next;		/* Pointer to next element in circularly linked list */
   swig_type_info         **type_initial;	/* Array of initially generated type structures */
   swig_cast_info         **cast_initial;	/* Array of initially generated casting structures */
-  void                    *clientdata;		/* Language specific module data */
+  void                    *module_clientdata;	/* Language specific module data */
 } swig_module_info;
 
 /*

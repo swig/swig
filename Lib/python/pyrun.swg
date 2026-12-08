@@ -32,8 +32,8 @@
  * SWIG_InitializeModule() in swiginit.swg adds a module to the list the first time it is imported into the process. A type
  * already in a module in the list is used instead of the module's own swig_type_info for it, so a pointer can pass from one
  * module to another. Modules built with -builtin, with another SWIG_RUNTIME_VERSION or with another SWIG_TYPE_TABLE have a
- * list of their own. The clientdata of each swig_module_info is a SwigPyModuleClientData, the functions with which one
- * module makes every module in the list clear or forget its runtime data at the end (see "Life cycle" below).
+ * list of their own. The module_clientdata of each swig_module_info is a SwigPyModuleClientData, the functions with which
+ * one module makes every module in the list clear or forget its runtime data at the end (see "Life cycle" below).
  *
  * The clientdata of a swig_type_info starts a list with the class data of each interpreter having a class for the type
  * (SWIG_Python_ClientData()). SWIG_TypeClientData() gives the list to the equivalent types too, such as a typedef of the
@@ -2478,11 +2478,11 @@ SWIG_Python_GetModule(void *SWIGUNUSEDPARM(clientdata)) {
 }
 
 
-/* The clientdata of a module's swig_module_info, as SwigPyClientData is the clientdata of a swig_type_info. The module that
+/* The module_clientdata of a swig_module_info, as SwigPyClientData is the clientdata of a swig_type_info. The module that
    created the capsule wrapping the module information uses it to clear the runtime data of every module using the capsule and
    to make every module in the list of the modules forget the runtime data at the end of Py_FinalizeEx(). Every module must be
-   cleared to forget its pointer to the capsule, so the clientdata of any version is used. A later release can only add members
-   after these and increase SWIGPY_MODULE_CLIENTDATA_VERSION, checking the version before using one. */
+   cleared to forget its pointer to the capsule, so the module_clientdata of any version is used. A later release can only add
+   members after these and increase SWIGPY_MODULE_CLIENTDATA_VERSION, checking the version before using one. */
 typedef struct {
   int version;
   void (*clear)(swig_module_info *swig_module, PyObject *capsule);
@@ -2493,7 +2493,7 @@ typedef struct {
 
 SWIGRUNTIME SwigPyModuleClientData *
 SWIG_Python_GetModuleClientData(swig_module_info *swig_module) {
-  return (SwigPyModuleClientData *) swig_module->clientdata;
+  return (SwigPyModuleClientData *) swig_module->module_clientdata;
 }
 
 #ifndef SWIGPYTHON_BUILTIN
@@ -2599,12 +2599,12 @@ SWIG_Python_ForgetModule(swig_module_info *swig_module) {
   Swig_Capsule_global = NULL;
 }
 
-/* Set the clientdata of a module so that the module that created the capsule can call SWIG_Python_ClearModule() and
+/* Set the module_clientdata of a module so that the module that created the capsule can call SWIG_Python_ClearModule() and
    SWIG_Python_ForgetModule() for it */
 SWIGRUNTIME void
 SWIG_Python_SetModuleClientData(swig_module_info *swig_module) {
-  static SwigPyModuleClientData clientdata = { SWIGPY_MODULE_CLIENTDATA_VERSION, SWIG_Python_ClearModule, SWIG_Python_ForgetModule };
-  swig_module->clientdata = &clientdata;
+  static SwigPyModuleClientData module_clientdata = { SWIGPY_MODULE_CLIENTDATA_VERSION, SWIG_Python_ClearModule, SWIG_Python_ForgetModule };
+  swig_module->module_clientdata = &module_clientdata;
 }
 
 /* The module whose list of modules SWIG_Python_ForgetModules() goes through, set while the function is registered */
@@ -2619,9 +2619,9 @@ SWIG_Python_ForgetModules(void) {
   swig_module_info *iter = head;
   Swig_ForgetModules_module = NULL;
   do {
-    SwigPyModuleClientData *data = SWIG_Python_GetModuleClientData(iter);
-    if (data)
-      data->forget(iter);
+    SwigPyModuleClientData *module_clientdata = SWIG_Python_GetModuleClientData(iter);
+    if (module_clientdata)
+      module_clientdata->forget(iter);
     iter = iter->next;
   } while (iter != head);
 }
@@ -2632,9 +2632,9 @@ SWIG_Python_DestroyModule(PyObject *obj)
   swig_module_info *head = (swig_module_info *) PyCapsule_GetPointer(obj, SWIGPY_CAPSULE_NAME);
   swig_module_info *iter = head;
   do {
-    SwigPyModuleClientData *data = SWIG_Python_GetModuleClientData(iter);
-    if (data)
-      data->clear(iter, obj);
+    SwigPyModuleClientData *module_clientdata = SWIG_Python_GetModuleClientData(iter);
+    if (module_clientdata)
+      module_clientdata->clear(iter, obj);
     iter = iter->next;
   } while (iter != head);
 }
