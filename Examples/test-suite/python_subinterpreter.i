@@ -3,6 +3,11 @@
 %newobject make_sub;
 %nothread run_in_subinterpreter;
 %nothread reinitialize_and_exit;
+%nothread module_visible;
+%nothread type_query;
+%nothread remember_this_and_type_cache;
+%nothread own_this_and_type_cache;
+%nothread leak_reference;
 %ignore Hidden;
 
 %{
