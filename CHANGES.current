@@ -8,6 +8,13 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Defining SWIG_NO_HEAPTYPES is deprecated and support for it will be removed
+            in a future release. The macro makes the SWIG runtime types and the -builtin class
+            types static types instead of the heap types used by default since SWIG-4.4.0. Static
+            types do not compile with the limited API, cannot be used by sub-interpreters with
+            -builtin and stop Py_Initialize() working again after Py_FinalizeEx().
+
+2026-12-08: wsfulton
             Rename the 'clientdata' member of the swig_module_info runtime structure to
             'module_clientdata', so that it is not confused with the 'clientdata' member of
             swig_type_info. Custom code using the member of a module, such as one returned by
