@@ -42,8 +42,8 @@
  *   - pytype: the -builtin type;
  *   - destroy: the destructor wrapper, from the __swig_destroy__ attribute of a proxy class;
  *   - newraw and newargs: the __new__ method of a proxy class and its arguments, to make a proxy object without __init__.
- * The class data of a proxy class holds references on these objects. The class data of a -builtin type holds none, as the
- * module object holds the type. The first entry for a -builtin type is a static variable of the module defining it.
+ * The class data holds references on these objects until the interpreter ends, on a -builtin type only when it is a heap type.
+ * The first entry for a -builtin type is a static variable of the module defining it.
  *
  * Python objects of an interpreter
  * --------------------------------
@@ -77,7 +77,7 @@
  * Two capsules (SWIGPY_INTERPRETER_CAPSULE_NAME) wrap the record. An owning SwigPyObject holds capsule, as its destructor
  * needs the class data of its interpreter. A proxy class can hold an owning wrapper, such as in a class attribute, so the
  * class data would keep capsule for ever if it released the class with capsule. classes_capsule, held only by the runtime
- * data module, releases the proxy classes instead when the interpreter ends.
+ * data module, releases the classes instead when the interpreter ends.
  *
  * Life cycle
  * ----------
@@ -91,7 +91,7 @@
  *     swigregister function               add the class data (SWIG_Python_TypeNewClientData())
  *   end of the interpreter, Py_EndInterpreter() or Py_FinalizeEx()
  *     runtime data module cleared         classes_capsule destroyed: SWIG_Python_ReleaseInterpreterClasses() releases the
- *                                           proxy classes, then capsule
+ *                                           classes, then capsule
  *     last owning wrapper freed           capsule destroyed: SWIG_Python_DestroyInterpreterData() resets the class data of
  *                                           the interpreter and the record, releasing the Python objects of the record
  *     last holder released                module capsule destroyed: SWIG_Python_DestroyModule() calls the
@@ -129,7 +129,7 @@
  *                      of the Python module                          PyType_FromSpecWithBases(), its metaclass being
  *                                                                    the SwigPyObjectType of the interpreter
  *   held by            the Python module, its instances and the      the module object, its instances and subclasses,
- *                      class data until the interpreter ends         not the class data
+ *                      class data until the interpreter ends         the class data until the interpreter ends
  *   object             a proxy object, whose "this" attribute holds  the object is its own SwigPyObject
  *                      a SwigPyObject
  *   constructor        __init__ calls the constructor wrapper, such  the tp_init slot is the constructor wrapper
@@ -360,7 +360,7 @@ SWIG_Python_InterpreterId(void) {
    objects such as the SwigPyObject type must not be used by more than one interpreter. Two capsules hold the record. The first,
    capsule, is held by each owning wrapper made in the interpreter, as its destructor needs the class data. The record is reset
    for reuse when this capsule is destroyed. The second, classes_capsule, is held by the swig_runtime_data module of the
-   interpreter and holds a reference on the first. It releases the proxy classes when the module is cleared at the end of the
+   interpreter and holds a reference on the first. It releases the classes when the module is cleared at the end of the
    interpreter, as a class holding an owning wrapper, such as in a class attribute, would otherwise keep the first capsule for
    ever. Only the module that made the record resets it. It reuses or frees the record once its id is -1 and its capsule is NULL.
    Modules built by other SWIG releases with the same SWIG_RUNTIME_VERSION use the record too, as the classes of an interpreter
@@ -1078,15 +1078,23 @@ SwigPyClientData_New(PyObject* obj)
   return data;
 }
 
-/* Release the proxy class of the class data, keeping its destroy method. A -builtin type is not a reference. */
+/* Release the class of the class data, keeping its destroy method. The class data holds a reference on a -builtin heap type, not
+   on a static type, and klass is then the type itself, not a reference. */
 SWIGRUNTIME void
 SwigPyClientData_ReleaseClass(SwigPyClientData *data)
 {
   PyObject *klass = data->klass;
   PyObject *newraw = data->newraw;
   PyObject *newargs = data->newargs;
-  if (data->pytype)
+  if (data->pytype) {
+    PyTypeObject *pytype = data->pytype;
+    if (PyType_HasFeature(pytype, Py_TPFLAGS_HEAPTYPE)) {
+      data->klass = 0;
+      data->pytype = 0;
+      SWIG_Py_DECREF((PyObject *)pytype);
+    }
     return;
+  }
   data->klass = 0;
   data->newraw = 0;
   data->newargs = 0;
@@ -1179,11 +1187,13 @@ SWIG_Python_TypeNewClientData(swig_type_info *ty, PyObject *obj)
 }
 
 /* Set the -builtin type of a class in the current (sub-)interpreter, in the list of class data starting with data, also using
-   the type for implicit conversions if klass is set. 0 on success or -1 with an exception set. */
+   the type for implicit conversions if klass is set. The class data takes the reference to a heap type. 0 on success or -1 with
+   an exception set. */
 SWIGRUNTIME int
 SWIG_Python_SetBuiltinClientData(SwigPyClientData *data, PyTypeObject *pytype, int klass)
 {
   SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  PyTypeObject *previous;
   if (!interp) {
     SWIG_Python_NoInterpreterData();
     return -1;
@@ -1191,14 +1201,18 @@ SWIG_Python_SetBuiltinClientData(SwigPyClientData *data, PyTypeObject *pytype, i
   data = SWIG_Python_ClientDataEntry(data, interp);
   if (!data)
     return -1;
+  /* The type set when the module was imported into the interpreter before */
+  previous = data->pytype;
   data->pytype = pytype;
   data->klass = klass ? (PyObject *)pytype : 0;
   data->interp = interp;
+  if (previous && PyType_HasFeature(previous, Py_TPFLAGS_HEAPTYPE))
+    SWIG_Py_DECREF((PyObject *)previous);
   return 0;
 }
 
 /* The destructor of the capsule of the runtime data held by the swig_runtime_data module of a (sub-)interpreter, which releases
-   the proxy classes of the interpreter when the module is cleared at its end. The class data keeps the destroy method, as an
+   the classes of the interpreter when the module is cleared at its end. The class data keeps the destroy method, as an
    owning wrapper can be freed later. */
 SWIGRUNTIME void
 SWIG_Python_ReleaseInterpreterClasses(PyObject *classes_capsule)
