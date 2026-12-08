@@ -182,7 +182,7 @@ Version 4.6.0 (in progress)
 
 2026-11-27: davidcl
             [Scilab] Fix memory leaks when a wrapper fails. The generated wrapper now runs the
-            cleanup code of all the arguments instead of returning at once,she conversion
+            cleanup code of all the arguments instead of returning at once. The conversion
             helpers also free their temporary buffers when they fail.
 
 2026-11-26: wsfulton
