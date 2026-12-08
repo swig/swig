@@ -273,3 +273,15 @@ struct Chained {
   ~Chained() { ChainedDestroyedCount++; }
 };
 %}
+
+// Test 12 an object of a class whose destructor is not public is freed
+%inline %{
+class NoPublicDestructor {
+  ~NoPublicDestructor() {}
+public:
+  static NoPublicDestructor *instance() {
+    static NoPublicDestructor *npd = new NoPublicDestructor();
+    return npd;
+  }
+};
+%}

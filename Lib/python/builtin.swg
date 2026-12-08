@@ -31,16 +31,6 @@ SwigPyBuiltin_BadInit(PyObject *self, PyObject *SWIGUNUSEDPARM(args), PyObject *
   return -1;
 }
 
-SWIGINTERN void
-SwigPyBuiltin_BadDealloc(PyObject *obj) {
-  SwigPyObject *sobj = (SwigPyObject *)obj;
-  if (sobj->own) {
-    PyObject *tpname = SWIG_PyType_GetFullyQualifiedName(Py_TYPE(obj));
-    PyErr_Format(PyExc_TypeError, "Swig detected a memory leak in type '%S': no callable destructor found.", tpname);
-    SWIG_Py_DECREF(tpname);
-  }
-}
-
 typedef struct {
   PyCFunction get;
   PyCFunction set;
@@ -641,6 +631,25 @@ SwigPyBuiltin_destructor_closure(SwigPyWrapperFunction wrapper, const char *wrap
     PyObject_Free(a);
   }
   SWIG_PyType_DeallocRelease(tp);
+}
+
+/* The destructor wrapper of a class whose destructor is not public. The C/C++ object cannot be deleted, so an owning object
+   is reported as a memory leak, as for a SwigPyObject with no destroy method. */
+SWIGINTERN PyObject *
+SwigPyBuiltin_BadDestructor(PyObject *self, PyObject *SWIGUNUSEDPARM(args)) {
+#if !defined(SWIG_PYTHON_SILENT_MEMLEAK)
+  const char *name = SWIG_TypePrettyName(((SwigPyObject *)self)->ty);
+  printf("swig/python detected a memory leak of type '%s', no destructor found.\n", (name ? name : "unknown"));
+#else
+  (void)self;
+#endif
+  return SWIG_Py_Void();
+}
+
+/* The tp_dealloc of a class whose destructor is not public */
+SWIGINTERN void
+SwigPyBuiltin_BadDealloc(PyObject *obj) {
+  SwigPyBuiltin_destructor_closure(SwigPyBuiltin_BadDestructor, "SwigPyBuiltin_BadDestructor", obj);
 }
 
 #define SWIGPY_INQUIRY_CLOSURE(wrapper)			\

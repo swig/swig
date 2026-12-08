@@ -7,6 +7,15 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: wsfulton
+            [Python] Fix freeing a -builtin object of a class whose destructor is not public.
+            The object was never freed, so its memory leaked, and an object owning its C++ object
+            raised a TypeError from its deallocator, which was reported later as a SystemError
+            or aborted a debug build of Python. The object is now freed and an owning object
+            prints the same memory leak message as a proxy object with no destructor:
+
+              swig/python detected a memory leak of type 'Foo *', no destructor found.
+
 2026-12-08: tsuna, jschueller
             [Python] #306 #3508 Fix -threads not releasing the GIL when calling a virtual method
             of a class with the director feature. Other Python threads could not run until the

@@ -1,5 +1,6 @@
 import gc
 import sys
+import weakref
 from python_builtin import *
 from swig_test_utils import swig_assert, swig_check
 
@@ -176,3 +177,10 @@ if is_python_builtin() and sys.version_info >= (3, 9):
   static_var = MyClass.__dict__["less_than_counts"]
   if type(static_var).__flags__ & Py_TPFLAGS_HEAPTYPE:
     swig_assert(static_var in gc.get_referrers(type(static_var)), "less_than_counts descriptor not found as referring to its type")
+
+# Test 12 an object of a class whose destructor is not public is freed
+freed = []
+npd = NoPublicDestructor.instance()
+npd_ref = weakref.ref(npd, freed.append)
+del npd
+swig_check(len(freed), 1)
