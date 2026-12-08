@@ -1,4 +1,16 @@
+import sys
+from swig_test_utils import swig_assert_raises
+
+# A constant whose value cannot be made fails the import with that error, and importing again then works
+sys.python_moduleimport_fail = True
+with swig_assert_raises(ValueError):
+    import python_moduleimport
+del sys.python_moduleimport_fail
+
 import python_moduleimport
+
+if python_moduleimport.CHECKED_CONSTANT != 1:
+    raise RuntimeError("CHECKED_CONSTANT")
 
 # Test custom moduleimport in %module
 if python_moduleimport.simple_function(99) != 99:

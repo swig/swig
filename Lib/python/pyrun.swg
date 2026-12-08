@@ -253,7 +253,8 @@ SWIG_Python_SetErrorMsg(PyObject *errtype, const char *msg) {
 
 #define SWIG_Python_Raise(obj, type, desc)  SWIG_Python_SetErrorObj(SWIG_Python_ExceptionType(desc), obj)
 
-/* Set a constant value */
+/* Set a constant value. The dict d takes the reference to obj, which is NULL with an exception set if making it failed. An
+   exception is left set on failure, which fails the import of the module. */
 
 #if defined(SWIGPYTHON_BUILTIN)
 
@@ -267,18 +268,21 @@ SwigPyBuiltin_AddPublicSymbol(PyObject *seq, const char *key) {
 
 SWIGINTERN void
 SWIG_Python_SetConstant(PyObject *d, PyObject *public_interface, const char *name, PyObject *obj) {   
-  PyDict_SetItemString(d, name, obj);
-  SWIG_Py_DECREF(obj);
-  if (public_interface)
-    SwigPyBuiltin_AddPublicSymbol(public_interface, name);
+  if (obj) {
+    if (PyDict_SetItemString(d, name, obj) == 0 && public_interface)
+      SwigPyBuiltin_AddPublicSymbol(public_interface, name);
+    SWIG_Py_DECREF(obj);
+  }
 }
 
 #else
 
 SWIGINTERN void
 SWIG_Python_SetConstant(PyObject *d, const char *name, PyObject *obj) {   
-  PyDict_SetItemString(d, name, obj);
-  SWIG_Py_DECREF(obj);
+  if (obj) {
+    PyDict_SetItemString(d, name, obj);
+    SWIG_Py_DECREF(obj);
+  }
 }
 
 #endif

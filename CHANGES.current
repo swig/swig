@@ -8,6 +8,11 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix a crash importing a module when making the value of a constant fails,
+            such as with a MemoryError or in a custom "constcode" typemap. The import now fails
+            at once with that error.
+
+2026-12-08: wsfulton
             [Python] Fix freeing a -builtin object of a class whose destructor is not public.
             The object was never freed, so its memory leaked, and an object owning its C++ object
             raised a TypeError from its deallocator, which was reported later as a SystemError

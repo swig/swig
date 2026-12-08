@@ -26,3 +26,20 @@ int simple_function(int i) { return i; }
 int globalvar = 99;
 const char * runtime_version() { return SWIG_RUNTIME_VERSION; }
 %}
+
+// A constant whose value cannot be made fails the import with that error, while the runme sets sys.python_moduleimport_fail
+%{
+static PyObject *checked_constant_value(void) {
+  if (PySys_GetObject("python_moduleimport_fail")) {
+    PyErr_SetString(PyExc_ValueError, "constant value failed");
+    return NULL;
+  }
+  return PyLong_FromLong(1);
+}
+%}
+
+%typemap(constcode, noblock=1) int CHECKED_CONSTANT {
+  %set_constant("$symname", checked_constant_value());
+}
+
+%constant int CHECKED_CONSTANT = 1;

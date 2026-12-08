@@ -4564,6 +4564,7 @@ public:
         Printf(f_wrappers, tab2 "d = PyModule_GetDict(module);\n");
         Printf(f_wrappers, tab2 "if (!d) return NULL;\n");
         Printf(f_wrappers, tab2 "%s\n", tm);
+        Printf(f_wrappers, tab2 "if (PyErr_Occurred()) return NULL;\n");
         Printf(f_wrappers, tab2 "return SWIG_Py_Void();\n");
         Printf(f_wrappers, "}\n\n\n");
 
@@ -4573,6 +4574,14 @@ public:
         Delete(cname);
       } else {
         Printf(f_init, "%s\n", tm);
+        if (Len(tm) > 0) {
+          /* A failed "constcode" typemap leaves an exception set. In a -builtin class, d is the new class dict. */
+          if (builtin && in_class) {
+            Printf(f_init, "if (PyErr_Occurred()) {\n  SWIG_Py_DECREF(d);\n  return -1;\n}\n");
+          } else {
+            Printf(f_init, "if (PyErr_Occurred())\n  return -1;\n");
+          }
+        }
       }
       Delete(tm);
       have_tm = 1;
