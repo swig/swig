@@ -7,6 +7,11 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: benmwebb
+            [Python] #3627 #3628 Speed up calling the methods and constructors of a proxy class
+            when the module is built with the limited API (Py_LIMITED_API). A constructor call took
+            about twice as long as without the limited API.
+
 2026-12-08: wsfulton
             [Python] Defining SWIG_NO_HEAPTYPES is deprecated and support for it will be removed
             in a future release. The macro makes the SWIG runtime types and the -builtin class
