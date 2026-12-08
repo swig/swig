@@ -2719,6 +2719,17 @@ SWIG_Python_SetModule(swig_module_info *swig_module) {
 SWIGRUNTIME int
 SWIG_Python_UseModule(SwigPyInterpreterData *interp, swig_module_info *swig_module) {
   PyObject *capsule = SWIG_Python_GetRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME);
+#ifdef SWIG_LINK_RUNTIME
+  /* SWIG_InitializeModule() does not call SWIG_Python_SetModule() once SWIG_ReturnGlobalTypeList() returns the list of the
+     modules, but the capsule is still needed to free the runtime data and to forget it at the end of Py_FinalizeEx() */
+  if (!capsule && PyErr_ExceptionMatches(PyExc_AttributeError)) {
+    PyErr_Clear();
+    SWIG_Python_SetModule(swig_module);
+    if (PyErr_Occurred())
+      return -1;
+    capsule = SWIG_Python_GetRuntimeObject(SWIGPY_CAPSULE_ATTR_NAME);
+  }
+#endif
   if (!interp->modules)
     interp->modules = swig_module;
   if (!capsule) {
