@@ -480,7 +480,7 @@ lib-modules = std
 install-lib:
 	@echo "Installing the SWIG library"
 	@$(MKINSTDIRS) $(DESTDIR)$(SWIG_LIB_INSTALL)
-	@for file in $(srcdir)/Lib/*.i $(srcdir)/Lib/*.swg ; do \
+	@for file in $(srcdir)/Lib/*.i $(srcdir)/Lib/*.swg $(srcdir)/Lib/linkruntime.c ; do \
 	    i=`basename $$file` ;				\
 	    echo "Installing $(DESTDIR)$(SWIG_LIB_INSTALL)/$$i";	\
 	    $(INSTALL_DATA) $$file $(DESTDIR)$(SWIG_LIB_INSTALL)/$$i;	\
