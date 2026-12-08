@@ -96,6 +96,18 @@ Version 4.6.0 (in progress)
             types of the SWIG runtime and cvar. The interpreters still share SWIG's runtime type data
             about the wrapped C/C++ types, so a wrapped object can still be passed between the modules.
 
+            The clientdata of a swig_type_info is now a list with the class data of each interpreter.
+            Custom code setting the class of a type with the following replaces the list, losing the
+            classes of the other interpreters:
+
+              SWIG_TypeNewClientData(ty, SWIG_NewClientData(obj));
+
+            Use the following instead, which sets the class of the current interpreter:
+
+              SWIG_Python_TypeNewClientData(ty, obj);
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2026-11-28: wsfulton
             [Python] #3535 Fix using a module in a sub-interpreter while another interpreter is using
             it too. The sub-interpreter did not find SWIG's runtime type data, so the first query of a
