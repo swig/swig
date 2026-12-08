@@ -33,15 +33,21 @@
 %}
 
 %fragment("container_owner_attribute_init", "init") {
-  // thread safe initialization
-  swig::container_owner_attribute();
+  // Made while the module is imported, as the other objects of the runtime data record are, so that the wrappers in any thread only read it
+  if (!swig::container_owner_attribute())
+    return -1;
 }
 
 %fragment("reference_container_owner", "header", fragment="container_owner_attribute_init") {
 namespace swig {
+  // The name of the attribute in the current (sub-)interpreter, or NULL with an exception set
   static PyObject* container_owner_attribute() {
-    static PyObject* attr = PyUnicode_FromString("__swig_container");
-    return attr;
+    SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+    if (!interp)
+      return (PyObject *)SWIG_Python_NoInterpreterData();
+    if (!interp->container_owner_string)
+      interp->container_owner_string = PyUnicode_FromString("__swig_container");
+    return interp->container_owner_string;
   }
 
   template <typename T>
@@ -68,7 +74,8 @@ namespace swig {
       if (swigThis) {
         if ((swigThis->own & SWIG_POINTER_OWN) != SWIG_POINTER_OWN) {
           // Bypass __setattr__, which doesn't allow adding attributes to the classes using the nondynamic feature.
-          set = PyObject_GenericSetAttr(child, container_owner_attribute(), owner) != -1;
+          PyObject *attr = container_owner_attribute();
+          set = attr && PyObject_GenericSetAttr(child, attr, owner) != -1;
         }
         SWIG_Py_DECREF((PyObject *)swigThis);
       }

@@ -59,6 +59,7 @@
  *                                                    ^           - the runtime types
  *   each owning SwigPyObject ------------------------+           - the "this" string (SWIG_This())
  *                                                                - the type query cache (SWIG_Python_TypeQuery())
+ *                                                                - the "__swig_container" string (pycontainer.swg)
  *                                                                - the module capsule
  *                                                                - a module in the list, to reach every type
  *
@@ -389,6 +390,7 @@ typedef struct SwigPyInterpreterData {
   PyTypeObject *staticvar_type;         /* SwigPyStaticVar, the -builtin static member variable descriptor */
   PyObject *this_string;                /* the name of the 'this' attribute of a proxy object */
   PyObject *type_cache;                 /* the dict caching the types found by SWIG_Python_TypeQuery() */
+  PyObject *container_owner_string;     /* the name of the attribute holding the container of an element (pycontainer.swg) */
 } SwigPyInterpreterData;
 
 #define SWIGPY_INTERPRETER_DATA_VERSION 1
@@ -1243,6 +1245,7 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
   PyObject *module_capsule = interp ? interp->module_capsule : 0;
   PyObject *this_string = interp ? interp->this_string : 0;
   PyObject *type_cache = interp ? interp->type_cache : 0;
+  PyObject *container_owner_string = interp ? interp->container_owner_string : 0;
   swig_module_info *head = interp ? interp->modules : 0;
   PyTypeObject *types[5];
   size_t i;
@@ -1255,6 +1258,7 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
   interp->module_capsule = 0;
   interp->this_string = 0;
   interp->type_cache = 0;
+  interp->container_owner_string = 0;
   SWIG_Python_ClearInterpreterClientData(interp, head, SwigPyClientData_Clear);
   types[0] = interp->object_type;
   types[1] = interp->packed_type;
@@ -1270,6 +1274,7 @@ SWIG_Python_DestroyInterpreterData(PyObject *capsule)
     SWIG_Py_XDECREF((PyObject *)types[i]);
   SWIG_Py_XDECREF(this_string);
   SWIG_Py_XDECREF(type_cache);
+  SWIG_Py_XDECREF(container_owner_string);
   SWIG_Py_XDECREF(module_capsule);
 }
 
