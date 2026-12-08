@@ -7,6 +7,14 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: jschueller, msimacek
+            [Python] #3561 #3566 Speed up attribute and method lookups on proxy class objects.
+            Making a proxy class object for a C/C++ object passed to Python, such as one returned by
+            a wrapped function, invalidated the type attribute cache of the class and its subclasses
+            every time. From Python 3.13 the class stopped using the cache for the rest of the program
+            once about 1000 such objects had been made. The cache is no longer invalidated. The
+            -builtin classes were not affected.
+
 2026-12-08: reardonia, wsfulton
             [Python] #3540 Fix SWIG_LINK_RUNTIME and document it in the Modules chapter. The
             SWIG_ReturnGlobalTypeList() function in linkruntime.c always returned NULL, so the
