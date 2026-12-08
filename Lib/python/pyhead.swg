@@ -36,12 +36,19 @@ SWIG_PyUnicode_AsUTF8AndSize(PyObject *str, Py_ssize_t *psize, PyObject **pbytes
 
 /* SWIGPY_USE_CAPSULE is no longer used within SWIG itself, but some user interface files check for it. */
 # define SWIGPY_USE_CAPSULE
-#ifdef SWIGPYTHON_BUILTIN
-# define SWIGPY_CAPSULE_ATTR_NAME "type_pointer_capsule_builtin" SWIG_TYPE_TABLE_NAME
-# define SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME "interpreter_capsule_builtin" SWIG_TYPE_TABLE_NAME
+/* SWIG_LINK_RUNTIME modules are in the list of modules linked into the application, not in the list of the module capsule.
+   A runtime data record only reaches the types of one list, so these modules use other capsule names to have a record of their own. */
+#ifdef SWIG_LINK_RUNTIME
+# define SWIGPY_LINK_RUNTIME_NAME "_link"
 #else
-# define SWIGPY_CAPSULE_ATTR_NAME "type_pointer_capsule" SWIG_TYPE_TABLE_NAME
-# define SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME "interpreter_capsule" SWIG_TYPE_TABLE_NAME
+# define SWIGPY_LINK_RUNTIME_NAME ""
+#endif
+#ifdef SWIGPYTHON_BUILTIN
+# define SWIGPY_CAPSULE_ATTR_NAME "type_pointer_capsule_builtin" SWIGPY_LINK_RUNTIME_NAME SWIG_TYPE_TABLE_NAME
+# define SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME "interpreter_capsule_builtin" SWIGPY_LINK_RUNTIME_NAME SWIG_TYPE_TABLE_NAME
+#else
+# define SWIGPY_CAPSULE_ATTR_NAME "type_pointer_capsule" SWIGPY_LINK_RUNTIME_NAME SWIG_TYPE_TABLE_NAME
+# define SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME "interpreter_capsule" SWIGPY_LINK_RUNTIME_NAME SWIG_TYPE_TABLE_NAME
 #endif
 #define SWIGPY_CAPSULE_NAME SWIG_RUNTIME_MODULE "." SWIGPY_CAPSULE_ATTR_NAME
 #define SWIGPY_INTERPRETER_CAPSULE_NAME SWIG_RUNTIME_MODULE "." SWIGPY_INTERPRETER_CAPSULE_ATTR_NAME

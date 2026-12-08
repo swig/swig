@@ -32,8 +32,10 @@
  * SWIG_InitializeModule() in swiginit.swg adds a module to the list the first time it is imported into the process. A type
  * already in a module in the list is used instead of the module's own swig_type_info for it, so a pointer can pass from one
  * module to another. Modules built with -builtin, with another SWIG_RUNTIME_VERSION or with another SWIG_TYPE_TABLE have a
- * list of their own. The module_clientdata of each swig_module_info is a SwigPyModuleClientData, the functions with which
- * one module makes every module in the list clear or forget its runtime data at the end (see "Life cycle" below).
+ * list of their own. Modules compiled with SWIG_LINK_RUNTIME all use the list that SWIG_ReturnGlobalTypeList() returns, from
+ * the application, and runtime data of their own. The module_clientdata of each swig_module_info is a
+ * SwigPyModuleClientData, the functions with which one module makes every module in the list clear or forget its runtime
+ * data at the end (see "Life cycle" below).
  *
  * The clientdata of a swig_type_info starts a list with the class data of each interpreter having a class for the type
  * (SWIG_Python_ClientData()). SWIG_TypeClientData() gives the list to the equivalent types too, such as a typedef of the

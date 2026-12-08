@@ -2728,7 +2728,7 @@ The runtime module contains the following:
 
 <ol>
   <li> A <a href="https://docs.python.org/3/c-api/capsule.html">Python Capsule</a> containing a pointer to the underlying C module data structure used by the runtime type checker. For multiple modules to access the common runtime implementation. The Capsule is named <tt>type_pointer_capsule</tt> except when using <tt>-builtin</tt> when it is instead called <tt>type_pointer_capsule_builtin</tt>.</li>
-  <li> A Capsule holding the runtime data of the Python interpreter, such as the types below. It is named <tt>interpreter_capsule</tt>, or <tt>interpreter_capsule_builtin</tt> when using <tt>-builtin</tt>. Each interpreter has its own runtime module, see <a href="#Python_subinterpreters">Sub-interpreters</a>.</li>
+  <li> A Capsule holding the runtime data of the Python interpreter, such as the types below. It is named <tt>interpreter_capsule</tt>, or <tt>interpreter_capsule_builtin</tt> when using <tt>-builtin</tt>. Each interpreter has its own runtime module, see <a href="#Python_subinterpreters">Sub-interpreters</a>. The names of both Capsules have <tt>_link</tt> appended when the module is compiled with <tt>SWIG_LINK_RUNTIME</tt> defined, see <a href="Modules.html#Modules_link_runtime">Linking the type table into the application</a>.</li>
   <li> The builtin type <tt>SwigPyObject</tt> - Swig object holding a C/C++ pointer. For 'normal' pointers, that is, not for function pointers nor member function pointers.</li>
   <li> The builtin type <tt>SwigPyObjectType</tt> - Metaclass for SWIG wrapped types. Only used by <tt>-builtin</tt>.</li>
   <li> The builtin type <tt>SwigPyPacked</tt> - Swig object holding a C/C++ function pointer. For C pointers to a function or C++ member function pointers.</li>
