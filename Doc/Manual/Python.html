@@ -8554,6 +8554,10 @@ created by <tt>Py_NewInterpreter()</tt> does only in a free threading build of P
 <p>
 A SWIG generated module can be imported into any number of interpreters that share the GIL, such as the sub-interpreters
 created by <tt>Py_NewInterpreter()</tt>.
+The interpreters must also share the memory allocator of the main interpreter, as the SWIG runtime shares a few Python
+objects between them.
+A sub-interpreter created by <tt>Py_NewInterpreterFromConfig()</tt> with <tt>use_main_obmalloc</tt> set to 0 is not
+supported, even when it shares the GIL.
 </p>
 
 <p>
