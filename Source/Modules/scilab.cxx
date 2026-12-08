@@ -329,7 +329,7 @@ public:
    * in a macro from the typemap code, so scanning the code is not reliable.
    * ------------------------------------------------------------------------ */
   void writeFailCleanup(Wrapper *wrapper) {
-    Append(wrapper->code, "fail:\n");
+    Append(wrapper->code, "fail: SWIGUNUSED;\n");
     Append(wrapper->code, "return SWIG_ERROR;\n");
   }
 
@@ -523,7 +523,7 @@ public:
     Printv(wrapper->code, "return SWIG_OK;\n", NIL);
 
     /* Add the failure cleanup code */
-    Printv(wrapper->code, "fail:\n", NIL);
+    Printv(wrapper->code, "fail: SWIGUNUSED;\n", NIL);
     for (param = functionParamsList; param;) {
       String *tm;
       if ((tm = Getattr(param, "tmap:freearg"))) {
