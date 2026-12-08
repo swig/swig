@@ -73,10 +73,10 @@
 
   %apply SWIGTYPE[] { CTYPE[] };
   %scilab_asarray_withallocatecopy(in, ASARRAY_FRAGMENT, CTYPE[], TEMPDATATYPE);
-  %typemap(freearg) CTYPE[ANY] {
+  %typemap(freearg, match="in") CTYPE[ANY] {
     FREE($1);
   }
-  %typemap(freearg) CTYPE[] {
+  %typemap(freearg, match="in") CTYPE[] {
     FREE($1);
   }
 %enddef
@@ -217,14 +217,14 @@
   }
   if (iAllocated) free(pTempData);
 }
-%typemap(freearg) char *[ANY] {
+%typemap(freearg, match="in") char *[ANY] {
   size_t i;
   for (i = 0; i < iLen$argnum; i++) {
     free($1[i]);
   }
   FREE($1);
 }
-%typemap(freearg) char *[] {
+%typemap(freearg, match="in") char *[] {
   size_t i;
   for (i = 0; i < iLen$argnum; i++) {
     free($1[i]);

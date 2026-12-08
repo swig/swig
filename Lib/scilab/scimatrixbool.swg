@@ -13,7 +13,7 @@
     SWIG_fail;
   }
 }
-%typemap(freearg, noblock=1) (bool *IN, int IN_ROWCOUNT, int IN_COLCOUNT)
+%typemap(freearg, noblock=1, match="in") (bool *IN, int IN_ROWCOUNT, int IN_COLCOUNT)
 {
   if (iAllocated$argnum) free($1);
 }
@@ -26,7 +26,7 @@
     SWIG_fail;
   }
 }
-%typemap(freearg, noblock=1) (int IN_ROWCOUNT, int IN_COLCOUNT, bool *IN)
+%typemap(freearg, noblock=1, match="in") (int IN_ROWCOUNT, int IN_COLCOUNT, bool *IN)
 {
   if (iAllocated$argnum) free($3);
 }
@@ -42,7 +42,7 @@
     SWIG_fail;
   }
 }
-%typemap(freearg, noblock=1) (bool *IN, int IN_SIZE)
+%typemap(freearg, noblock=1, match="in") (bool *IN, int IN_SIZE)
 {
   if (iAllocated$argnum) free($1);
 }
@@ -58,7 +58,7 @@
     SWIG_fail;
   }
 }
-%typemap(freearg, noblock=1) (int IN_SIZE, bool *IN)
+%typemap(freearg, noblock=1, match="in") (int IN_SIZE, bool *IN)
 {
   if (iAllocated$argnum) free($2);
 }
