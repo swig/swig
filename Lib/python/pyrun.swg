@@ -430,8 +430,12 @@ SWIG_Python_InterpreterData(void) {
   SwigPyInterpreterData *interp = Swig_InterpreterData_global;
   if (!interp || interp->id != SWIG_Python_InterpreterId()) {
     interp = SWIG_Python_FindInterpreterData();
+#ifndef SWIG_RUNTIME_HEADER_
+    /* Not cached by the header made by -external-runtime, as it is in no list of modules, so SWIG_Python_ClearModule() and
+       SWIG_Python_ForgetModule() cannot forget a record that the module allocating it frees */
     if (interp)
       Swig_InterpreterData_global = interp;
+#endif
   }
   return interp;
 }
