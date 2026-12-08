@@ -16,6 +16,12 @@
 }
 #endif
 
+#ifdef SWIGPYTHON
+// -threads stops $action being an expression, which the optimal attribute needs
+%nothreadallow XX::create;
+%nothreadallow XX::createConst;
+#endif
+
 %ignore XX::operator=;
 
 %inline %{

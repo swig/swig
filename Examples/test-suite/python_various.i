@@ -1,5 +1,9 @@
 %module python_various
 
+// These call the Python C API, so must keep the GIL with -threads
+%nothreadallow GetFullyQualifiedName;
+%nothreadallow pyobject_test;
+
 %inline %{
 struct WrappedClass {};
 

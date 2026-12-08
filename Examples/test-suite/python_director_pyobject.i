@@ -9,6 +9,11 @@
 
 %feature("director") Callback;
 
+// These call the Python C API, so must keep the GIL with -threads
+%nothreadallow call_callback_var;
+%nothreadallow call_callback_var_ref;
+%nothreadallow call_callback_null;
+
 %inline %{
 struct Callback {
   virtual void callback(PyObject *param1) = 0;

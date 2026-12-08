@@ -28,6 +28,12 @@ std::string ExceptionVars(double i, double j) {
 
 %rename(ExceptionVars) Space::exceptionvars;
 
+#ifdef SWIGPYTHON
+// -threads gives a multiline $action, which cannot go in the string literals below
+%nothreadallow Space::exceptionvars;
+%nothreadallow Space::overloadedmethod;
+#endif
+
 #ifdef SWIGC
 
 %exception Space::exceptionvars %{

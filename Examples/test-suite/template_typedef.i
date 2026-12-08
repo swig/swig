@@ -175,6 +175,8 @@ namespace vfncs {
 }
 
 #ifdef SWIGPYTHON
+// The SWIG runtime needs the GIL, so keep it with -threads
+%nothreadallow SWIG_TypeQuery;
 swig_type_info *SWIG_TypeQuery(const char* name);
 
 %inline %{

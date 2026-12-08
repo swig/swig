@@ -1,5 +1,9 @@
 %module pyabi311_bufferinterface
 
+// These call the Python C API, so must keep the GIL with -threads
+%nothreadallow bufferimpl;
+%nothreadallow __buffer__;
+
 %begin %{
 #if defined(Py_LIMITED_API) && Py_LIMITED_API+0 < 0x030b0000
 // Examples/tests-suite/python/Makefile should only run this test with Py_LIMITED_API >= 3.11

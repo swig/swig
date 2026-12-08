@@ -3,6 +3,9 @@
 
 %include <std_string.i>
 
+// This calls the Python C API, so must keep the GIL with -threads
+%nothreadallow PickleMe::__reduce__;
+
 %extend PickleMe {
 #if 0
 // Note: %pythoncode can't be used with -builtin
