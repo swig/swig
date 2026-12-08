@@ -2,6 +2,7 @@
 # types (list)
 
 from li_std_containers_int import *
+from swig_test_utils import swig_assert_raises
 import sys
 
 
@@ -286,6 +287,41 @@ try:
     raise RuntimeError("Zero step not caught")
 except ValueError:
     pass
+
+# Slice indices too big for Py_ssize_t and objects with an __index__ method work as for a list
+class Index:
+    def __init__(self, i):
+        self.i = i
+
+    def __index__(self):
+        return self.i
+
+ps = list(range(6))
+iv = vector_int(ps)
+il = list_int(ps)
+compare_containers(ps[2**70:], iv[2**70:], il[2**70:])
+compare_containers(ps[:2**70], iv[:2**70], il[:2**70])
+compare_containers(ps[2**70::-1], iv[2**70::-1], il[2**70::-1])
+compare_containers(ps[-2**70:2**70], iv[-2**70:2**70], il[-2**70:2**70])
+compare_containers(ps[Index(1):Index(5):Index(2)], iv[Index(1):Index(5):Index(2)], il[Index(1):Index(5):Index(2)])
+ps[2**70:] = [6]
+iv[2**70:] = [6]
+il[2**70:] = [6]
+compare_containers(ps, iv, il)
+del ps[-2**70:Index(2)]
+del iv[-2**70:Index(2)]
+del il[-2**70:Index(2)]
+compare_containers(ps, iv, il)
+
+# Other types of slice index raise TypeError, as for a list
+for container in [iv, il]:
+    with swig_assert_raises(TypeError):
+        container["a":]
+    with swig_assert_raises(TypeError):
+        container[:"a"] = [1]
+    with swig_assert_raises(TypeError):
+        del container[::"a"]
+compare_containers(ps, iv, il)
 
 # Construct from set (Iterator protocol, not Sequence protocol)
 ps = {11, 22, 33}

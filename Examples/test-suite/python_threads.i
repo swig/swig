@@ -10,6 +10,7 @@ struct Action {
 %}
 
 %template(VectorActionPtr) std::vector<Action *>;
+%template(VectorInt) std::vector<int>;
 
 %inline %{
 #include <vector>

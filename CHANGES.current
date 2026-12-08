@@ -8,6 +8,16 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix slicing an STL container, such as std::vector, with an index that is not
+            an int or that is too big for Py_ssize_t. An index of another type, such as a string,
+            gave a wrong slice instead of raising TypeError and an object with an __index__ method
+            was not used as an integer. A huge index, such as in v[:2**70], failed with:
+
+              SystemError: <built-in function IntVector___getitem__> returned a result with an exception set
+
+            It crashed instead with -threads. The slice indices are now handled as for a Python list.
+
+2026-12-08: wsfulton
             [Python] Fix getting a slice of an STL container, such as std::vector, that starts at
             or beyond the end of the container. It gave the whole container instead of an empty
             one, such as for v[6:] when v has 6 elements. Such a slice of a std::array also gave

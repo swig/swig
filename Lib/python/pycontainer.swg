@@ -228,6 +228,22 @@ namespace swig {
 }
 
 namespace swig {
+  /* Gets the start, stop and step of slice for a sequence of the given length, as PySlice_GetIndicesEx() does.
+     Returns false with a Python exception set on error, such as for an index that is not an integer. */
+  inline bool
+  slice_indices(PyObject *slice, Py_ssize_t length, Py_ssize_t &start, Py_ssize_t &stop, Py_ssize_t &step) {
+%#if defined(Py_LIMITED_API) && Py_LIMITED_API+0 < 0x03070000
+    /* Not PySlice_GetIndicesEx(), which is deprecated, nor PySlice_Unpack(), which is in the limited API from Python 3.7 */
+    PyObject *indices = PyObject_CallMethod(slice, "indices", "n", length);
+    bool ok = indices && PyArg_ParseTuple(indices, "nnn", &start, &stop, &step);
+    SWIG_Py_XDECREF(indices);
+    return ok;
+%#else
+    Py_ssize_t slicelength;
+    return PySlice_GetIndicesEx(slice, length, &start, &stop, &step, &slicelength) == 0;
+%#endif
+  }
+
   template <class Difference>
   inline size_t
   check_index(Difference i, size_t size, bool insert = false) {
@@ -587,6 +603,12 @@ namespace swig {
   %feature("python:slot", "mp_ass_subscript", functype="objobjargproc") __setitem__;
 #endif // SWIGPYTHON_BUILTIN
 
+  // The slice methods use the Python C API, so need the GIL
+  %feature("nothreadallow") __getitem__(SWIGPY_SLICEOBJECT *slice);
+  %feature("nothreadallow") __setitem__(SWIGPY_SLICEOBJECT *slice, const Sequence& v);
+  %feature("nothreadallow") __setitem__(SWIGPY_SLICEOBJECT *slice);
+  %feature("nothreadallow") __delitem__(SWIGPY_SLICEOBJECT *slice);
+
   %extend {
     /* typemap for slice object support */
     %typemap(in) SWIGPY_SLICEOBJECT* {
@@ -597,6 +619,13 @@ namespace swig {
     }
     %typemap(typecheck,precedence=SWIG_TYPECHECK_POINTER) SWIGPY_SLICEOBJECT* {
       $1 = PySlice_Check($input);
+    }
+    /* A slice method returns with a Python exception set when it cannot get the slice indices */
+    %typemap(argout, noblock=1, numoutputs=0) SWIGPY_SLICEOBJECT* {
+      if (PyErr_Occurred()) {
+        SWIG_Py_XDECREF($result);
+        SWIG_fail;
+      }
     }
 
     void __delitem__(difference_type i) throw (std::out_of_range, std::invalid_argument) {
@@ -610,7 +639,8 @@ namespace swig {
         SWIG_Error(SWIG_TypeError, "Slice object expected.");
         return NULL;
       }
-      PySlice_GetIndices(slice, (Py_ssize_t)self->size(), &i, &j, &step);
+      if (!swig::slice_indices(slice, (Py_ssize_t)self->size(), i, j, step))
+        return NULL;
       Sequence::difference_type id = i;
       Sequence::difference_type jd = j;
       return swig::getslice(self, id, jd, step);
@@ -622,7 +652,8 @@ namespace swig {
         SWIG_Error(SWIG_TypeError, "Slice object expected.");
         return;
       }
-      PySlice_GetIndices(slice, (Py_ssize_t)self->size(), &i, &j, &step);
+      if (!swig::slice_indices(slice, (Py_ssize_t)self->size(), i, j, step))
+        return;
       Sequence::difference_type id = i;
       Sequence::difference_type jd = j;
       swig::setslice(self, id, jd, step, v);
@@ -634,7 +665,8 @@ namespace swig {
         SWIG_Error(SWIG_TypeError, "Slice object expected.");
         return;
       }
-      PySlice_GetIndices(slice, (Py_ssize_t)self->size(), &i, &j, &step);
+      if (!swig::slice_indices(slice, (Py_ssize_t)self->size(), i, j, step))
+        return;
       Sequence::difference_type id = i;
       Sequence::difference_type jd = j;
       swig::delslice(self, id, jd, step);
@@ -646,7 +678,8 @@ namespace swig {
         SWIG_Error(SWIG_TypeError, "Slice object expected.");
         return;
       }
-      PySlice_GetIndices(slice, (Py_ssize_t)self->size(), &i, &j, &step);
+      if (!swig::slice_indices(slice, (Py_ssize_t)self->size(), i, j, step))
+        return;
       Sequence::difference_type id = i;
       Sequence::difference_type jd = j;
       swig::delslice(self, id, jd, step);
