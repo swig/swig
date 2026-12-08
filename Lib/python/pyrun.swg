@@ -863,9 +863,11 @@ SWIG_Python_addvarlink(PyObject *p, const char *name, PyObject *(*get_attr)(void
       gv->get_attr = get_attr;
       gv->set_attr = set_attr;
       gv->next = v->vars;
+      v->vars = gv;
+    } else {
+      free(gv);
     }
   }
-  v->vars = gv;
 }
 
 
