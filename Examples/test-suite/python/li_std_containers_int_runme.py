@@ -173,6 +173,13 @@ compare_containers(ps[0:3], iv[0:3], il[0:3])
 compare_containers(ps[3:6], iv[3:6], il[3:6])
 compare_containers(ps[3:10], iv[3:10], il[3:10])  # beyond end of range
 
+# start at or beyond end of range
+compare_containers(ps[6:], iv[6:], il[6:])
+compare_containers(ps[7:], iv[7:], il[7:])
+compare_containers(ps[100:], iv[100:], il[100:])
+compare_containers(ps[6:10], iv[6:10], il[6:10])
+compare_containers(ps[7::2], iv[7::2], il[7::2])
+
 # before beginning of range (negative indexing)
 compare_containers(ps[-1:7], iv[-1:7], il[-1:7])
 compare_containers(ps[-2:7], iv[-2:7], il[-2:7])

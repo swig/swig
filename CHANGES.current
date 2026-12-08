@@ -7,6 +7,13 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: wsfulton
+            [Python] Fix getting a slice of an STL container, such as std::vector, that starts at
+            or beyond the end of the container. It gave the whole container instead of an empty
+            one, such as for v[6:] when v has 6 elements. Such a slice of a std::array also gave
+            the whole array and now raises ValueError, as a[2:2] and any other slice that is not
+            the whole std::array already did.
+
 2026-12-08: jschueller, msimacek
             [Python] #3561 #3566 Speed up attribute and method lookups on proxy class objects.
             Making a proxy class object for a C/C++ object passed to Python, such as one returned by

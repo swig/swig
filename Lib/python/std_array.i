@@ -93,7 +93,7 @@
       typename Sequence::size_type size = self->size();
       Difference ii = 0;
       Difference jj = 0;
-      swig::slice_adjust(i, j, step, size, ii, jj, true);
+      swig::slice_adjust(i, j, step, size, ii, jj);
 
       if (step == 1 && ii == 0 && static_cast<typename Sequence::size_type>(jj) == size) {
         std::copy(is.begin(), is.end(), self->begin());

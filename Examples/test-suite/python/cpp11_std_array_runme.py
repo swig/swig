@@ -98,6 +98,7 @@ steps_exception(ai, None, None, 2)
 steps_exception(ai, None, None, -2)
 steps_exception(ai, 1, 3, 1)
 steps_exception(ai, 3, 1, -1)
+steps_exception(ai, 6, None, 1)
 
 # Modify content
 for i in range(len(ps)):

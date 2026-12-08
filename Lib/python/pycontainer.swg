@@ -244,7 +244,7 @@ namespace swig {
 
   template <class Difference>
   void
-  slice_adjust(Difference i, Difference j, Py_ssize_t step, size_t size, Difference &ii, Difference &jj, bool insert = false) {
+  slice_adjust(Difference i, Difference j, Py_ssize_t step, size_t size, Difference &ii, Difference &jj) {
     if (step == 0) {
       throw std::invalid_argument("slice step cannot be zero");
     } else if (step > 0) {
@@ -253,7 +253,7 @@ namespace swig {
         ii = 0;
       } else if (i < (Difference)size) {
         ii = i;
-      } else if (insert && (i >= (Difference)size)) {
+      } else {
         ii = (Difference)size;
       }
       if (j < 0) {
@@ -360,7 +360,7 @@ namespace swig {
     typename Sequence::size_type size = self->size();
     Difference ii = 0;
     Difference jj = 0;
-    swig::slice_adjust(i, j, step, size, ii, jj, true);
+    swig::slice_adjust(i, j, step, size, ii, jj);
     if (step > 0) {
       if (step == 1) {
         size_t ssize = jj - ii;
@@ -423,7 +423,7 @@ namespace swig {
     typename Sequence::size_type size = self->size();
     Difference ii = 0;
     Difference jj = 0;
-    swig::slice_adjust(i, j, step, size, ii, jj, true);
+    swig::slice_adjust(i, j, step, size, ii, jj);
     if (step > 0) {
       typename Sequence::iterator sb = self->begin();
       std::advance(sb,ii);
