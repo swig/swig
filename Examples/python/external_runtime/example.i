@@ -9,6 +9,9 @@
 %include <std_except.i>
 %catches(std::runtime_error) MeshCaller::MeshCaller;
 
+// The constructor calls the Python C API, so must keep the GIL when built with -threads
+%nothreadallow MeshCaller::MeshCaller;
+
 %include "example.h"
 
 %inline %{
