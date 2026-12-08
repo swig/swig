@@ -1441,37 +1441,39 @@ SWIG_Python_IsRuntimeType(PyTypeObject *type, const char *name) {
 #endif
 
 SWIGRUNTIMEINLINE int
-SwigPyObject_Check(PyObject *op) {
-  PyTypeObject *target_tp = SwigPyObject_Type();
-  PyTypeObject *op_type = Py_TYPE(op);
+SwigPyObject_Check(PyObject *obj) {
+  /* SwigPyObject_Type() is not used, as it creates the type if it does not exist yet and can set an exception. No object can be of a type not created yet. */
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  PyTypeObject *target_tp = interp ? interp->object_type : 0;
+  PyTypeObject *obj_type = Py_TYPE(obj);
 #ifdef SWIGPYTHON_BUILTIN
   /* Only builtin types have SwigPyObject as a base type. The base is found by name for an object of another (sub-)interpreter,
      or one freed after the runtime data of its interpreter, such as by its destructor. */
-  if (target_tp && PyType_IsSubtype(op_type, target_tp))
+  if (target_tp && PyType_IsSubtype(obj_type, target_tp))
     return 1;
 #ifdef Py_LIMITED_API
   /* SwigPyObject and the classes derived from it are all heap types with the limited API */
-  for (; op_type && PyType_HasFeature(op_type, Py_TPFLAGS_HEAPTYPE); op_type = (PyTypeObject *)PyType_GetSlot(op_type, Py_tp_base)) {
-    if (SWIG_Python_IsRuntimeType(op_type, "SwigPyObject"))
+  for (; obj_type && PyType_HasFeature(obj_type, Py_TPFLAGS_HEAPTYPE); obj_type = (PyTypeObject *)PyType_GetSlot(obj_type, Py_tp_base)) {
+    if (SWIG_Python_IsRuntimeType(obj_type, "SwigPyObject"))
       return 1;
   }
 #else
-  for (; op_type; op_type = op_type->tp_base) {
-    if (strcmp(op_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyObject") == 0)
+  for (; obj_type; obj_type = obj_type->tp_base) {
+    if (strcmp(obj_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyObject") == 0)
       return 1;
   }
 #endif
   return 0;
 #else
   /* Check for an exact match to SwigPyObject */
-  if (op_type == target_tp) {
+  if (obj_type == target_tp) {
     return 1;
   } else {
     /* Fallback for multiple modules */
 #ifdef Py_LIMITED_API
-    return SWIG_Python_IsRuntimeType(op_type, "SwigPyObject");
+    return SWIG_Python_IsRuntimeType(obj_type, "SwigPyObject");
 #else
-    return strcmp(op_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyObject") == 0;
+    return strcmp(obj_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyObject") == 0;
 #endif
   }
 #endif
@@ -1885,18 +1887,20 @@ SwigPyPacked_Type(void) {
 }
 
 SWIGRUNTIMEINLINE int
-SwigPyPacked_Check(PyObject *op) {
-  PyTypeObject *target_tp = SwigPyPacked_Type();
-  PyTypeObject *op_type = Py_TYPE(op);
+SwigPyPacked_Check(PyObject *obj) {
+  /* SwigPyPacked_Type() is not used, as it creates the type if it does not exist yet and can set an exception. No object can be of a type not created yet. */
+  SwigPyInterpreterData *interp = SWIG_Python_InterpreterData();
+  PyTypeObject *target_tp = interp ? interp->packed_type : 0;
+  PyTypeObject *obj_type = Py_TYPE(obj);
   /* Check for an exact match to SwigPyPacked */
-  if (op_type == target_tp) {
+  if (obj_type == target_tp) {
     return 1;
   } else {
     /* Fallback for multiple modules */
 #ifdef Py_LIMITED_API
-    return SWIG_Python_IsRuntimeType(op_type, "SwigPyPacked");
+    return SWIG_Python_IsRuntimeType(obj_type, "SwigPyPacked");
 #else
-    return strcmp(op_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyPacked") == 0;
+    return strcmp(obj_type->tp_name, SWIG_RUNTIME_MODULE ".SwigPyPacked") == 0;
 #endif
   }
 }
