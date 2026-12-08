@@ -2379,6 +2379,8 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
         allocfunc alloc = (allocfunc)PyType_GetSlot(clientdata->pytype, Py_tp_alloc);
 #endif
         PyObject *next_self = alloc(clientdata->pytype, 0);
+        if (!next_self)
+          return SWIG_Py_Void();
         while (newobj->next)
 	  newobj = (SwigPyObject *) newobj->next;
         newobj->next = next_self;

@@ -497,7 +497,8 @@ SwigPyStaticVar_new_getset(PyTypeObject *type, PyGetSetDef *getset) {
 
   SwigPyStaticVar *descr;
   descr = (SwigPyStaticVar *)PyType_GenericAlloc(SwigPyStaticVar_Type(), 0);
-  assert(descr);
+  if (!descr)
+    return NULL;
   SWIG_Py_XINCREF((PyObject *)type);
   descr->type = type;
   descr->name = PyUnicode_InternFromString(getset->name);
