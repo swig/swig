@@ -152,6 +152,13 @@
   for (i = 0; i < (size_t)(iRows*iCols); i++) {
     $1[i] = (char *) malloc(strlen(pTempData[i]) + 1);
     if ($1[i] == NULL) {
+      if (iAllocated) {
+        size_t j;
+        for (j = 0; j < (size_t)(iRows*iCols); j++) {
+          free(pTempData[j]);
+        }
+        free(pTempData);
+      }
       SWIG_exception_fail(SWIG_MemoryError, "Fail to allocate string array");
     }
     strcpy($1[i], pTempData[i]);

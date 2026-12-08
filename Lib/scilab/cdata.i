@@ -75,11 +75,11 @@
           sciErr = getMatrixOfUnsignedInteger8(pvApiCtx, iItemAddress, &iRows, &iCols, &iVal);
           if (sciErr.iErr) {
             printError(&sciErr, 0);
-            return SWIG_ERROR;
+            %argument_fail(SWIG_ERROR,"$type",$symname, $argnum);
           }
           if (iRows * iCols != 1) {
             Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: A 8-bit unsigned integer or a double expected.\n"), fname, $argnum);
-            return SWIG_ERROR;
+            %argument_fail(SWIG_ERROR,"$type",$symname, $argnum);
           }
           cbuf[i] = *iVal;
           break;
