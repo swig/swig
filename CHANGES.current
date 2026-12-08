@@ -8,6 +8,15 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix memory leaks when importing a -builtin module fails, such as when a
+            class has a base class in another module that has not been imported yet:
+
+              TypeError: Could not create type 'Derived' as base 'Base' has not been initialized.
+
+            The descriptors of the 'this' and 'thisown' attributes and the dict of the class
+            being created leaked on each failed import.
+
+2026-12-08: wsfulton
             [Python] Fix a reference leak in -builtin modules with read only global variables.
             Each import of the module leaked a reference to the value of each variable added to
             the module, so a value of a class type was never freed. A failure getting the value

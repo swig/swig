@@ -225,16 +225,6 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   SwigPyInterpreterData *interp;
 
 #if defined(SWIGPYTHON_BUILTIN)
-  static PyGetSetDef this_getset_def = {
-    (char *)"this", &SwigPyBuiltin_ThisClosure, NULL, NULL, NULL
-  };
-  static SwigPyGetSet thisown_getset_closure = {
-    SwigPyObject_own,
-    SwigPyObject_own
-  };
-  static PyGetSetDef thisown_getset_def = {
-    (char *)"thisown", SwigPyBuiltin_GetterClosure, SwigPyBuiltin_SetterClosure, NULL, &thisown_getset_closure
-  };
   PyTypeObject *builtin_pytype;
   int builtin_base_count;
   swig_type_info *builtin_basetype;
@@ -242,8 +232,6 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   SwigPyStaticVar *static_getset;
   PyTypeObject *metatype;
   PyObject *public_interface, *public_symbol;
-  PyObject *this_descr;
-  PyObject *thisown_descr;
   PyObject *self = 0;
   int i;
 
@@ -289,16 +277,6 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
     return -1;
 
 #ifdef SWIGPYTHON_BUILTIN
-  /* All objects have a 'this' attribute */
-  this_descr = PyDescr_NewGetSet(SwigPyObject_Type(), &this_getset_def);
-  if (!this_descr)
-    return -1;
-
-  /* All objects have a 'thisown' attribute */
-  thisown_descr = PyDescr_NewGetSet(SwigPyObject_Type(), &thisown_getset_def);
-  if (!thisown_descr)
-    return -1;
-
   public_interface = PyList_New(0);
   if (!public_interface)
     return -1;

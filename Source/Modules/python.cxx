@@ -956,11 +956,6 @@ public:
 
     Dump(varlinks, f_init);
 
-    if (builtin) {
-      // The dict of each class holds its own reference to these descriptors
-      Printf(f_init, "  SWIG_Py_DECREF(this_descr);\n");
-      Printf(f_init, "  SWIG_Py_DECREF(thisown_descr);\n");
-    }
     Printf(f_init, "  return 0;\n");
     Printf(f_init, "}\n");
 
@@ -4891,7 +4886,9 @@ public:
     String *mname = SwigType_manglestr(sname);
 
     Printf(f_init, "\n/* type '%s' */\n", rname);
-    Printf(f_init, "    d = PyDict_New();\n");
+    Printf(f_init, "    d = SwigPyBuiltin_NewClassDict();\n");
+    Printf(f_init, "    if (!d)\n");
+    Printf(f_init, "      return -1;\n");
 
     Delete(sname);
     Delete(rname);
@@ -4931,7 +4928,8 @@ public:
         Printv(f_init, "    builtin_bases[builtin_base_count++] = SWIG_Python_BuiltinType(builtin_basetype);\n", NIL);
         Printv(f_init, "  } else {\n", NIL);
         Printf(f_init, "    PyErr_SetString(PyExc_TypeError, \"Could not create type '%s' as base '%s' has not been initialized.\\n\");\n", symname, bname);
-        Printv(f_init, "      return -1;\n", NIL);
+        Printv(f_init, "    SWIG_Py_DECREF(d);\n", NIL);
+        Printv(f_init, "    return -1;\n", NIL);
         Printv(f_init, "  }\n", NIL);
         Delete(base_name);
         Delete(base_mname);
@@ -4952,10 +4950,6 @@ public:
     String *getset_def = NewString("");
     Printf(getset_def, "SWIGINTERN PyGetSetDef %s[] = {\n", getset_name);
 
-    // All objects have 'this' and 'thisown' attributes
-    Printv(f_init, "PyDict_SetItemString(d, \"this\", this_descr);\n", NIL);
-    Printv(f_init, "PyDict_SetItemString(d, \"thisown\", thisown_descr);\n", NIL);
-
     // Now, the rest of the attributes
     for (Iterator member_iter = First(builtin_getset); member_iter.item; member_iter = Next(member_iter)) {
       String *memname = member_iter.key;
@@ -4973,8 +4967,10 @@ public:
       if (GetFlag(mgetset, "static")) {
         Printf(f, "static PyGetSetDef %s_def = %s;\n", gspair, entry);
         Printf(f_init, "static_getset = SwigPyStaticVar_new_getset(metatype, &%s_def);\n", gspair);
-        Printf(f_init, "if (!static_getset)\n");
+        Printf(f_init, "if (!static_getset) {\n");
+        Printf(f_init, "  SWIG_Py_DECREF(d);\n");
         Printf(f_init, "  return -1;\n");
+        Printf(f_init, "}\n");
         Printf(f_init, "PyDict_SetItemString(d, static_getset->getset->name, (PyObject *)static_getset);\n");
         Printf(f_init, "SWIG_Py_DECREF((PyObject *)static_getset);\n");
       } else {

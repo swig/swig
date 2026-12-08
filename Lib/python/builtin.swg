@@ -528,6 +528,31 @@ SwigPyBuiltin_ThisClosure (PyObject *self, void *SWIGUNUSEDPARM(closure)) {
   return result;
 }
 
+/* A new dict for a class, holding the 'this' and 'thisown' attributes of a SwigPyObject, or NULL with an exception set */
+SWIGINTERN PyObject *
+SwigPyBuiltin_NewClassDict(void) {
+  static PyGetSetDef this_getset_def = {
+    (char *)"this", &SwigPyBuiltin_ThisClosure, NULL, NULL, NULL
+  };
+  static SwigPyGetSet thisown_getset_closure = {
+    SwigPyObject_own,
+    SwigPyObject_own
+  };
+  static PyGetSetDef thisown_getset_def = {
+    (char *)"thisown", SwigPyBuiltin_GetterClosure, SwigPyBuiltin_SetterClosure, NULL, &thisown_getset_closure
+  };
+  PyObject *dict = PyDict_New();
+  PyObject *this_descr = dict ? PyDescr_NewGetSet(SwigPyObject_Type(), &this_getset_def) : 0;
+  PyObject *thisown_descr = this_descr ? PyDescr_NewGetSet(SwigPyObject_Type(), &thisown_getset_def) : 0;
+  if (!thisown_descr || PyDict_SetItemString(dict, "this", this_descr) != 0 || PyDict_SetItemString(dict, "thisown", thisown_descr) != 0) {
+    SWIG_Py_XDECREF(dict);
+    dict = 0;
+  }
+  SWIG_Py_XDECREF(this_descr);
+  SWIG_Py_XDECREF(thisown_descr);
+  return dict;
+}
+
 #ifdef SWIG_HEAPTYPES
 /* Add the items in dict to the dictionary of the class type. With the limited API they are set with the 'tp_setattro' function of 'type',
    as the metaclass of a derived class is already SwigPyObjectType from Python 3.12 and its 'tp_setattro' function only sets existing attributes. */
