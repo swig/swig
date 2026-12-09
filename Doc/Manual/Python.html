@@ -8404,7 +8404,60 @@ will not be able to run any other threads, even if the wrapped C/C++ code is wai
       </li>
     </ul>
   </li>
+  <li><p>You can enable thread support again for a given method with <tt>%thread</tt>, <tt>%threadblock</tt>
+    or <tt>%threadallow</tt>, after disabling it for all methods by giving no method name. For example, to
+    release the GIL only when calling <tt>slow_function()</tt>:</p>
+    <div class="code"><pre>
+%nothreadallow;
+%threadallow slow_function;
+</pre></div>
+  </li>
 </ol>
+
+<p>
+With thread support enabled, the wrapper of a method releases the GIL while it calls the wrapped C/C++ code, unless
+the method has the <tt>nothread</tt> or <tt>nothreadallow</tt> feature. Code run without the GIL must not use the
+Python C API, nor the <a href="#Python_nn64">SWIG runtime functions</a> such as <tt>SWIG_ConvertPtr()</tt>,
+<tt>SWIG_NewPointerObj()</tt> and <tt>SWIG_TypeQuery()</tt>, as they need the GIL.
+This includes any <tt>%inline</tt> or <tt>%extend</tt> code that the wrapper calls.
+Otherwise the Python C API can crash or corrupt memory, often only some of the time, and a SWIG runtime function
+usually stops the program with a fatal Python error saying that the GIL is released.
+Keep the GIL for such a method with the <tt>nothreadallow</tt> feature:
+</p>
+
+<div class="code">
+<pre>
+%nothreadallow greeting;
+
+%inline %{
+PyObject *greeting(const char *name) {
+  return PyUnicode_FromFormat("Hello %s", name);
+}
+%}
+</pre>
+</div>
+
+<p>
+Code that needs the GIL for only part of its work can instead take it with the
+<tt>SWIG_PYTHON_THREAD_BEGIN_BLOCK</tt> and <tt>SWIG_PYTHON_THREAD_END_BLOCK</tt> macros, which do nothing when
+thread support is not enabled.
+</p>
+
+<p>
+With thread support enabled, a <a href="#Python_directors">director</a> method also takes the GIL before it calls the
+Python method that overrides a C++ virtual method, unless it has the <tt>nothread</tt> or <tt>nothreadblock</tt>
+feature. So C++ code can call such a virtual method from any thread, including a thread that Python did not create.
+Without thread support, C++ code must hold the GIL when it calls such a virtual method.
+To take the GIL in director methods, but not release it when Python calls a wrapped method, disable the release for all
+methods:
+</p>
+
+<div class="code">
+<pre>
+%module(directors="1", threads="1") example
+%nothreadallow;
+</pre>
+</div>
 
 <H4 id="Python_thread_performance">35.13.1.1 Multithread Performance</H4>
 
@@ -8438,7 +8491,7 @@ will not be able to run any other threads, even if the wrapped C/C++ code is wai
     <tr>
         <td>No Thread Allow</td>
         <td>13.6</td>
-        <td>only block'</td>
+        <td>only 'block'</td>
     </tr>
 </table>
 
