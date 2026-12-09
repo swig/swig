@@ -317,3 +317,12 @@ Here goes test of symbols:
 $ @ \ & ~ < > # % " . ::
 
 And here goes simple text""")
+
+comment_verifier.check(inspect.getdoc(doxygen_translate_all_tags.func11),
+r"""Formulae without spaces around commands, issue #2921.
+
+:math:`2\tau`.
+
+.. math::
+
+    2\tau""")
