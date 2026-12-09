@@ -832,6 +832,13 @@ namespace swig {
       return iter != 0;
     }
 
+    /* An iterator, such as a generator, is its own iterator and can only be iterated over once */
+    static bool is_iterator(PyObject *obj) {
+      SwigVar_PyObject iter = PyObject_GetIter(obj);
+      PyErr_Clear();
+      return iter == obj;
+    }
+
     static bool is_wrapped(PyObject *obj) {
       SwigVar_PyObject swigThis = (PyObject *)SWIG_Python_GetSwigThis(obj);
       return swigThis != 0;
@@ -853,6 +860,9 @@ namespace swig {
             IteratorProtocol<Seq, T>::assign(obj, *seq);
             if (!PyErr_Occurred())
               return SWIG_NEWOBJ;
+	  } else if (is_iterator(obj)) {
+            /* Checking the items would use them up, leaving none to convert, so the conversion checks them instead */
+            return SWIG_OK;
 	  } else {
 	    return IteratorProtocol<Seq, T>::check(obj) ? SWIG_OK : SWIG_ERROR;
 	  }

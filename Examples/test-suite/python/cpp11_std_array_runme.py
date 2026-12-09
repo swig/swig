@@ -188,3 +188,11 @@ overload_type_exception([1, 2, 3, 4, 5, 6, 7])
 myset = {11, 12, 13, 14, 15, 16}
 ai = ArrayInt6(myset)
 compare_containers(ai, list(myset))
+
+# One-shot iterators, such as generators, are not used up by the overload checks before conversion
+compare_containers(ArrayInt6(iter(range(6))), [0, 1, 2, 3, 4, 5])
+compare_containers(overloadFunc(x for x in [9, 8, 7, 6, 5, 4]), [900, 800, 700, 600, 500, 400])
+ai = ArrayInt6()
+ai[::] = iter(range(6))
+compare_containers(ai, [0, 1, 2, 3, 4, 5])
+setslice_exception(ai, iter(range(5)))

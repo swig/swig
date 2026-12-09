@@ -8,6 +8,23 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix a generator or other iterator passed as an STL container to an
+            overloaded function, such as a constructor or a slice assignment. Finding the
+            overload to call used up its items, so the container passed was usually empty. With
+            std::array a TypeError was raised instead. For example, given:
+
+              %template(VectorInt) std::vector<int>;
+
+            the Python code:
+
+              v = VectorInt([0, 1, 2, 3, 4, 5])
+              v[1:3] = (x for x in [7, 8])
+
+            gave [0, 3, 4, 5] instead of [0, 7, 8, 3, 4, 5]. An iterator now goes to the first
+            overload taking a container, as its items cannot be checked without using them up.
+            An item of the wrong type raises a TypeError.
+
+2026-12-08: wsfulton
             [Python] The memory leak reported when an object owning a C/C++ object with no
             destructor to call is freed, such as an object of a type not wrapped as a class, is
             now passed to sys.unraisablehook as a TypeError, as for an exception raised in a __del__

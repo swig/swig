@@ -129,3 +129,9 @@ b += 3
 
 b = s.begin() # open iterator
 # b += 4 # no StopIteration, but can't test this as the iterator is now two off the end, which is undefined behaviour
+
+# One-shot iterators, such as generators, are not used up by the overload checks before conversion
+if list(set_string(x for x in ["z", "x", "y"])) != ["x", "y", "z"]:
+    raise RuntimeError
+if list(set_int(iter([2, 1, 2]))) != [1, 2, 2]:
+    raise RuntimeError

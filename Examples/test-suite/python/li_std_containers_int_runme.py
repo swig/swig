@@ -354,3 +354,13 @@ compare_containers(pythonlist, iv, il)
 if iv.pop(-2) != pythonlist.pop(-2) or il.pop(-2) != 22:
     raise RuntimeError("pop(-2) did not return the second to last element")
 compare_containers(pythonlist, iv, il)
+
+# One-shot iterators, such as generators, are not used up by the overload checks before conversion
+ps = list(range(6))
+iv = vector_int(ps)
+il = list_int(ps)
+ps[1:3] = (x for x in [7, 8])
+iv[1:3] = (x for x in [7, 8])
+il[1:3] = (x for x in [7, 8])
+compare_containers(ps, iv, il)
+compare_containers(list(range(3)), vector_int(iter(range(3))), list_int(iter(range(3))))

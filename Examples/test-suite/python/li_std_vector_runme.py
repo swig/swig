@@ -1,7 +1,7 @@
 import sys
 
 from li_std_vector import *
-from swig_test_utils import swig_check
+from swig_test_utils import swig_assert_raises, swig_check
 
 if typedef_test(101) != 101:
     raise RuntimeError
@@ -42,3 +42,12 @@ refs = sys.getrefcount(iv.this)
 for i in range(10):
     swig_check(sum(iv), 6)
 swig_check(sys.getrefcount(iv.this), refs)
+
+# One-shot iterators, such as generators, are not used up by the overload checks before conversion
+swig_check(sum(x for x in [1, 2, 3]), 6)
+swig_check(list(IntVector(iter(range(3)))), [0, 1, 2])
+swig_check(list(StringVector(s for s in ["a", "b"])), ["a", "b"])
+iv = IntVector([0, 1, 2, 3])
+with swig_assert_raises(TypeError):
+    iv[1:3] = (x for x in [7, "x"])
+swig_check(list(iv), [0, 1, 2, 3])
