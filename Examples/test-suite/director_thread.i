@@ -1,7 +1,7 @@
 // This testcase was in the python subdirectory
 
 #if defined(SWIGPYTHON)
-// Is "threads" really needed for Python? It seems to work without it.
+// Python needs thread support for the C++ thread to call Python code and for the GIL release checked in the runme
 %module(directors="1",threads="1") director_thread
 #else
 %module(directors="1") director_thread
@@ -30,6 +30,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <time.h>
 #include "swig_examples_lock.h"
 
 class Foo;  
@@ -51,6 +52,16 @@ extern "C" {
   void set_thread_terminate(int value) {
     Examples::Lock lock(critical_section);
     thread_terminate = value;
+  }
+
+  static int do_foo_calls = 0;
+  int get_do_foo_calls() {
+    Examples::Lock lock(critical_section);
+    return do_foo_calls;
+  }
+  void increment_do_foo_calls() {
+    Examples::Lock lock(critical_section);
+    do_foo_calls++;
   }
 }
 %}
@@ -134,6 +145,18 @@ extern "C" {
     virtual void do_foo() {
       val += 1;
     }
+
+    // Waits for two more do_foo() calls from the C++ thread, as only the second one surely takes the GIL after this method starts
+    virtual bool waitForDoFooCalls(int seconds) {
+      int calls = get_do_foo_calls() + 2;
+      time_t start = time(NULL);
+      while (get_do_foo_calls() < calls) {
+        if (difftime(time(NULL), start) > seconds) {
+          return false;
+        }
+      }
+      return true;
+    }
   };
 }
 
@@ -150,6 +173,7 @@ extern "C" {
     while (!get_thread_terminate()) {
       MilliSecondSleep(50);
       f->do_foo();
+      increment_do_foo_calls();
     }
     return 0;
   }

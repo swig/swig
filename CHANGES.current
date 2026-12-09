@@ -7,6 +7,16 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-08: tsuna, jschueller
+            [Python] #306 #3508 Fix -threads not releasing the GIL when calling a virtual method
+            of a class with the director feature. Other Python threads could not run until the
+            method returned, so a deadlock occurred if the C++ method waited for another Python
+            thread. The GIL is now released, as when calling any other method. So the C++ code of
+            such a virtual method now needs the nothreadallow feature if it uses the Python C API,
+            as for any other method.
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2026-12-08: wsfulton
             [Python] Fix a crash calling value() on an STL container iterator, such as one returned
             by iterator(), when using -threads. Its wrapper released the GIL but value() uses the

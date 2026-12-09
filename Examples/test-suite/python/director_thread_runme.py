@@ -16,4 +16,13 @@ d.run()
 if d.val >= 0:
     raise RuntimeError("d.val: {}".format(d.val))
 
+# The C++ thread calls the Python do_foo(), so these calls must release the GIL while they wait for it
+upcall_released = d.waitForDoFooCalls(10)
+virtual_call_released = Foo().waitForDoFooCalls(10)
+
 d.stop()
+
+if not upcall_released:
+    raise RuntimeError("GIL not released by the upcall to Foo::waitForDoFooCalls()")
+if not virtual_call_released:
+    raise RuntimeError("GIL not released by the virtual call to Foo::waitForDoFooCalls()")
