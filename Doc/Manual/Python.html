@@ -2849,13 +2849,17 @@ However, this has negative consequences in the form of a memory leak.
 &gt;&gt;&gt; h
 &lt;Swig Object of type 'Foo *' at 0x7fc341b4d6f0&gt;
 &gt;&gt;&gt; quit()
-swig/python detected a memory leak of type 'Foo *', no destructor found.
+Exception ignored in: 'SwigPyObject_dealloc'
+TypeError: Swig detected a memory leak in type 'Foo *': no callable destructor found.
 </pre>
 </div>
 
 <p>
 Note that the type is no longer a proxy Python class, but is instead a generic <tt>SwigPyObject</tt> type.
 The memory leak warning is shown as SWIG has no way of knowing how to call the destructor with this generic type.
+The warning is a <tt>TypeError</tt> passed to <a href="https://docs.python.org/3/library/sys.html#sys.unraisablehook">sys.unraisablehook</a>,
+which prints it to stderr by default, as for an exception raised in a <tt>__del__</tt> method.
+Python drops the warning for an object freed very late as the interpreter ends, once <tt>sys.stderr</tt> no longer exists.
 The recommendation is to fix the leak by providing the missing type information.
 However, for those who don't care about memory leaks, the warning can also be suppressed by
 by defining <tt>SWIG_PYTHON_SILENT_MEMLEAK</tt> when compiling the generated C/C++ wrapper code, such as passing

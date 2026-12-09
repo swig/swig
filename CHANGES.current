@@ -8,6 +8,24 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] The memory leak reported when an object owning a C/C++ object with no
+            destructor to call is freed, such as an object of a type not wrapped as a class, is
+            now passed to sys.unraisablehook as a TypeError, as for an exception raised in a __del__
+            method. It was printed to stdout by C code, so a program could not capture or redirect
+            it. By default Python now prints it to stderr:
+
+              Exception ignored in: 'SwigPyObject_dealloc'
+              TypeError: Swig detected a memory leak in type 'Foo *': no callable destructor found.
+
+            instead of:
+
+              swig/python detected a memory leak of type 'Foo *', no destructor found.
+
+            The message names the Python class of the object if there is one, such as
+            'example.Foo' for a class whose destructor is not public, otherwise the C/C++ type
+            as above. Defining SWIG_PYTHON_SILENT_MEMLEAK still turns the report off.
+
+2026-12-08: wsfulton
             [Python] Fix creating a -builtin object as an interpreter ends, such as in a __del__
             method, once the SWIG runtime data of the interpreter has been destroyed. It failed
             an assertion or, with assertions disabled, raised a SystemError and leaked the C++
@@ -35,12 +53,10 @@ Version 4.6.0 (in progress)
 
 2026-12-08: wsfulton
             [Python] Fix freeing a -builtin object of a class whose destructor is not public.
-            The object was never freed, so its memory leaked, and an object owning its C++ object
-            raised a TypeError from its deallocator, which was reported later as a SystemError
-            or aborted a debug build of Python. The object is now freed and an owning object
-            prints the same memory leak message as a proxy object with no destructor:
-
-              swig/python detected a memory leak of type 'Foo *', no destructor found.
+            The object was never freed, so its memory leaked. An object owning its C++ object also
+            raised a TypeError from its deallocator, which was reported later as a SystemError or
+            aborted a debug build of Python. The object is now freed and the memory leak of the
+            C++ object is reported in the same way as for any other object with no destructor.
 
 2026-12-08: tsuna, jschueller
             [Python] #306 #3508 Fix -threads not releasing the GIL when calling a virtual method

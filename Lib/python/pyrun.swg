@@ -122,9 +122,9 @@
  * SwigPyObject_SetOwn() makes every change of ownership: thisown, disown(), acquire(), own() and converting an argument
  * with SWIG_POINTER_DISOWN. An owning SwigPyObject holds the capsule of the record of its interpreter, which moves with the
  * ownership. SwigPyObject_dealloc() calls the destroy method from the class data of that interpreter, then releases the
- * capsule last. An owning SwigPyObject with no destroy method prints a memory leak message unless SWIG_PYTHON_SILENT_MEMLEAK
- * is defined. The next member chains further SwigPyObjects added to the same object, such as by __init__ running again.
- * swigdict is the __dict__ of a -builtin object. weakreflist holds the weak references to the object.
+ * capsule last. An owning SwigPyObject with no destroy method reports a memory leak with PyErr_WriteUnraisable() unless
+ * SWIG_PYTHON_SILENT_MEMLEAK is defined. The next member chains further SwigPyObjects added to the same object, such as by
+ * __init__ running again. swigdict is the __dict__ of a -builtin object. weakreflist holds the weak references to the object.
  *
  *                      proxy classes                                 -builtin
  *                      -------------                                 --------
@@ -1532,6 +1532,22 @@ SwigPyObject_ClearWeakRefs(SwigPyObject *sobj) {
 #endif
 }
 
+/* Set the TypeError reporting the memory leak of the C/C++ object of type ty, as the wrapper owning it has no destructor to call.
+   It names the Python class of the wrapper, type, if there is one and its name can be found, otherwise ty. */
+SWIGRUNTIME void
+SWIG_Python_SetMemoryLeakError(PyTypeObject *type, swig_type_info *ty) {
+  PyObject *name = type ? SWIG_PyType_GetFullyQualifiedName(type) : 0;
+  if (!name) {
+    const char *tyname = SWIG_TypePrettyName(ty);
+    PyErr_Clear();
+    name = PyUnicode_FromString(tyname ? tyname : "unknown");
+  }
+  if (name) {
+    PyErr_Format(PyExc_TypeError, "Swig detected a memory leak in type '%S': no callable destructor found.", name);
+    SWIG_Py_DECREF(name);
+  }
+}
+
 SWIGRUNTIME void
 SwigPyObject_dealloc(PyObject *v)
 {
@@ -1587,8 +1603,17 @@ SwigPyObject_dealloc(PyObject *v)
     } 
 #if !defined(SWIG_PYTHON_SILENT_MEMLEAK)
     else {
-      const char *name = SWIG_TypePrettyName(ty);
-      printf("swig/python detected a memory leak of type '%s', no destructor found.\n", (name ? name : "unknown"));
+      /* Reported as for a -builtin object by SwigPyBuiltin_destructor_closure(), keeping any exception set */
+      PyObject *type = NULL;
+      PyObject *value = NULL;
+      PyObject *traceback = NULL;
+      PyObject *deallocname;
+      PyErr_Fetch(&type, &value, &traceback);
+      SWIG_Python_SetMemoryLeakError(data ? (PyTypeObject *)data->klass : 0, ty);
+      deallocname = PyUnicode_FromString("SwigPyObject_dealloc");
+      PyErr_WriteUnraisable(deallocname);
+      SWIG_Py_XDECREF(deallocname);
+      PyErr_Restore(type, value, traceback);
     }
 #endif
   }

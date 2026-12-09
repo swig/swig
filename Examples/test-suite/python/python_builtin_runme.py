@@ -178,12 +178,29 @@ if is_python_builtin() and sys.version_info >= (3, 9):
   if type(static_var).__flags__ & Py_TPFLAGS_HEAPTYPE:
     swig_assert(static_var in gc.get_referrers(type(static_var)), "less_than_counts descriptor not found as referring to its type")
 
-# Test 12 an object of a class whose destructor is not public is freed
+# Test 12 an object of a class whose destructor is not public is freed and an owning object is reported as a memory leak
 freed = []
 npd = NoPublicDestructor.instance()
 npd_ref = weakref.ref(npd, freed.append)
 del npd
 swig_check(len(freed), 1)
+if sys.version_info >= (3, 8):
+  unraisables = []
+  def unraisable_hook(unraisable):
+    unraisables.append((unraisable.exc_type, str(unraisable.exc_value), unraisable.object))
+  default_unraisablehook = sys.unraisablehook
+  sys.unraisablehook = unraisable_hook
+  try:
+    npd = NoPublicDestructor.instance()
+    del npd
+    swig_check(unraisables, [])
+    npd = NoPublicDestructor.instance()
+    npd.thisown = True
+    del npd
+  finally:
+    sys.unraisablehook = default_unraisablehook
+  reporter = "SwigPyBuiltin_BadDestructor" if is_python_builtin() else "SwigPyObject_dealloc"
+  swig_check(unraisables, [(TypeError, "Swig detected a memory leak in type 'python_builtin.NoPublicDestructor': no callable destructor found.", reporter)])
 
 # Test 13 a read only global variable added to the module is not leaked
 if is_python_builtin():
