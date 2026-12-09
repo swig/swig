@@ -24,6 +24,7 @@ CPP_TEST_CASES += \
 	li_reference \
 	memberin1 \
 	director_nestedmodule \
+	director_void_loop \
 
 CPP11_TEST_CASES += \
 	cpp11_strongly_typed_enumerations_perl_const \
