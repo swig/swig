@@ -1,3 +1,4 @@
+import time
 from director_thread import Foo
 
 
@@ -12,6 +13,12 @@ class Derived(Foo):
 
 d = Derived()
 d.run()
+
+# The C++ thread may not have called do_foo() yet on a busy machine, so give it more time
+for i in range(100):
+    if d.val < 0:
+        break
+    time.sleep(0.1)
 
 if d.val >= 0:
     raise RuntimeError("d.val: {}".format(d.val))
