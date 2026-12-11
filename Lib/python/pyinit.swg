@@ -35,11 +35,12 @@ extern "C" {
  * ----------------------------------------------------------------------------- */
 
 /* Install Constants */
-SWIGINTERN void
+SWIGINTERN int
 SWIG_Python_InstallConstants(PyObject *d, swig_const_info constants[]) {
   PyObject *obj = 0;
   size_t i;
   for (i = 0; constants[i].type; ++i) {
+    int res;
     switch(constants[i].type) {
     case SWIG_PY_POINTER:
       obj = SWIG_InternalNewPointerObj(constants[i].pvalue, *(constants[i]).ptype,0);
@@ -48,14 +49,16 @@ SWIG_Python_InstallConstants(PyObject *d, swig_const_info constants[]) {
       obj = SWIG_NewPackedObj(constants[i].pvalue, (size_t)constants[i].lvalue, *(constants[i].ptype));
       break;
     default:
-      obj = 0;
-      break;
+      continue;
     }
-    if (obj) {
-      PyDict_SetItemString(d, constants[i].name, obj);
-      SWIG_Py_DECREF(obj);
-    }
+    if (!obj)
+      return -1;
+    res = PyDict_SetItemString(d, constants[i].name, obj);
+    SWIG_Py_DECREF(obj);
+    if (res != 0)
+      return -1;
   }
+  return 0;
 }
 
 /* -----------------------------------------------------------------------------
@@ -298,6 +301,7 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   }
 #endif
 
-  SWIG_InstallConstants(d,swig_const_table);
+  if (SWIG_InstallConstants(d,swig_const_table) != 0)
+    return -1;
 %}
 
