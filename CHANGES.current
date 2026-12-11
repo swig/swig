@@ -8,6 +8,13 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] Fix a data race with -threads in the incr(), decr() and advance() methods and
+            the +, -, += and -= operators of an STL container iterator. Their wrappers released the
+            GIL, but they use the Python C API to raise StopIteration at the end of the container.
+            This could corrupt the reference count of None with Python 3.11 and earlier. The GIL
+            is now kept.
+
+2026-12-08: wsfulton
             [Python] #3505 The functions of the header made by swig -external-runtime that create a
             Python object, such as SWIG_NewPointerObj() and SWIG_NewPackedObj(), created the SWIG
             runtime types themselves when no SWIG module had been imported. They now use the

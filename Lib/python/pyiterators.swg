@@ -398,8 +398,15 @@ namespace swig
 
   %nodirector SwigPyIterator;
 
-  // value() makes a Python object, so needs the GIL
+  // value() makes a Python object and the others can raise StopIteration, so they need the GIL
   %feature("nothreadallow") SwigPyIterator::value;
+  %feature("nothreadallow") SwigPyIterator::incr;
+  %feature("nothreadallow") SwigPyIterator::decr;
+  %feature("nothreadallow") SwigPyIterator::advance;
+  %feature("nothreadallow") SwigPyIterator::operator += (ptrdiff_t n);
+  %feature("nothreadallow") SwigPyIterator::operator -= (ptrdiff_t n);
+  %feature("nothreadallow") SwigPyIterator::operator + (ptrdiff_t n) const;
+  %feature("nothreadallow") SwigPyIterator::operator - (ptrdiff_t n) const;
 
 #if defined(SWIGPYTHON_BUILTIN)
   %feature("python:tp_iter") SwigPyIterator "&swig::make_output_iterator_builtin";
