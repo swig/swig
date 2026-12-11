@@ -8,6 +8,19 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-08: wsfulton
+            [Python] #3505 The functions of the header made by swig -external-runtime that create a
+            Python object, such as SWIG_NewPointerObj() and SWIG_NewPackedObj(), created the SWIG
+            runtime types themselves when no SWIG module had been imported. They now use the
+            runtime data of the interpreter, which the first SWIG module imported into it creates,
+            so until then they return NULL with this exception set:
+
+              RuntimeError: no SWIG runtime data in this interpreter, as no SWIG module was imported into it
+
+            Import a SWIG module into the interpreter before calling them.
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
+2026-12-08: wsfulton
             [Python] Fix a generator or other iterator passed as an STL container to an
             overloaded function, such as a constructor or a slice assignment. Finding the
             overload to call used up its items, so the container passed was usually empty. With

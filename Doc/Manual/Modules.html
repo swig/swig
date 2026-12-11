@@ -291,6 +291,12 @@ SWIG_TYPE_TABLE to be the same as the module whose types you are trying to
 access.
 </p>
 
+<p>
+With Python, the functions creating a Python object, such as <tt>SWIG_NewPointerObj</tt>, use the runtime data that the
+first SWIG module imported into an interpreter creates there, so import a SWIG module into the interpreter before
+calling them, otherwise they raise a <tt>RuntimeError</tt>.
+</p>
+
 <H2 id="Modules_link_runtime">22.5 Linking the type table into the application</H2>
 
 
