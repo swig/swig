@@ -127,15 +127,39 @@ struct Dealloc3 {
 %{
 void Dealloc1Destroyer(PyObject *v) {
   SwigPyObject *sobj = (SwigPyObject *) v;
+  PyTypeObject *tp = Py_TYPE(v);
+  if (PyType_IS_GC(tp))
+    PyObject_GC_UnTrack(v);
+  SwigPyObject_ClearWeakRefs(sobj);
+  SWIG_Py_XDECREF(sobj->swigdict);
   Dealloc1 *p = (Dealloc1 *)sobj->ptr;
   delete p;
   Dealloc1CalledCount++;
+  SWIG_Py_XDECREF(sobj->next);
+  if (PyType_IS_GC(tp)) {
+    PyObject_GC_Del(v);
+  } else {
+    PyObject_Free(v);
+  }
+  SWIG_PyType_DeallocRelease(tp);
 }
 void Dealloc2Destroyer(PyObject *v) {
   SwigPyObject *sobj = (SwigPyObject *) v;
+  PyTypeObject *tp = Py_TYPE(v);
+  if (PyType_IS_GC(tp))
+    PyObject_GC_UnTrack(v);
+  SwigPyObject_ClearWeakRefs(sobj);
+  SWIG_Py_XDECREF(sobj->swigdict);
   Dealloc2 *p = (Dealloc2 *)sobj->ptr;
   delete p;
   Dealloc2CalledCount++;
+  SWIG_Py_XDECREF(sobj->next);
+  if (PyType_IS_GC(tp)) {
+    PyObject_GC_Del(v);
+  } else {
+    PyObject_Free(v);
+  }
+  SWIG_PyType_DeallocRelease(tp);
 }
 %}
 

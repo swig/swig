@@ -23,6 +23,27 @@ SWIG_PyNumber_AsPyHash(PyObject *obj) {
   return PyErr_Occurred() ? -1 : result;
 }
 
+/* Visit the instance dict and the chained SwigPyObjects for the cyclic
+   garbage collector. The dict holds arbitrary Python references, such as
+   'obj.attr = obj', which must be visible to the collector. */
+SWIGINTERN int
+SwigPyBuiltin_traverse(PyObject *self, visitproc visit, void *arg) {
+  SwigPyObject *sobj = (SwigPyObject *)self;
+  Py_VISIT(sobj->swigdict);
+  Py_VISIT(sobj->next);
+  return 0;
+}
+
+/* Clear the instance dict to break reference cycles. The chained
+   SwigPyObjects own C/C++ memory and are freed by tp_dealloc, so they
+   are visited but not cleared here. */
+SWIGINTERN int
+SwigPyBuiltin_clear(PyObject *self) {
+  SwigPyObject *sobj = (SwigPyObject *)self;
+  Py_CLEAR(sobj->swigdict);
+  return 0;
+}
+
 SWIGINTERN int
 SwigPyBuiltin_BadInit(PyObject *self, PyObject *SWIGUNUSEDPARM(args), PyObject *SWIGUNUSEDPARM(kwds)) {
   PyObject *tpname = SWIG_PyType_GetFullyQualifiedName(Py_TYPE(self));
@@ -647,6 +668,8 @@ SwigPyBuiltin_destructor_closure(SwigPyWrapperFunction wrapper, const char *wrap
   SwigPyObject *sobj;
   PyTypeObject *tp = Py_TYPE(a);
   sobj = (SwigPyObject *)a;
+  if (PyType_IS_GC(tp))
+    PyObject_GC_UnTrack(a);
   SwigPyObject_ClearWeakRefs(sobj);
   SWIG_Py_XDECREF(sobj->swigdict);
   if (sobj->own) {
