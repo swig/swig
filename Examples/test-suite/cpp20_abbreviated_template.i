@@ -63,11 +63,11 @@ int sum_bare(auto... args) { return (args + ... + 0); }
 int unnamed_bare(auto...) { return 42; }
 
 // Constrained auto parameter pack - the type-constraint applies to the invented template parameter pack.
-int sum_numeric(const Numeric auto&... args) { return (args + ... + 0); }
+int sum_numeric(const Numeric auto&... args) { return int((args + ... + 0)); }
 
 // An ordinary parameter ahead of an auto parameter pack - only the pack is a template parameter, so the
 // wrapped function takes one more parameter than the number of types given to %template.
-int offset_sum(int first, const auto&... rest) { return first + (rest + ... + 0); }
+int offset_sum(int first, const auto&... rest) { return int(first + (rest + ... + 0)); }
 
 // An auto parameter pack followed by another auto parameter.  The pack takes all but the last type given to
 // %template and the last one types the trailing parameter, so the wrapper takes one parameter per type.  A
@@ -77,11 +77,11 @@ int pack_then_one(auto... values, auto last) { return (values + ... + 0) + last;
 
 // Two auto parameter packs - explicitly written template arguments all go to the first, leaving the
 // second empty, so there is no limit on how many the instantiation may give.
-int two_packs(auto... first, auto... second) { return (first + ... + 0) + (second + ... + 0); }
+int two_packs(auto... first, auto... second) { return int((first + ... + 0) + (second + ... + 0)); }
 
 // An auto parameter pack followed by two ordinary auto parameters, so that the boundary between the
 // pack and what follows it is more than one parameter wide.
-int pack_then_two(auto... values, auto a, auto b) { return (values + ... + 0) + a + b; }
+int pack_then_two(auto... values, auto a, auto b) { return int((values + ... + 0) + a + b); }
 
 // An auto parameter pack followed by a plain parameter, which invents no template parameter of its own.
 int pack_then_plain(auto... values, int last) { return int(sizeof...(values)) * 100 + last; }
