@@ -209,3 +209,46 @@ if is_python_builtin():
     delattr(sys.modules[module_name], "read_only_global_class")
   gc.collect()
   swig_check(rogc_ref(), None)
+
+# Test 14 objects in a reference cycle through __dict__ are collected (gh-3632)
+class ChainedSub(Chained):
+  pass
+
+
+def make_chained():
+  Chained()
+
+
+def make_chained_self_cycle():
+  obj = Chained()
+  obj.attr = obj
+
+
+def make_chained_pair_cycle():
+  a, b = Chained(), Chained()
+  a.attr, b.attr = b, a
+
+
+def make_chained_sub_self_cycle():
+  obj = ChainedSub()
+  obj.attr = obj
+
+
+def make_chained_sub_pair_cycle():
+  a, b = ChainedSub(), ChainedSub()
+  a.attr, b.attr = b, a
+
+
+for factory, expected in ((make_chained, 1),
+                          (make_chained_self_cycle, 1),
+                          (make_chained_pair_cycle, 2),
+                          (make_chained_sub_self_cycle, 1),
+                          (make_chained_sub_pair_cycle, 2)):
+  before = cvar.ChainedDestroyedCount
+  factory()
+  gc.collect()
+  swig_check(cvar.ChainedDestroyedCount - before, expected)
+
+if is_python_builtin():
+  Py_TPFLAGS_HAVE_GC = 1 << 14
+  swig_assert(type(Chained).__flags__ & Py_TPFLAGS_HAVE_GC, "Chained is not garbage collected")

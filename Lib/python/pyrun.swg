@@ -1425,11 +1425,6 @@ SWIG_Python_IsRuntimeType(PyTypeObject *type, const char *name) {
   int match = 0;
   PyObject *qualname;
 
-  /* SWIG runtime types do not opt in for garbage collection, so we can cheaply
-     reject most arguments */
-  if (PyType_GetFlags(type) & Py_TPFLAGS_HAVE_GC)
-    return 0;
-
   qualname = SWIG_PyType_GetQualName(type);
   if (qualname) {
     if (PyUnicode_Check(qualname) && PyUnicode_CompareWithASCIIString(qualname, name) == 0) {
@@ -1554,6 +1549,8 @@ SwigPyObject_dealloc(PyObject *v)
   SwigPyObject *sobj = (SwigPyObject *) v;
   PyTypeObject *tp = Py_TYPE(v);
   PyObject *next = sobj->next;
+  if (PyType_IS_GC(tp))
+    PyObject_GC_UnTrack(v);
   /* Release the capsule last as it must outlive the use of the type's data below. It is taken out of the wrapper first,
      so that the destructor wrapper disowning the wrapper does not release it. */
   PyObject *capsule = sobj->capsule;
@@ -2459,11 +2456,21 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
         newobj->capsule = 0;
       }
     } else {
-      newobj = PyObject_New(SwigPyObject, clientdata->pytype);
-      if (newobj) {
-        newobj->swigdict = 0;
-        newobj->weakreflist = 0;
-        newobj->capsule = 0;
+      if (PyType_IS_GC(clientdata->pytype)) {
+        newobj = PyObject_GC_New(SwigPyObject, clientdata->pytype);
+        if (newobj) {
+          newobj->swigdict = 0;
+          newobj->weakreflist = 0;
+          newobj->capsule = 0;
+          PyObject_GC_Track(newobj);
+        }
+      } else {
+        newobj = PyObject_New(SwigPyObject, clientdata->pytype);
+        if (newobj) {
+          newobj->swigdict = 0;
+          newobj->weakreflist = 0;
+          newobj->capsule = 0;
+        }
       }
     }
     if (newobj) {
