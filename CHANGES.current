@@ -209,6 +209,11 @@ Version 4.6.0 (in progress)
             had ended. The proxy classes of an interpreter are now released when the interpreter ends,
             which frees such objects at exit and at the end of a sub-interpreter.
 
+2026-11-30: jschueller
+            #2228 Fix parse error for a template argument containing a
+            boolean && (or 'and') without parentheses, such as
+            'std::enable_if<std::is_standard_layout<T>::value && true>::type'.
+
 2026-11-28: wsfulton
             [Python] Fix a module not sharing SWIG's runtime type data about its wrapped C/C++ types
             with the other modules when it was the first SWIG module imported into a sub-interpreter
