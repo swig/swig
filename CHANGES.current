@@ -7,6 +7,15 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-12: erezgeva
+            [Javascript] #3595 Fix a compile error with -napi when the wrapped code has a global
+            named Init, such as:
+
+              int Init = 0;
+
+            The module initialisation function in the generated code was also called Init. It is
+            now called SWIG_InitializeNapi.
+
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
             were never freed, so their C++ destructors were never called. For example the object in:
