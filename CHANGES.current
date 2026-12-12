@@ -8,6 +8,12 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-12: erezgeva
+            [Javascript] #3590 Fix memory leaks with -jsc. Every JavaScript string converted to a
+            C string, such as for a 'const char *' or 'std::string' parameter, was never freed. The
+            same applied to each string of the array converted by the (int ARGC, char **ARGV)
+            typemap in argcargv.i.
+
+2026-12-12: erezgeva
             [Javascript] #3595 Fix a compile error with -napi when the wrapped code has a global
             named Init, such as:
 

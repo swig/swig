@@ -14,26 +14,27 @@
 
 class JSCString {
 private:
-  std::string _cppString;
-  JSStringRef _JSString = NULL;
+  std::string cpp_string;
+  JSStringRef js_string;
+  JSCString(const JSCString &);
+  JSCString &operator=(const JSCString &);
 public:
-  JSCString(const std::string &_string) : _cppString(_string),
-    _JSString(JSStringCreateWithUTF8CString(_string.c_str())) { }
+  JSCString(const std::string &str) : cpp_string(str), js_string(JSStringCreateWithUTF8CString(str.c_str())) { }
   JSCString(JSContextRef context, JSValueRef ref) {
-    _JSString = JSValueToStringCopy(context, ref, NULL);
-    size_t numChars = JSStringGetMaximumUTF8CStringSize(_JSString);
+    js_string = JSValueToStringCopy(context, ref, NULL);
+    size_t numChars = JSStringGetMaximumUTF8CStringSize(js_string);
     char *stringUTF8 = new char[numChars];
-    JSStringGetUTF8CString(_JSString, stringUTF8, numChars);
-    _cppString = stringUTF8;
+    JSStringGetUTF8CString(js_string, stringUTF8, numChars);
+    cpp_string = stringUTF8;
     delete[] stringUTF8;
   }
   ~JSCString() {
-    if (_JSString != NULL)
-        JSStringRelease(_JSString);
+    if (js_string != NULL)
+      JSStringRelease(js_string);
   }
-  JSStringRef JSString() { return _JSString; }
-  const std::string &cppString() const { return _cppString; }
-  const char *cString() const { return _cppString.c_str(); }
+  JSStringRef JSString() const { return js_string; }
+  const std::string &cppString() const { return cpp_string; }
+  const char *cString() const { return cpp_string.c_str(); }
 };
 
 class JSCShell: public JSShell {
@@ -130,8 +131,8 @@ JSValueRef JSCShell::Print(JSContextRef context, JSObjectRef object,
                            const JSValueRef args[], JSValueRef* ex) {
   if (argc > 0)
   {
-    JSCString messega(context, args[0]);
-    printf("%s\n", messega.cString());
+    JSCString message(context, args[0]);
+    printf("%s\n", message.cString());
   }
 
   return JSValueMakeUndefined(context);
@@ -197,7 +198,6 @@ bool JSCShell::RegisterFunction(JSGlobalContextRef context, JSObjectRef object,
 }
 
 void JSCShell::PrintError(JSContextRef ctx, JSValueRef err) {
-
   JSCString errMsg(ctx, err);
   JSObjectRef errObj = JSValueToObject(ctx, err, 0);
 
