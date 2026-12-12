@@ -123,10 +123,16 @@
    '#ifdef RUBY_TYPED_FREE_IMMEDIATELY' and is simply absent on older Ruby. Ruby
    3.3+ additionally defines TYPED_DATA_EMBEDDED and can store the small, fixed
    size swig_ruby_wrapped_object inside the object slot rather than a separate
-   malloc; that embedding also needs FREE_IMMEDIATELY. */
+   malloc; that embedding also needs FREE_IMMEDIATELY. Ruby 4.1+ additionally
+   requires RUBY_TYPED_THREAD_SAFE_FREE for types with a custom dfree, otherwise
+   the type is never embedded (see rb_gc_data_type_deferred_free_p). */
 #ifdef RUBY_TYPED_FREE_IMMEDIATELY
 # ifdef TYPED_DATA_EMBEDDED
-#  define SWIG_RUBY_TYPED_DATA_FLAGS (RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_EMBEDDABLE)
+#  ifdef RUBY_TYPED_THREAD_SAFE_FREE
+#   define SWIG_RUBY_TYPED_DATA_FLAGS (RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_EMBEDDABLE | RUBY_TYPED_THREAD_SAFE_FREE)
+#  else
+#   define SWIG_RUBY_TYPED_DATA_FLAGS (RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_EMBEDDABLE)
+#  endif
 # else
 #  define SWIG_RUBY_TYPED_DATA_FLAGS (RUBY_TYPED_FREE_IMMEDIATELY)
 # endif
