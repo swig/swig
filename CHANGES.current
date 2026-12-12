@@ -7,6 +7,18 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-12: wsfulton
+            Fix the type of an expression using a non-type template parameter, such as
+            'decltype(N + 1)' for 'template<int N>'. It gave warning 344 and the type was wrapped
+            as an unknown type, such as an opaque pointer in place of an int. An auto variable
+            initialised with such an expression was ignored with warning 346. The type is now
+            deduced from the type of the template parameter, for example as int for both of:
+
+              template<int N> struct T {
+                auto successor() const -> decltype(N + 1) { return N + 1; }
+                static constexpr auto incremented = N + 1;
+              };
+
 2026-12-12: erezgeva
             [Javascript] #3590 Fix memory leaks with -jsc. Every JavaScript string converted to a
             C string, such as for a 'const char *' or 'std::string' parameter, was never freed. The
