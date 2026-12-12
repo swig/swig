@@ -78,6 +78,8 @@ case "$SWIGLANG" in
 					fi
 					if [[ -n "$tool_path" ]] && [[ -d "$tool_path" ]]; then
 						update_path "$tool_path"
+						# update_path changes PATH only for later steps, use this node for npm and node-gyp below too
+						export PATH="$tool_path:$PATH"
 					else
 						$RETRY wget -qO- https://raw.githubusercontent.com/creationix/nvm/v0.33.10/install.sh | bash
 						[ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
@@ -104,6 +106,8 @@ case "$SWIGLANG" in
 					$RETRY npm install -g node-gyp
 				fi
 				$RETRY npm install -g node-addon-api
+				# Download the node headers now, as parallel builds on an empty node-gyp cache all download them and one can read a header another is rewriting
+				$RETRY node-gyp install
 				;;
 			"jsc")
 				$RETRY sudo apt-get -qq install libjavascriptcoregtk-${VER}-dev
