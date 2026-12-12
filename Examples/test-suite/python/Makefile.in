@@ -181,6 +181,9 @@ overload_kwargs.cpptest: override SWIGOPT := $(filter-out -builtin,$(SWIGOPT))
 overload_kwargs_builtin.cpptest: SWIGOPT += -builtin -w511
 overload_kwargs_builtin.cpptest: swig_and_compile_cpp += PY_ABI_VER=
 
+# overload_kwargs_partial pins the mixed-kwargs fallback: positional dispatch with warning 511.
+overload_kwargs_partial.cpptest: SWIGOPT += -w511
+
 # Make sure just python_runtime_data_builtin.i uses the -builtin option. Note: does not use python_runtime_data.list for all steps.
 # PY_ABI_VER is unset for python_runtime_data_builtin before 3.10, as -builtin requires Py_LIMITED_API 3.10 or later
 python_runtime_data.multicpptest: override SWIG_FEATURES := $(filter-out -builtin,$(SWIG_FEATURES))

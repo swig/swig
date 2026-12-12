@@ -3317,6 +3317,30 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * overload_kwargs_state()
+   *
+   * Check kwargs usage across the whole overload chain of n.
+   * Returns 2 when every overload requests kwargs, 1 when only
+   * some do and 0 when none do.
+   * ------------------------------------------------------------ */
+
+  int overload_kwargs_state(Node *n) const {
+    int any = 0;
+    int all = 1;
+    Node *sibl = n;
+    while (Getattr(sibl, "sym:previousSibling"))
+      sibl = Getattr(sibl, "sym:previousSibling");
+    while (sibl) {
+      if (check_kwargs(sibl))
+        any = 1;
+      else
+        all = 0;
+      sibl = Getattr(sibl, "sym:nextSibling");
+    }
+    return all ? 2 : (any ? 1 : 0);
+  }
+
+  /* ------------------------------------------------------------
    * emitLowLevelStubFunction()
    * ------------------------------------------------------------ */
 
@@ -3415,45 +3439,20 @@ public:
     String *tmp = NewString("");
     String *dispatch;
 
-    bool enable_kwargs = !builtin && !builtin_ctor && check_kwargs(n);
-    if (enable_kwargs) {
-      Node *sibl = n;
-      while (Getattr(sibl, "sym:previousSibling"))
-        sibl = Getattr(sibl, "sym:previousSibling");
-      while (sibl) {
-        if (!check_kwargs(sibl)) {
-          enable_kwargs = false;
-          break;
-        }
-        sibl = Getattr(sibl, "sym:nextSibling");
-      }
-      if (!enable_kwargs) {
-        Swig_warning(WARN_LANG_OVERLOAD_KEYWORD,
-                     input_file,
-                     line_number,
-                     "Can't use keyword arguments with overloaded functions (%s) as not all overloads enable them.\n",
-                     Swig_name_decl(n));
-      }
-    } else if (!builtin && !builtin_ctor) {
-      /* Kwargs were not enabled, warn if any overload in the set requested them, e.g. per-overload feature or getter/setter sharing the name. */
-      Node *sibl = n;
-      while (Getattr(sibl, "sym:previousSibling"))
-        sibl = Getattr(sibl, "sym:previousSibling");
-      while (sibl) {
-        if (check_kwargs(sibl)) {
-          Swig_warning(WARN_LANG_OVERLOAD_KEYWORD,
-                       input_file,
-                       line_number,
-                       "Can't use keyword arguments with overloaded functions (%s) as not all overloads enable them.\n",
-                       Swig_name_decl(n));
-          break;
-        }
-        sibl = Getattr(sibl, "sym:nextSibling");
-      }
+    bool enable_kwargs = !builtin && !builtin_ctor && (overload_kwargs_state(n) == 2);
+    if (!builtin && !builtin_ctor && (overload_kwargs_state(n) == 1)) {
+      /* Kwargs were requested for only some overloads in the set, e.g. per-overload feature or getter/setter sharing the name. */
+      Swig_warning(WARN_LANG_OVERLOAD_KEYWORD,
+                   input_file,
+                   line_number,
+                   "Can't use keyword arguments with overloaded functions (%s) as not all overloads enable them.\n",
+                   Swig_name_decl(n));
     }
     const char *dispatch_call;
     /* Note that funpack implies !enable_kwargs when the kwargs feature is uniform across overloads (see above),
-       as the per-overload funpack flag requires !allow_kwargs, so kwargs are never silently dropped below. */
+       as the per-overload funpack flag requires !allow_kwargs, so kwargs are never silently dropped below.
+       Chains with mixed kwargs settings are normalized to positional wrappers in functionWrapper(), keeping the
+       calling convention uniform here as well. */
     if (funpack) {
       dispatch_call = "%s(self, argc, argv);";
     } else if (builtin_ctor) {
@@ -3775,6 +3774,11 @@ public:
       if (!builtin_ctor && !overname)
         allow_kwargs = 0;
     }
+    // When only some overloads in the chain request kwargs, drop kwargs for the whole chain so every overload
+    // wrapper keeps the same positional calling convention as the dispatch wrapper, which falls back to positional
+    // dispatch with warning 511 in this case. Individual overload wrappers are only called from the dispatch wrapper.
+    if (overname && allow_kwargs && overload_kwargs_state(n) == 1)
+      allow_kwargs = 0;
     varargs = emit_isvarargs(l);
 
     String *wname = Copy(wrapper_name);

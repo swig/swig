@@ -92,12 +92,14 @@ SWIG_Python_TypeErrorOccurred(PyObject *obj)
    raised while executing a matched overload (changed, propagate immediately). Per-thread storage is required
    as the GIL is released while the wrapped call runs, so another thread could otherwise increment the count
    between the save and the check in the dispatch wrapper. Where no thread local storage is available the
-   counter degrades to a plain process wide static and the dispatch wrapper retries on any "TypeError",
+   counter degrades to a plain process wide static and the dispatch wrapper retries on any 'TypeError',
    giving up the matched overload distinction rather than silently changing which exception the caller sees.
-   Note that argument conversion itself may run Python code, such as the "index" method for the "i" format
-   or a "typemap(in)" body calling back into Python, and a nested keyword dispatch then increments the count
-   before this overload has matched. That reentrant case is exotic and untested; a conversion "TypeError"
-   there may propagate instead of trying the next overload. */
+   The dispatch wrapper and its overload wrappers are always emitted into the same wrapper file by a single
+   SWIG run, so the per-file 'static' linkage is sufficient: every increment and check for one overload chain
+   touches the same counter. Note that argument conversion itself may run Python code, such as the 'index'
+   method for the 'i' format or a 'typemap(in)' body calling back into Python, and a nested keyword dispatch
+   then increments the count before this overload has matched. That reentrant case is exotic and untested; a
+   conversion 'TypeError' there may propagate instead of trying the next overload. */
 #if defined(_MSC_VER) && !defined(__clang__)
 #define SWIG_PYTHON_PARSE_COUNT_IS_THREAD_LOCAL 1
 static SWIGUNUSED __declspec(thread) unsigned long SWIG_Python_parse_count = 0;
