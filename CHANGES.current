@@ -21,6 +21,11 @@ Version 4.6.0 (in progress)
             right size, and the strings and their array are released with delete[] once copied
             into the Scilab matrix.
 
+2026-12-13: davidcl
+            [Scilab] Fix the arrays allocated when a C++ sequence container of int, double,
+            float, bool or pointers is returned to Scilab. They were allocated with new[] and
+            released with a scalar delete, which is undefined behaviour.
+
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
             were never freed, so their C++ destructors were never called. For example the object in:
