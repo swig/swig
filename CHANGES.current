@@ -24,7 +24,8 @@ Version 4.6.0 (in progress)
 2026-12-13: davidcl
             [Scilab] Fix the arrays allocated when a C++ sequence container of int, double,
             float, bool or pointers is returned to Scilab. They were allocated with new[] and
-            released with a scalar delete, which is undefined behaviour.
+            released with a scalar delete, which is undefined behaviour. The array of the
+            pointer container is now also released when building the Scilab list fails.
 
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
