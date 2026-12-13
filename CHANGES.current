@@ -7,6 +7,10 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-13: davidcl
+            [Scilab] Fix memory leaks and undefined behaviour in the conversions between Scilab
+            matrices and the STL sequence containers.
+
 2026-12-12: wsfulton
             Fix the type of an expression using a non-type template parameter, such as
             'decltype(N + 1)' for 'template<int N>'. It gave warning 344 and the type was wrapped

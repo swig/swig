@@ -33,33 +33,43 @@ SWIG_AsCheck_Sequence_dec(float)(SwigSciObject obj) {
   fragment="SWIG_SciDouble_AsFloatArrayAndSize") {
 
 SWIGINTERN int
-SWIG_AsGet_Sequence_dec(float)(SwigSciObject obj, float **pSequence) {
+SWIG_AsGet_Sequence_dec(float)(SwigSciObject obj, float **pSequence, int *piSize, int *piAllocated) {
   int iMatrixRowCount;
   int iMatrixColCount;
-  int iAllocated;
-  return (SWIG_SciDouble_AsFloatArrayAndSize(pvApiCtx, obj, &iMatrixRowCount, &iMatrixColCount, pSequence, &iAllocated, SWIG_Scilab_GetFuncName()));
+  if (SWIG_SciDouble_AsFloatArrayAndSize(pvApiCtx, obj, &iMatrixRowCount, &iMatrixColCount, pSequence, piAllocated, SWIG_Scilab_GetFuncName()) != SWIG_OK) {
+    return SWIG_ERROR;
+  }
+  if ((iMatrixRowCount > 1) && (iMatrixColCount > 1)) {
+    Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: A float vector is expected.\n"), SWIG_Scilab_GetFuncName(), obj);
+    if (*piAllocated) free(*pSequence);
+    *piAllocated = 0;
+    return SWIG_ERROR;
+  }
+  *piSize = iMatrixRowCount * iMatrixColCount;
+  return SWIG_OK;
+}
+}
+
+%fragment(SWIG_AsRelease_Sequence_frag(float), "header") {
+SWIGINTERN void
+SWIG_AsRelease_Sequence_dec(float)(float *pSequence, int, int iAllocated) {
+  if (iAllocated) free(pSequence);
 }
 }
 
 %fragment(SWIG_AsSize_Sequence_frag(float), "header",
-  fragment="SWIG_SciDouble_AsFloatArrayAndSize") {
+  fragment=SWIG_AsGet_Sequence_frag(float),
+  fragment=SWIG_AsRelease_Sequence_frag(float)) {
 
 SWIGINTERN int
 SWIG_AsSize_Sequence_dec(float)(SwigSciObject obj, int *piSize) {
-  float *pdblMatrix;
-  int iMatrixRowCount;
-  int iMatrixColCount;
-  int iAllocated;
-  if (SWIG_SciDouble_AsFloatArrayAndSize(pvApiCtx, obj, &iMatrixRowCount, &iMatrixColCount, &pdblMatrix, &iAllocated, SWIG_Scilab_GetFuncName()) == SWIG_OK) {
-    if (iAllocated) free(pdblMatrix);
-    if ((iMatrixRowCount > 1) && (iMatrixColCount > 1)) {
-      Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: A float vector is expected.\n"), SWIG_Scilab_GetFuncName(), obj);
-      return SWIG_ERROR;
-    }
-    *piSize = iMatrixRowCount * iMatrixColCount;
-    return SWIG_OK;
-  }
-  return SWIG_ERROR;
+  float *pSequence = NULL;
+  int iAllocated = 0;
+  int iRet;
+  *piSize = 0;
+  iRet = SWIG_AsGet_Sequence_dec(float)(obj, &pSequence, piSize, &iAllocated);
+  SWIG_AsRelease_Sequence_dec(float)(pSequence, *piSize, iAllocated);
+  return iRet;
 }
 }
 

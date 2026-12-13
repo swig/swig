@@ -33,34 +33,43 @@ SWIG_AsCheck_Sequence_dec(bool)(SwigSciObject obj) {
   fragment="SWIG_SciBoolean_AsIntArrayAndSize") {
 
 SWIGINTERN int
-SWIG_AsGet_Sequence_dec(bool)(SwigSciObject obj, int **pSequence) {
+SWIG_AsGet_Sequence_dec(bool)(SwigSciObject obj, int **pSequence, int *piSize, int *piAllocated) {
   int iMatrixRowCount;
   int iMatrixColCount;
-  int iAllocated;
-  return (SWIG_SciBoolean_AsIntArrayAndSize(pvApiCtx, obj, &iMatrixRowCount, &iMatrixColCount, pSequence, &iAllocated, SWIG_Scilab_GetFuncName()));
+  if (SWIG_SciBoolean_AsIntArrayAndSize(pvApiCtx, obj, &iMatrixRowCount, &iMatrixColCount, pSequence, piAllocated, SWIG_Scilab_GetFuncName()) != SWIG_OK) {
+    return SWIG_ERROR;
+  }
+  if ((iMatrixRowCount > 1) && (iMatrixColCount > 1)) {
+    Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: A boolean vector is expected.\n"), SWIG_Scilab_GetFuncName(), obj);
+    if (*piAllocated) free(*pSequence);
+    *piAllocated = 0;
+    return SWIG_ERROR;
+  }
+  *piSize = iMatrixRowCount * iMatrixColCount;
+  return SWIG_OK;
+}
+}
+
+%fragment(SWIG_AsRelease_Sequence_frag(bool), "header") {
+SWIGINTERN void
+SWIG_AsRelease_Sequence_dec(bool)(int *pSequence, int, int iAllocated) {
+  if (iAllocated) free(pSequence);
 }
 }
 
 %fragment(SWIG_AsSize_Sequence_frag(bool), "header",
-  fragment="SWIG_SciBoolean_AsIntArrayAndSize") {
+  fragment=SWIG_AsGet_Sequence_frag(bool),
+  fragment=SWIG_AsRelease_Sequence_frag(bool)) {
 
 SWIGINTERN int
 SWIG_AsSize_Sequence_dec(bool)(SwigSciObject obj, int *piSize) {
-  int *piMatrix;
-  int iMatrixRowCount;
-  int iMatrixColCount;
-  int iAllocated;
-  if (SWIG_SciBoolean_AsIntArrayAndSize(pvApiCtx, obj, &iMatrixRowCount, &iMatrixColCount, &piMatrix, &iAllocated, SWIG_Scilab_GetFuncName()) == SWIG_OK) {
-    if ((iMatrixRowCount > 1) && (iMatrixColCount > 1)) {
-      Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: An integer vector is expected.\n"), SWIG_Scilab_GetFuncName(), obj);
-      if (iAllocated) free(piMatrix);
-      return SWIG_ERROR;
-    }
-    *piSize = iMatrixRowCount * iMatrixColCount;
-    if (iAllocated) free(piMatrix);
-    return SWIG_OK;
-  }
-  return SWIG_ERROR;
+  int *pSequence = NULL;
+  int iAllocated = 0;
+  int iRet;
+  *piSize = 0;
+  iRet = SWIG_AsGet_Sequence_dec(bool)(obj, &pSequence, piSize, &iAllocated);
+  SWIG_AsRelease_Sequence_dec(bool)(pSequence, *piSize, iAllocated);
+  return iRet;
 }
 }
 
