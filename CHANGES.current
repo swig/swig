@@ -14,6 +14,13 @@ Version 4.6.0 (in progress)
             array which was never freed. The array is now converted once per container and
             released when the container conversion completes.
 
+2026-12-13: davidcl
+            [Scilab] Fix the conversion of a C++ sequence container of std::string to a Scilab
+            matrix, which allocated one byte per string and then wrote the whole string into
+            that buffer, corrupting the heap. Each string is now copied into a buffer of the
+            right size, and the strings and their array are released with delete[] once copied
+            into the Scilab matrix.
+
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
             were never freed, so their C++ destructors were never called. For example the object in:

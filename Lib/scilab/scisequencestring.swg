@@ -97,8 +97,12 @@ SWIG_FromCreate_Sequence_dec(std::string)(int size, char ***pSequence) {
 
 SWIGINTERN SwigSciObject
 SWIG_FromSet_Sequence_dec(std::string)(int size, char **pSequence) {
+  int i;
   SwigSciObject obj = SWIG_SciString_FromCharPtrArrayAndSize(pvApiCtx, SWIG_Scilab_GetOutputPosition(), 1, size, pSequence);
-  delete (char **)pSequence;
+  for (i = 0; i < size; i++) {
+    delete[] pSequence[i];
+  }
+  delete[] pSequence;
   return obj;
 }
 }
@@ -115,7 +119,7 @@ SWIG_AsVal_SequenceItem_dec(std::string)(SwigSciObject obj, char **pSequence, in
 
 SWIGINTERN int
 SWIG_From_SequenceItem_dec(std::string)(char **pSequence, int iItemIndex, std::string itemValue) {
-  char *pChar = new char((int) itemValue.size() + 1);
+  char *pChar = new char[itemValue.size() + 1];
   strcpy(pChar, itemValue.c_str());
   pSequence[iItemIndex] = pChar;
   return SWIG_OK;
