@@ -103,9 +103,13 @@ namespace Space {
 std::string declaration;
 %}
 
+// %allowexception is used below, but this %exception has no jump to the 'fail' label some languages add for it, so a dummy one stops an unused label warning
 %exception {
   $action
   declaration = "$fulldecl $decl";
+#if defined(SWIGOCTAVE) || defined(SWIGPERL) || defined(SWIGPYTHON) || defined(SWIGRUBY) || defined(SWIGTCL)
+  if (0) SWIG_fail;
+#endif
 }
 
 %rename(toInt) SpaceNamespace::ABC::operator int;
