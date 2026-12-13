@@ -23,8 +23,16 @@ SWIG_AsCheck_Sequence_dec(ptr)(SwigSciObject obj) {
   fragment="SWIG_ScilabList") {
 
 SWIGINTERN int
-SWIG_AsGet_Sequence_dec(ptr)(SwigSciObject obj, int **piSequence) {
-  return SWIG_GetScilabList(obj, piSequence);
+SWIG_AsGet_Sequence_dec(ptr)(SwigSciObject obj, int **piSequence, int *piSize, int *piAllocated) {
+  *piAllocated = 0;
+  return SWIG_GetScilabListAndSize(obj, piSequence, piSize);
+}
+}
+
+%fragment(SWIG_AsRelease_Sequence_frag(ptr), "header") {
+SWIGINTERN void
+SWIG_AsRelease_Sequence_dec(ptr)(int *, int, int) {
+  // the Scilab list address is borrowed from the Scilab engine
 }
 }
 

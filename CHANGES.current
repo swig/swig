@@ -7,6 +7,13 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-13: davidcl
+            [Scilab] Fix a memory leak converting a Scilab matrix to an STL sequence container.
+            When the matrix elements need a conversion, such as a real matrix to a vector<int>
+            or a string matrix to a vector<string>, the conversion helper allocates a temporary
+            array which was never freed. The array is now converted once per container and
+            released when the container conversion completes.
+
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
             were never freed, so their C++ destructors were never called. For example the object in:

@@ -46,13 +46,9 @@ namespace swig
   template <class T>
   struct SciSequence_Ref
   {
-    SciSequence_Ref(const SwigSciObject& seq, int index)
-      : _seq(seq), _index(index)
+    SciSequence_Ref(const SwigSciObject& seq, void *piSeqAddr, int index)
+      : _seq(seq), _index(index), piSeqAddr(piSeqAddr)
     {
-      if (traits_as_sequence<T>::get(_seq, &piSeqAddr) != SWIG_OK)
-      {
-        throw std::invalid_argument("Cannot get sequence data.");
-      }
     }
 
     operator T () const
@@ -97,14 +93,14 @@ namespace swig
     {
     }
 
-    SwigSciSequence_InputIterator(const SwigSciObject& seq, int index)
-      : _seq(seq), _index(index)
+    SwigSciSequence_InputIterator(const SwigSciObject& seq, void *piSeqAddr, int index)
+      : _seq(seq), _piSeqAddr(piSeqAddr), _index(index)
     {
     }
 
     reference operator*() const
     {
-      return reference(_seq, _index);
+      return reference(_seq, _piSeqAddr, _index);
     }
 
     SciSequence_ArrowProxy<T>
@@ -142,7 +138,7 @@ namespace swig
 
     self operator +(difference_type n) const
     {
-      return self(_seq, _index + n);
+      return self(_seq, _piSeqAddr, _index + n);
     }
 
     self& operator -= (difference_type n)
@@ -153,7 +149,7 @@ namespace swig
 
     self operator -(difference_type n) const
     {
-      return self(_seq, _index - n);
+      return self(_seq, _piSeqAddr, _index - n);
     }
 
     difference_type operator - (const self& ri) const
@@ -169,11 +165,12 @@ namespace swig
     reference
     operator[](difference_type n) const
     {
-      return reference(_seq, _index + n);
+      return reference(_seq, _piSeqAddr, _index + n);
     }
 
   private:
     SwigSciObject _seq;
+    void *_piSeqAddr;
     difference_type _index;
   };
 
@@ -190,25 +187,22 @@ namespace swig
     typedef SwigSciSequence_InputIterator<T, reference> iterator;
     typedef SwigSciSequence_InputIterator<T, const_reference> const_iterator;
 
-    SciSequence_Cont(const SwigSciObject& seq) : _seq(seq)
+    SciSequence_Cont(const SwigSciObject& seq) : _seq(seq), _piSeqAddr(NULL), _iSize(0), _iAllocated(0)
     {
+      if (traits_as_sequence<value_type>::get(_seq, &_piSeqAddr, &_iSize, &_iAllocated) != SWIG_OK)
+      {
+        throw std::invalid_argument("Cannot get sequence data.");
+      }
     }
 
     ~SciSequence_Cont()
     {
+      traits_as_sequence<value_type>::release(_piSeqAddr, _iSize, _iAllocated);
     }
 
     size_type size() const
     {
-      int iSeqSize;
-      if (traits_as_sequence<value_type>::size(_seq, &iSeqSize) == SWIG_OK)
-      {
-        return iSeqSize;
-      }
-      else
-      {
-        return SWIG_ERROR;
-      }
+      return _iSize;
     }
 
     bool empty() const
@@ -218,36 +212,43 @@ namespace swig
 
     iterator begin()
     {
-      return iterator(_seq, 0);
+      return iterator(_seq, _piSeqAddr, 0);
     }
 
     const_iterator begin() const
     {
-      return const_iterator(_seq, 0);
+      return const_iterator(_seq, _piSeqAddr, 0);
     }
 
     iterator end()
     {
-      return iterator(_seq, size());
+      return iterator(_seq, _piSeqAddr, _iSize);
     }
 
     const_iterator end() const
     {
-      return const_iterator(_seq, size());
+      return const_iterator(_seq, _piSeqAddr, _iSize);
     }
 
     reference operator[](difference_type n)
     {
-      return reference(_seq, n);
+      return reference(_seq, _piSeqAddr, n);
     }
 
     const_reference operator[](difference_type n)  const
     {
-      return const_reference(_seq, n);
+      return const_reference(_seq, _piSeqAddr, n);
     }
 
   private:
+    // the sequence data is owned by the container
+    SciSequence_Cont(const SciSequence_Cont&);
+    SciSequence_Cont& operator=(const SciSequence_Cont&);
+
     SwigSciObject _seq;
+    void *_piSeqAddr;
+    int _iSize;
+    int _iAllocated;
   };
 }
 }

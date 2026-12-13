@@ -123,6 +123,16 @@ template<typename T> T inMatrixDims(T *matrix, int nbRow, int nbCol) {
   return inMatrixSize(matrix, nbRow * nbCol);
 }
 
+/*
+ * (T *matrixIn, int matrixInSize, int extra) pattern function
+ * extra is converted after the matrix, so calling this with an invalid
+ * extra checks that the converted matrix argument is released on failure
+ */
+template<typename T> int inMatrixSizeWithExtra(T *matrix, int size, int extra) {
+  (void) matrix;
+  return size + extra;
+}
+
 template<typename T> void outMatrixDims(T **matrixRes, int *nbRowRes, int *nbColRes) {
   int size = 0;
   outMatrixSize(matrixRes, &size);
@@ -145,6 +155,7 @@ template<typename T> void inoutMatrixDims(T *matrix, int nbRow, int nbCol,
 %template(out ## NAME ## MatrixDims) outMatrixDims<TYPE>;
 %template(inout ## NAME ## MatrixDims) inoutMatrixDims<TYPE>;
 %template(in ## NAME ## MatrixSize) inMatrixSize<TYPE>;
+%template(in ## NAME ## MatrixSizeWithExtra) inMatrixSizeWithExtra<TYPE>;
 %template(out ## NAME ## MatrixSize) outMatrixSize<TYPE>;
 %template(inout ## NAME ## MatrixSize) inoutMatrixSize<TYPE>;
 %enddef

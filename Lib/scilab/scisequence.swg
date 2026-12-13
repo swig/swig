@@ -10,6 +10,8 @@
 #define SWIG_AsCheck_Sequence_dec(Type...) %symbol_name(AsCheck_Sequence, Type)
 #define SWIG_AsGet_Sequence_frag(Type...) %fragment_name(AsGet_Sequence, Type)
 #define SWIG_AsGet_Sequence_dec(Type...) %symbol_name(AsGet_Sequence, Type)
+#define SWIG_AsRelease_Sequence_frag(Type...) %fragment_name(AsRelease_Sequence, Type)
+#define SWIG_AsRelease_Sequence_dec(Type...) %symbol_name(AsRelease_Sequence, Type)
 #define SWIG_AsSize_Sequence_frag(Type...) %fragment_name(AsSize_Sequence, Type)
 #define SWIG_AsSize_Sequence_dec(Type...) %symbol_name(AsSize_Sequence, Type)
 #define SWIG_FromCreate_Sequence_frag(Type...) %fragment_name(FromCreate_Sequence, Type)
@@ -37,6 +39,7 @@
 %fragment(SWIG_Traits_Sequence_frag(ptr), "header",
   fragment=SWIG_AsCheck_Sequence_frag(ptr),
   fragment=SWIG_AsGet_Sequence_frag(ptr),
+  fragment=SWIG_AsRelease_Sequence_frag(ptr),
   fragment=SWIG_AsSize_Sequence_frag(ptr),
   fragment=SWIG_FromCreate_Sequence_frag(ptr),
   fragment=SWIG_FromSet_Sequence_frag(ptr),
@@ -49,11 +52,13 @@ namespace swig {
     static int check(SwigSciObject obj) {
       throw std::invalid_argument("The container data type is not supported."); 
     }
-    static int get(SwigSciObject obj, void **sequence) {
+    static int get(SwigSciObject obj, void **sequence, int *size, int *allocated) {
       throw std::invalid_argument("The container data type is not supported."); 
     }
     static int size(SwigSciObject obj, int *size) {
       throw std::invalid_argument("The container data type is not supported."); 
+    }
+    static void release(void *sequence, int size, int allocated) {
     }
   };
   template <typename T> struct traits_from_sequence {
@@ -70,11 +75,14 @@ namespace swig {
     static int check(SwigSciObject obj) {
       return SWIG_AsCheck_Sequence_dec(ptr)(obj);
     }
-    static int get(SwigSciObject obj, void **sequence) {
-      return SWIG_AsGet_Sequence_dec(ptr)(obj, (int **)sequence);
+    static int get(SwigSciObject obj, void **sequence, int *size, int *allocated) {
+      return SWIG_AsGet_Sequence_dec(ptr)(obj, (int **)sequence, size, allocated);
     }
     static int size(SwigSciObject obj, int *size) {
       return SWIG_AsSize_Sequence_dec(ptr)(obj, size);
+    }
+    static void release(void *sequence, int size, int allocated) {
+      SWIG_AsRelease_Sequence_dec(ptr)((int *)sequence, size, allocated);
     }
   };
   template <typename T> struct traits_from_sequence<T*> {
@@ -93,6 +101,7 @@ namespace swig {
     fragment=SWIG_Traits_Sequence_frag(ptr),
     fragment=SWIG_AsCheck_Sequence_frag(CppType),
     fragment=SWIG_AsGet_Sequence_frag(CppType),
+    fragment=SWIG_AsRelease_Sequence_frag(CppType),
     fragment=SWIG_AsSize_Sequence_frag(CppType),
     fragment=SWIG_FromCreate_Sequence_frag(CppType),
     fragment=SWIG_FromSet_Sequence_frag(CppType)) {
@@ -102,11 +111,14 @@ namespace swig {
     static int check(SwigSciObject obj) {
       return SWIG_AsCheck_Sequence_dec(CppType)(obj);
     }
-    static int get(SwigSciObject obj, void **sequence) {
-      return SWIG_AsGet_Sequence_dec(CppType)(obj, (ScilabType **)sequence);
+    static int get(SwigSciObject obj, void **sequence, int *size, int *allocated) {
+      return SWIG_AsGet_Sequence_dec(CppType)(obj, (ScilabType **)sequence, size, allocated);
     }
     static int size(SwigSciObject obj, int *size) {
       return SWIG_AsSize_Sequence_dec(CppType)(obj, size);
+    }
+    static void release(void *sequence, int size, int allocated) {
+      SWIG_AsRelease_Sequence_dec(CppType)((ScilabType *)sequence, size, allocated);
     }
   };
   template <> struct traits_from_sequence<CppType > {

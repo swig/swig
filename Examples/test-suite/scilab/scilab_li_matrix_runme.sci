@@ -35,6 +35,16 @@ function test_inoutMatrix(func, valueType, inoutMatrix, expectedInoutMatrix)
   checkequal(inoutMatrix, expectedInoutMatrix, funcName);
 endfunction
 
+// test a call failing after the matrix argument has been converted
+function test_inMatrixWithExtraError(valueType, inMatrix)
+  funcName = msprintf("in%sMatrixSizeWithExtra", valueType);
+  cmd = msprintf("%s(inMatrix, ""wrong"");", funcName);
+  ierr = execstr(cmd, "errcatch");
+  if ierr == 0 then
+    swigtesterror(msprintf("Error expected in %s", funcName));
+  end
+endfunction
+
 function test_matrix_typemaps(valueType, ..
   expectedOutMatrixDims, expectedOutMatrixSize, ..
   expectedInValue, ..
@@ -46,6 +56,7 @@ function test_matrix_typemaps(valueType, ..
   matrixSize = expectedOutMatrixSize;
   test_inMatrix("MatrixDims", valueType, matrixDims, expectedInValue);
   test_inMatrix("MatrixSize", valueType, matrixSize, expectedInValue);
+  test_inMatrixWithExtraError(valueType, matrixSize);
   test_inoutMatrix("MatrixDims", valueType, matrixDims, expectedInoutMatrixDims);
   test_inoutMatrix("MatrixSize", valueType, matrixSize, expectedInoutMatrixSize);
 endfunction

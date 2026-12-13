@@ -33,35 +33,53 @@ SWIG_AsCheck_Sequence_dec(std::string)(SwigSciObject obj) {
   fragment="SWIG_SciString_AsCharPtrArrayAndSize") {
 
 SWIGINTERN int
-SWIG_AsGet_Sequence_dec(std::string)(SwigSciObject obj, char ***pSequence) {
+SWIG_AsGet_Sequence_dec(std::string)(SwigSciObject obj, char ***pSequence, int *piSize, int *piAllocated) {
   int iRows = 0;
   int iCols = 0;
-  int iAllocated;
-  return (SWIG_SciString_AsCharPtrArrayAndSize(pvApiCtx, obj, &iRows, &iCols, pSequence, &iAllocated, SWIG_Scilab_GetFuncName()));
+  if (SWIG_SciString_AsCharPtrArrayAndSize(pvApiCtx, obj, &iRows, &iCols, pSequence, piAllocated, SWIG_Scilab_GetFuncName()) != SWIG_OK) {
+    return SWIG_ERROR;
+  }
+  if ((iRows > 1) && (iCols > 1)) {
+    Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: A string vector is expected.\n"), SWIG_Scilab_GetFuncName(), obj);
+    if (*piAllocated) {
+      int i;
+      for (i = 0; i < iRows * iCols; i++) {
+        free((*pSequence)[i]);
+      }
+      free(*pSequence);
+    }
+    *piAllocated = 0;
+    return SWIG_ERROR;
+  }
+  *piSize = iRows * iCols;
+  return SWIG_OK;
+}
+}
+
+%fragment(SWIG_AsRelease_Sequence_frag(std::string), "header") {
+SWIGINTERN void
+SWIG_AsRelease_Sequence_dec(std::string)(char **pSequence, int iSize, int iAllocated) {
+  int i;
+  if (iAllocated) {
+    for (i = 0; i < iSize; i++) {
+      free(pSequence[i]);
+    }
+    free(pSequence);
+  }
 }
 }
 
 %fragment(SWIG_AsSize_Sequence_frag(std::string), "header",
-  fragment="SWIG_SciString_AsCharPtrArrayAndSize") {
+  fragment=SWIG_AsGet_Sequence_frag(std::string),
+  fragment=SWIG_AsRelease_Sequence_frag(std::string)) {
 
 SWIGINTERN int
 SWIG_AsSize_Sequence_dec(std::string)(SwigSciObject obj, int *piSize) {
-  char **pstMatrix;
-  int iCols = 0;
-  int iRows = 0;
-  int i;
-  int iAllocated;
-  if (SWIG_SciString_AsCharPtrArrayAndSize(pvApiCtx, obj, &iRows, &iCols, &pstMatrix, &iAllocated, SWIG_Scilab_GetFuncName()) == SWIG_OK) {
-    *piSize = iRows * iCols;
-    if (iAllocated) {
-      for (i = 0; i < *piSize; i++) {
-        free(pstMatrix[i]);
-      }
-      free(pstMatrix);
-    }
-    return SWIG_OK;
-  }
-  return SWIG_ERROR;
+  char **pSequence = NULL;
+  int iAllocated = 0;
+  int iRet = SWIG_AsGet_Sequence_dec(std::string)(obj, &pSequence, piSize, &iAllocated);
+  SWIG_AsRelease_Sequence_dec(std::string)(pSequence, *piSize, iAllocated);
+  return iRet;
 }
 }
 
