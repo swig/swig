@@ -88,7 +88,7 @@ SWIG_FromCreate_Sequence_dec(double)(int size, double **pSequence) {
 SWIGINTERN SwigSciObject
 SWIG_FromSet_Sequence_dec(double)(int size, double *pSequence) {
   SwigSciObject obj = SWIG_SciDouble_FromDoubleArrayAndSize(pvApiCtx, SWIG_Scilab_GetOutputPosition(), 1, size, pSequence);
-  delete (double *)pSequence;
+  delete[] pSequence;
   return obj;
 }
 }

@@ -88,7 +88,7 @@ SWIG_FromCreate_Sequence_dec(bool)(int size, int **pSequence) {
 SWIGINTERN SwigSciObject
 SWIG_FromSet_Sequence_dec(bool)(int size, int *pSequence) {
   SwigSciObject obj = SWIG_SciBoolean_FromIntArrayAndSize(pvApiCtx, SWIG_Scilab_GetOutputPosition(), 1, size, pSequence);
-  delete (int *)pSequence;
+  delete[] pSequence;
   return obj;
 }
 }

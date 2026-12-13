@@ -78,7 +78,7 @@ SWIG_FromSet_Sequence_dec(ptr)(int size, uintptr_t *pSequence) {
       return SWIG_ERROR;
     }
   }
-  delete (int*)pSequence;
+  delete[] pSequence;
   return SWIG_OK;
 }
 }
