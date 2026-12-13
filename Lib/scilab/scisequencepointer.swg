@@ -62,24 +62,28 @@ SWIGINTERN SwigSciObject
 SWIG_FromSet_Sequence_dec(ptr)(int size, uintptr_t *pSequence) {
   SciErr sciErr;
   int *piListAddr;
+  int i;
 
   int iVarOut = SWIG_NbInputArgument(pvApiCtx) + SWIG_Scilab_GetOutputPosition();
+  SwigSciObject iRet = SWIG_OK;
 
   sciErr = createList(pvApiCtx, iVarOut, size, &piListAddr);
   if (sciErr.iErr) {
     printError(&sciErr, 0);
-    return SWIG_ERROR;
+    iRet = SWIG_ERROR;
   }
-
-  for (int i=0; i<size; i++) {
-    sciErr = createPointerInList(pvApiCtx, iVarOut, piListAddr, i + 1, (void *)pSequence[i]);
-    if (sciErr.iErr) {
-      printError(&sciErr, 0);
-      return SWIG_ERROR;
+  else {
+    for (i = 0; i < size; i++) {
+      sciErr = createPointerInList(pvApiCtx, iVarOut, piListAddr, i + 1, (void *)pSequence[i]);
+      if (sciErr.iErr) {
+        printError(&sciErr, 0);
+        iRet = SWIG_ERROR;
+        break;
+      }
     }
   }
   delete[] pSequence;
-  return SWIG_OK;
+  return iRet;
 }
 }
 
