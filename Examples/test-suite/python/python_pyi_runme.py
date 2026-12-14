@@ -23,6 +23,16 @@ for name in ("readonly_value", "constant_value", "untyped_value"):
 m.writable = 5
 swig_check(m.writable, 5)
 
+swig_check(python_pyi.skip_hidden(3), 4)
+swig_check(python_pyi.skip_replaced(3), 6)
+swig_check(python_pyi.skip_visible(3), 3)
+sw = python_pyi.SkipWidget(5)
+swig_check(sw.call(2), 7)
+swig_check(sw.call(2, 3), 10)
+swig_check(python_pyi.SkipWidget.twice(4), 8)
+swig_check(sw.ordinary(9), 9)
+swig_check(sw.internal(2), 3)
+
 with open("python_pyi.pyi") as f:
     source = f.read()
 
@@ -65,6 +75,20 @@ swig_check([decorator.id for decorator in prop.decorator_list], ["property"])
 swig_check(prop.returns.value.id, "typing")
 swig_check(prop.returns.attr, "Any")
 
+# python:stub:skip leaves out the automatic declarations, so the %pythonstubcode ones are the only ones.
+functions = [node.name for node in tree.body if isinstance(node, ast.FunctionDef)]
+swig_assert("skip_hidden" not in functions, "Suppressed function was emitted")
+swig_check(functions.count("skip_replaced"), 1)
+swig_assert("skip_visible" in functions, "Unrelated function disappeared")
+skip_widget = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "SkipWidget")
+swig_assert(not any(isinstance(node, ast.FunctionDef) and node.name == "internal" for node in skip_widget.body), "Suppressed method was emitted")
+for name in ("__init__", "call", "twice", "ordinary"):
+    methods = [node for node in skip_widget.body if isinstance(node, ast.FunctionDef) and node.name == name]
+    swig_check(len(methods), 1)
+method = next(node for node in skip_widget.body if isinstance(node, ast.FunctionDef) and node.name == "call")
+swig_assert(method.args.vararg is None, "Automatic overload catchall was not suppressed")
+swig_check([arg.arg for arg in method.args.args], ["self", "__value", "__extra"])
+
 # The opaque type wrapper class is only ever generated into the .pyi file.
 classes = {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
 if "SWIGTYPE_p_Unwrapped" not in classes:
@@ -88,8 +112,12 @@ if "TYPE_CHECKING" in source:
 
 # The low-level module stub declares everything the module exports, so it must not be marked incomplete.
 with open("_python_pyi.pyi") as f:
-    if "__getattr__" in f.read():
-        raise RuntimeError("_python_pyi.pyi should declare every export instead of a catch-all __getattr__")
+    lowlevel_source = f.read()
+if "__getattr__" in lowlevel_source:
+    raise RuntimeError("_python_pyi.pyi should declare every export instead of a catch-all __getattr__")
+# python:stub:skip only applies to the high-level stub.
+lowlevel = ast.parse(lowlevel_source)
+swig_assert(any(isinstance(node, ast.FunctionDef) and node.name == "skip_hidden" for node in lowlevel.body), "Low-level exports must remain declared")
 
 with open("python_pyi.py") as f:
     py_source = f.read()
