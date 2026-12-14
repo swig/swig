@@ -65,7 +65,9 @@ SWIGINTERN int
 SWIG_AsSize_Sequence_dec(bool)(SwigSciObject obj, int *piSize) {
   int *pSequence = NULL;
   int iAllocated = 0;
-  int iRet = SWIG_AsGet_Sequence_dec(bool)(obj, &pSequence, piSize, &iAllocated);
+  int iRet;
+  *piSize = 0;
+  iRet = SWIG_AsGet_Sequence_dec(bool)(obj, &pSequence, piSize, &iAllocated);
   SWIG_AsRelease_Sequence_dec(bool)(pSequence, *piSize, iAllocated);
   return iRet;
 }

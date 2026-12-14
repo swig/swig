@@ -77,7 +77,9 @@ SWIGINTERN int
 SWIG_AsSize_Sequence_dec(std::string)(SwigSciObject obj, int *piSize) {
   char **pSequence = NULL;
   int iAllocated = 0;
-  int iRet = SWIG_AsGet_Sequence_dec(std::string)(obj, &pSequence, piSize, &iAllocated);
+  int iRet;
+  *piSize = 0;
+  iRet = SWIG_AsGet_Sequence_dec(std::string)(obj, &pSequence, piSize, &iAllocated);
   SWIG_AsRelease_Sequence_dec(std::string)(pSequence, *piSize, iAllocated);
   return iRet;
 }
@@ -87,7 +89,7 @@ SWIG_AsSize_Sequence_dec(std::string)(SwigSciObject obj, int *piSize) {
 
 SWIGINTERN int
 SWIG_FromCreate_Sequence_dec(std::string)(int size, char ***pSequence) {
-  *pSequence = new char*[size];
+  *pSequence = new char*[size]();
   return *pSequence != NULL ? SWIG_OK : SWIG_ERROR;
 }
 }

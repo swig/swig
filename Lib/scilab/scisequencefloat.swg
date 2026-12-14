@@ -65,7 +65,9 @@ SWIGINTERN int
 SWIG_AsSize_Sequence_dec(float)(SwigSciObject obj, int *piSize) {
   float *pSequence = NULL;
   int iAllocated = 0;
-  int iRet = SWIG_AsGet_Sequence_dec(float)(obj, &pSequence, piSize, &iAllocated);
+  int iRet;
+  *piSize = 0;
+  iRet = SWIG_AsGet_Sequence_dec(float)(obj, &pSequence, piSize, &iAllocated);
   SWIG_AsRelease_Sequence_dec(float)(pSequence, *piSize, iAllocated);
   return iRet;
 }
