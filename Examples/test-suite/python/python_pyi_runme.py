@@ -1,6 +1,7 @@
 import ast
 
 import python_pyi
+from swig_test_utils import swig_assert, swig_assert_raises, swig_check
 
 w = python_pyi.Widget(42)
 if w.getId() != 42:
@@ -11,6 +12,16 @@ if python_pyi.OverloadedWidget.create(7).getId() != 7:
     raise RuntimeError("OverloadedWidget.create() returned the wrong value")
 if python_pyi.OverloadedWidget.create(7, 3).getId() != 10:
     raise RuntimeError("OverloadedWidget.create() returned the wrong value for the second overload")
+
+m = python_pyi.Members(42)
+swig_check(m.readonly_value, 43)
+swig_check(m.constant_value, 44)
+swig_check(m.untyped_value, 7)
+for name in ("readonly_value", "constant_value", "untyped_value"):
+    with swig_assert_raises(AttributeError):
+        setattr(m, name, 0)
+m.writable = 5
+swig_check(m.writable, 5)
 
 with open("python_pyi.pyi") as f:
     source = f.read()
@@ -37,6 +48,22 @@ for node in ast.walk(tree):
         for method in node.body:
             if isinstance(method, ast.FunctionDef) and method.name == "create" and method.args.kwarg is None:
                 raise RuntimeError("python_pyi.pyi should declare OverloadedWidget.create with **kwargs")
+
+# Read only members are properties without a setter, annotated with the 'out' type; writable members keep the input type.
+members = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Members")
+for name in ("readonly_value", "constant_value"):
+    prop = next(node for node in members.body if isinstance(node, ast.FunctionDef) and node.name == name)
+    swig_check([decorator.id for decorator in prop.decorator_list], ["property"])
+    swig_check(ast.literal_eval(prop.returns), "int")
+    swig_assert(not any(isinstance(node, ast.AnnAssign) and node.target.id == name for node in members.body))
+prop = next(node for node in members.body if isinstance(node, ast.FunctionDef) and node.name == "readonly_value")
+swig_check(ast.get_docstring(prop), "A read only value.")
+writable = next(node for node in members.body if isinstance(node, ast.AnnAssign) and node.target.id == "writable")
+swig_check(ast.literal_eval(writable.annotation), "typing.Union[int, float]")
+prop = next(node for node in members.body if isinstance(node, ast.FunctionDef) and node.name == "untyped_value")
+swig_check([decorator.id for decorator in prop.decorator_list], ["property"])
+swig_check(prop.returns.value.id, "typing")
+swig_check(prop.returns.attr, "Any")
 
 # The opaque type wrapper class is only ever generated into the .pyi file.
 classes = {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
