@@ -6,6 +6,7 @@ func main() {
 	enums.Bar2(1)
 	enums.Bar3(1)
 	enums.Bar1(1)
+	enums.Bar1(enums.CSP_ITERATION_BWD)
 
 	if enums.GetEnumInstance() != 2 {
 		panic(0)

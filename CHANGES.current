@@ -13,6 +13,20 @@ Version 4.6.0 (in progress)
             into '~'. The text of every language is still kept. Doxygen can then select the
             language when it reads the generated code.
 
+2026-12-14: waj334
+            [Go] #3345 Fix the Go type of the values of an unnamed enum with a typedef name,
+            such as:
+
+              typedef enum { LevelNone, LevelLess } OptLevel;
+              void set_level(OptLevel level);
+
+            The values were an int, so set_level(LevelNone) did not compile in Go without a
+            conversion. They now have the Go type of the enum, OptLevel here, as the values of
+            a named enum do. Code using such a value as an int needs a conversion, such as
+            int(LevelNone).
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2026-12-14: Minavery
             #3244 Fix a Doxygen '///<' comment after the value of a #define, which was ignored.
             The constant now has the comment as its documentation, for example:
