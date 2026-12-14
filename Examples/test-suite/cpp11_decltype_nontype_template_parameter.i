@@ -1,6 +1,6 @@
 %module cpp11_decltype_nontype_template_parameter
 
-// A decltype naming a non-type template parameter names the type the parameter is declared with.
+// A decltype naming a non-type template parameter names the type the parameter is declared with, which also gives the type of an expression using it.
 %inline %{
 template<int N> struct IntParm {
   auto get() const -> decltype(N) { return N; }
@@ -8,6 +8,10 @@ template<int N> struct IntParm {
   typedef decltype(N) value_type;
   value_type typedefed() const { return N; }
   int twice(decltype(N) x) const { return 2 * x; }
+  auto successor() const -> decltype(N + 1) { return N + 1; }
+  auto doubled() const -> decltype(N * 2L) { return N * 2L; }
+  auto parenthesised() const -> decltype((N)) { return N; }
+  static constexpr auto incremented = N + 1;
 };
 
 template<const long N> struct ConstLongParm {
@@ -39,8 +43,9 @@ template<int N> struct HolderParm {
 %}
 #endif
 %inline %{
+int successor_of(int i) { return i + 1; }
 template<int N> struct Undeduced {
-  auto successor() const -> decltype(N + 1) { return N + 1; }
+  auto successor() const -> decltype(successor_of(N)) { return successor_of(N); }
 };
 %}
 

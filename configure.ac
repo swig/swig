@@ -1257,8 +1257,8 @@ fi
 # https://docs.oracle.com/en/java/javase/25/core/restricted-methods.html
 # https://bugs.openjdk.org/browse/JDK-8317242
 if test -n "$JAVA_VERSION_MAJOR" && test "$JAVA_VERSION_MAJOR" -gt 21; then
-    JAVAC_OPTIONS+=" -Xlint:-restricted"
-    JAVAFLAGS+=" --enable-native-access=ALL-UNNAMED"
+    JAVAC_OPTIONS="${JAVAC_OPTIONS} -Xlint:-restricted"
+    JAVAFLAGS="${JAVAFLAGS} --enable-native-access=ALL-UNNAMED"
 fi
 
 AC_SUBST(JAVA)
@@ -2363,10 +2363,10 @@ else
       AC_MSG_CHECKING(for Scilab startup options)
       SCILABOPT="-nwni -nb"
       if test "$SCILAB_VERSION_NO_DOTS" -ge 00050400; then
-        SCILABOPT+=" -noatomsautoload"
+        SCILABOPT="${SCILABOPT} -noatomsautoload"
       fi
       if test "$SCILAB_VERSION_NO_DOTS" -ge 00060000; then
-        SCILABOPT+=" -quit"
+        SCILABOPT="${SCILABOPT} -quit"
       fi
       AC_MSG_RESULT($SCILABOPT)
 

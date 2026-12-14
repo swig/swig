@@ -251,6 +251,10 @@ jobs:
           CSTD: gnu99
           SWIG_FEATURES: -threads
         - SWIGLANG: python
+          VER: '3.15'
+          os: ubuntu-24.04-arm
+          desc: arm64
+        - SWIGLANG: python
           VER: '3.15-dbg'
           CSTD: gnu99
         - SWIGLANG: python

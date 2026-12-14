@@ -11,6 +11,33 @@ Version 4.6.0 (in progress)
             [Scilab] Fix memory leaks and undefined behaviour in the conversions between Scilab
             matrices and the STL sequence containers.
 
+2026-12-12: wsfulton
+            Fix the type of an expression using a non-type template parameter, such as
+            'decltype(N + 1)' for 'template<int N>'. It gave warning 344 and the type was wrapped
+            as an unknown type, such as an opaque pointer in place of an int. An auto variable
+            initialised with such an expression was ignored with warning 346. The type is now
+            deduced from the type of the template parameter, for example as int for both of:
+
+              template<int N> struct T {
+                auto successor() const -> decltype(N + 1) { return N + 1; }
+                static constexpr auto incremented = N + 1;
+              };
+
+2026-12-12: erezgeva
+            [Javascript] #3590 Fix memory leaks with -jsc. Every JavaScript string converted to a
+            C string, such as for a 'const char *' or 'std::string' parameter, was never freed. The
+            same applied to each string of the array converted by the (int ARGC, char **ARGV)
+            typemap in argcargv.i.
+
+2026-12-12: erezgeva
+            [Javascript] #3595 Fix a compile error with -napi when the wrapped code has a global
+            named Init, such as:
+
+              int Init = 0;
+
+            The module initialisation function in the generated code was also called Init. It is
+            now called SWIG_InitializeNapi.
+
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
             were never freed, so their C++ destructors were never called. For example the object in:
@@ -293,6 +320,11 @@ Version 4.6.0 (in progress)
             or when calling its append() method. The object chains the other wrapper to itself, but
             that wrapper and the C++ object it owned were never freed. They are now freed with the
             object.
+
+2026-11-27: davidcl
+            [Scilab] Generate loader.sce, builder.sce and the gateway XML files in the
+            directory set by -outdir, instead of the current directory, like the other
+            language specific files.
 
 2026-11-27: wsfulton
             Bump SWIG_RUNTIME_VERSION to 6 due to a change in the layout of the Python runtime type
@@ -3667,6 +3699,12 @@ Version 4.6.0 (in progress)
             Typemap code that is just "pass" is deprecated and now gives warning 128. Support
             for it will be removed in a future release.
 
+2026-10-05: vadz
+            #2333 #3580 Fix a class deriving from an abstract class being wrongly considered
+            abstract when it overrides a pure virtual function with default arguments without
+            repeating the defaults. No constructors were wrapped for the class, so it could not
+            be created from the target language.
+
 2026-10-05: wsfulton
             [R] Fix reading a char array variable or member, such as 'char [4]' or 'char []', or
             a reference to a char array returned from a function, which failed with an error such
@@ -5239,6 +5277,15 @@ Version 4.6.0 (in progress)
               };
 
             now declares both MakeFoo and value in the stub, after the Foo class body.
+
+2026-09-11: sparcyu
+            [C#] #3495 #3500 Add the 'csnamespace' option of the %module directive. It sets the
+            C# namespace in the interface file, as an alternative to the -namespace command line
+            option, for example:
+
+              %module(csnamespace="Example.Net") example
+
+            The -namespace command line option takes precedence when both are given.
 
 2026-09-06: wsfulton
             [Python] #3528 %feature("python:annotations", "c") no longer generates the PEP 484

@@ -2556,6 +2556,15 @@ static SwigType *nontype_template_parameter_type(String *name) {
   return SwigType_isauto(type) ? SwigType_new_decltype(name) : SwigType_remove_qualifier(Copy(type));
 }
 
+/* The T_* code of non-type template parameter 'name', which the expression grammar would otherwise look up in the
+   symbol table, or 0 when 'name' is not such a parameter.  T_UNKNOWN for 'template<auto N>', whose type is not known. */
+static int nontype_template_parameter_type_code(String *name) {
+  Parm *p = template_parameter_named(name);
+  if (!p || !template_parm_is_nontype(p))
+    return 0;
+  return SwigType_isauto(Getattr(p, "type")) ? T_UNKNOWN : value_type_code(Getattr(p, "type"));
+}
+
 /* The enumerator named by the qualified 'name' when it is 'E::X' for an unscoped enumeration 'E', whose enumerators
    are in the enclosing scope and so are not found by looking 'name' up, or 0 if 'name' is not such a name. */
 static Node *qualified_unscoped_enumerator(String *name) {
@@ -9529,8 +9538,11 @@ etype            : expr {
 expr           : valexpr
                | type %prec EXPR_TYPE {
 		 Node *n;
-		 /* A parameter of a trailing return type being parsed hides anything of the same name outside the function. */
+                 /* A parameter of a trailing return type being parsed hides anything of the same name outside the function, as
+                    a template parameter does outside the template. */
 		 int parm_type_code = trailing_rettype_parm_type_code($type);
+                 if (!parm_type_code)
+                   parm_type_code = nontype_template_parameter_type_code($type);
 		 note_name_in_trailing_rettype($type);
 		 $$ = default_dtype;
 		 $$.val = $type;
