@@ -36,6 +36,11 @@ Version 4.6.0 (in progress)
             language when it reads the generated code.
 
 2026-12-14: vadz
+            [Python] #3585 The slice parameter of the __getitem__, __setitem__ and __delitem__
+            methods of the wrapped sequences, such as std::vector, was annotated as typing.Any in
+            the PEP 484 type hints. It is now annotated as slice.
+
+2026-12-14: vadz
             [C] #3322 Fix the C++ wrapper class of a std::vector, whose get() could not be called
             on a const object. It is now a const member function.
 
