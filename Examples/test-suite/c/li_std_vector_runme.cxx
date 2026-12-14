@@ -13,6 +13,13 @@ int main() {
   assert(ipv.get(0) == &values[0]);
   ipv.set(0, &values[1]);
   assert(*ipv.get(0) == 2);
+  const IntPtrVector &cipv = ipv;
+  assert(cipv.get(0) == &values[1]);
+
+  BoolVector bv;
+  bv.push_back(true);
+  const BoolVector &cbv = bv;
+  assert(cbv.get(0));
 
   IntConstPtrVector icpv;
   icpv.push_back(cp);
