@@ -47,7 +47,9 @@ SWIG_AsGet_Sequence_dec(int)(SwigSciObject obj, int **pSequence, int *piSize, in
   }
   if ((iMatrixRowCount > 1) && (iMatrixColCount > 1)) {
     Scierror(SCILAB_API_ARGUMENT_ERROR, _("%s: Wrong size for input argument #%d: An integer vector is expected.\n"), SWIG_Scilab_GetFuncName(), obj);
-    if (*piAllocated) free(*pSequence);
+    if (*piAllocated) {
+      free(*pSequence);
+    }
     *piAllocated = 0;
     return SWIG_ERROR;
   }
@@ -59,7 +61,9 @@ SWIG_AsGet_Sequence_dec(int)(SwigSciObject obj, int **pSequence, int *piSize, in
 %fragment(SWIG_AsRelease_Sequence_frag(int), "header") {
 SWIGINTERN void
 SWIG_AsRelease_Sequence_dec(int)(int *pSequence, int, int iAllocated) {
-  if (iAllocated) free(pSequence);
+  if (iAllocated) {
+    free(pSequence);
+  }
 }
 }
 

@@ -8,8 +8,10 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-13: davidcl
-            [Scilab] Fix memory leaks and undefined behaviour in the conversions between Scilab
-            matrices and the STL sequence containers.
+            [Scilab] #3637 Fix memory leaks passing a Scilab matrix to a function taking an STL
+            container of int, float or std::string, such as std::vector<int>. A copy of the whole
+            matrix leaked for each element. Also fix heap corruption returning an STL container
+            of std::string, which could crash Scilab when a string was longer than a few characters.
 
 2026-12-12: wsfulton
             Fix the type of an expression using a non-type template parameter, such as

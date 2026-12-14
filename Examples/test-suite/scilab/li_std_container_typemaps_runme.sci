@@ -91,7 +91,9 @@ function testContainer(container)
   testContainerType(container, "int", 1, 2, [1, 2], 3);
   testContainerType(container, "double", 2., 3., [2., 3.], 5.);
   testContainerType(container, "float", 2., 3., [2., 3.], 5.);
-  testContainerType(container, "string", "a", "b", ["a", "b"], "ab");
+  s1 = "a string longer than the smallest heap block";
+  s2 = "another string longer than the smallest heap block";
+  testContainerType(container, "string", s1, s2, [s1, s2], s1 + s2);
   testContainerType(container, "bool", %F, %T, [%F, %T], %T);
   testContainerPtr("vector", 1, 3, 4);
 endfunction
