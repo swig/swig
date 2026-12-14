@@ -72,6 +72,7 @@ csharp_module_namespace.cpptest: CSHARP_NAMESPACE_OPT =
 doxygen_%.cpptest: CSHARPFLAGSSPECIAL = -doc:./$*/$*.xml -nowarn:"CS0419,CS1572,CS1573,CS1574,CS1584,CS1591"
 doxygen_%.cpptest: CSHARPSRCS_EXTRA_RUN = `$(CSHARPCONVERTPATH) $(SCRIPTDIR)/doxygen_checker.cs`
 intermediary_classname.cpptest: SWIGOPT += -dllimport intermediary_classname
+nspace_interface.cpptest: SWIGOPT += -outfile nspace_interface_all.cs
 
 # Rules for the different types of tests
 %.cpptest:

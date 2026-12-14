@@ -13,6 +13,12 @@ Version 4.6.0 (in progress)
             into '~'. The text of every language is still kept. Doxygen can then select the
             language when it reads the generated code.
 
+2026-12-14: pxyn
+            [C#] #3418 Fix the namespace of a class with the interface feature when all the C#
+            code is generated into one file with -outfile and the class is in a namespace, from
+            -namespace or nspace. The class was in the namespace twice, such as NS.NS.Base in
+            place of NS.Base.
+
 2026-12-14: waj334
             [Go] #3345 Fix the Go type of the values of an unnamed enum with a typedef name,
             such as:
