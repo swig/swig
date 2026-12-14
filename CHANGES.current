@@ -8,24 +8,8 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-13: davidcl
-            [Scilab] Fix a memory leak converting a Scilab matrix to an STL sequence container.
-            When the matrix elements need a conversion, such as a real matrix to a vector<int>
-            or a string matrix to a vector<string>, the conversion helper allocates a temporary
-            array which was never freed. The array is now converted once per container and
-            released when the container conversion completes.
-
-2026-12-13: davidcl
-            [Scilab] Fix the conversion of a C++ sequence container of std::string to a Scilab
-            matrix, which allocated one byte per string and then wrote the whole string into
-            that buffer, corrupting the heap. Each string is now copied into a buffer of the
-            right size, and the strings and their array are released with delete[] once copied
-            into the Scilab matrix.
-
-2026-12-13: davidcl
-            [Scilab] Fix the arrays allocated when a C++ sequence container of int, double,
-            float, bool or pointers is returned to Scilab. They were allocated with new[] and
-            released with a scalar delete, which is undefined behaviour. The array of the
-            pointer container is now also released when building the Scilab list fails.
+            [Scilab] Fix memory leaks and undefined behaviour in the conversions between Scilab
+            matrices and the STL sequence containers.
 
 2026-12-12: jschueller, wsfulton
             [Python] #3632 Fix -builtin objects in a reference cycle through their attributes, which
@@ -5988,4 +5972,3 @@ Version 4.6.0 (in progress)
 
             is now annotated -> "bool" rather than
             -> "typing.List[typing.Union[bool, None]]".
-
