@@ -190,11 +190,50 @@ SWIGINTERN PyObject *SWIG_PyStaticMethod_New(PyObject *SWIGUNUSEDPARM(self), PyO
 
 SWIGINTERN int SWIG_mod_exec(PyObject *module);
 
+#ifdef SWIGPYTHON_ABI3T
+
+/* Under abi3t, PyObject is opaque (_Py_OPAQUE_PYOBJECT), so PyModuleDef_Base and
+ * PyModuleDef (which embed PyObject_HEAD) are not declared, and neither is
+ * PyModuleDef_Init()/PyInit_<name>(). The replacement, new in Python 3.15 (PEP 803),
+ * is a PyModExport_<name>() entry point that returns a PySlot[] array directly;
+ * the loader builds the module object itself via PyModule_FromSlotsAndSpec()/
+ * PyModule_Exec(), so this function only has to describe the module, not build it.
+ *
+ * PyABIInfo_VAR() declares a plain static (internal-linkage) variable, so it must
+ * not be placed under the extern "C" below (which applies to a single declaration
+ * only, and a static variable cannot have "C" linkage). */
+PyABIInfo_VAR(SWIG_module_abiinfo);
+
 #ifdef __cplusplus
 extern "C"
 #endif
+SWIGEXPORT
+PySlot *
+SWIG_init_export(void) {
 
-SWIGEXPORT 
+  /* The PySlot_PTR macros are used as, unlike PySlot_FUNC and PySlot_DATA, they do not need C++20 designated initializers. */
+  static struct PySlot SwigSlots[] = {
+    PySlot_PTR(Py_mod_exec, SWIG_mod_exec),
+    PySlot_PTR(Py_mod_abi, &SWIG_module_abiinfo),
+#ifdef SWIGPYTHON_NOGIL
+    PySlot_PTR(Py_mod_gil, Py_MOD_GIL_NOT_USED),
+#endif
+    /* Unlike PyModuleDef.m_methods, PyModExport's slots do not implicitly add
+     * the methods to the module; Py_mod_methods must be supplied explicitly. */
+    PySlot_PTR_STATIC(Py_mod_methods, SwigMethods),
+    /* Not PySlot_END, which is only {0} in early 3.15 headers and so gives -Wmissing-field-initializers */
+    {0, 0, {0}, {0}}
+  };
+
+  return SwigSlots;
+}
+
+#else
+
+#ifdef __cplusplus
+extern "C"
+#endif
+SWIGEXPORT
 PyObject*
 SWIG_init(void) {
 
@@ -222,6 +261,8 @@ SWIG_init(void) {
 
   return PyModuleDef_Init(&SWIG_module);
 }
+
+#endif
 
 SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   PyObject *d, *md, *globals;
@@ -267,8 +308,11 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   /* Fix SwigMethods to carry the callback ptrs when needed */
   SWIG_Python_FixMethods(SwigMethods, swig_const_table, swig_types, swig_type_initial);
 
-#ifdef SWIGPYTHON_NOGIL
+#if defined(SWIGPYTHON_NOGIL) && !defined(SWIGPYTHON_ABI3T)
 #ifdef Py_GIL_DISABLED
+  /* With the free-threaded stable ABI the Py_mod_gil declaration is made statically via the
+   * Py_mod_gil slot in SWIG_init_export() instead, since PyUnstable_Module_SetGIL()
+   * is unavailable under Py_LIMITED_API. */
   PyUnstable_Module_SetGIL(m, Py_MOD_GIL_NOT_USED);
 #endif
 #endif

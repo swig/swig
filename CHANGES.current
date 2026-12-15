@@ -7,6 +7,13 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-15: blowekamp
+            [Python] Support the free threading stable ABI added in Python 3.15 (abi3t, PEP 803).
+            It is used when compiling the wrappers for the free threading build of Python 3.15 or
+            later with Py_TARGET_ABI3T defined, or with Py_LIMITED_API defined. The module is
+            exported with a PyModExport_<module name> function. Use -nogil to declare that the module
+            can run without the GIL. -builtin is not supported with abi3t and gives a compile error.
+
 2026-12-15: wsfulton
             [Java, Python] #3244 Keep the Doxygen language command '\~' in Javadoc comments and
             Python docstrings, as for C#. '\~english' was turned into '~english' and a lone '\~'

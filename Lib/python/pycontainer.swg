@@ -70,14 +70,14 @@ namespace swig {
      */
     static bool back_reference(PyObject* child, PyObject* owner) {
       bool set = false;
-      SwigPyObject* swigThis = SWIG_Python_GetSwigThis(child);
+      PyObject* swigThis = SWIG_Python_GetSwigThisObject(child);
       if (swigThis) {
-        if ((swigThis->own & SWIG_POINTER_OWN) != SWIG_POINTER_OWN) {
+        if ((SWIG_AS_SWIGPYOBJECT(swigThis)->own & SWIG_POINTER_OWN) != SWIG_POINTER_OWN) {
           // Bypass __setattr__, which doesn't allow adding attributes to the classes using the nondynamic feature.
           PyObject *attr = container_owner_attribute();
           set = attr && PyObject_GenericSetAttr(child, attr, owner) != -1;
         }
-        SWIG_Py_DECREF((PyObject *)swigThis);
+        SWIG_Py_DECREF(swigThis);
       }
       return set;
     }
@@ -840,7 +840,7 @@ namespace swig {
     }
 
     static bool is_wrapped(PyObject *obj) {
-      SwigVar_PyObject swigThis = (PyObject *)SWIG_Python_GetSwigThis(obj);
+      SwigVar_PyObject swigThis = SWIG_Python_GetSwigThisObject(obj);
       return swigThis != 0;
     }
 

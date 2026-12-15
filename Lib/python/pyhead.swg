@@ -1,3 +1,12 @@
+/* The free-threaded stable ABI (abi3t, PEP 803) is targeted by defining Py_TARGET_ABI3T, or Py_LIMITED_API with Py_GIL_DISABLED.
+   Python.h then makes PyObject opaque, which needs different code in the SWIG runtime and the module initialization. */
+#if defined(_Py_OPAQUE_PYOBJECT)
+#define SWIGPYTHON_ABI3T
+#if defined(SWIGPYTHON_BUILTIN)
+#error "-builtin is not supported with the free-threaded stable ABI (abi3t)"
+#endif
+#endif
+
 #if !defined(SWIG_NO_HEAPTYPES)
 #if !defined(SWIG_HEAPTYPES)
 #define SWIG_HEAPTYPES
