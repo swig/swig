@@ -7,6 +7,11 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-15: davidcl
+            [Java] No longer warn about the array conversion helpers that an interface does not use.
+            Including arrays_java.i emits the helpers for every primitive type, and gcc warned about
+            each one that went unused, such as SWIG_JavaArrayInDouble, which broke -Werror builds.
+
 2026-12-12: wsfulton
             Fix the type of an expression using a non-type template parameter, such as
             'decltype(N + 1)' for 'template<int N>'. It gave warning 344 and the type was wrapped
