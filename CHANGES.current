@@ -7,9 +7,11 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
-2026-12-13: davidcl
-            [Scilab] Fix memory leaks and undefined behaviour in the conversions between Scilab
-            matrices and the STL sequence containers.
+2026-12-15: davidcl
+            [Scilab] Fix the conversions between Scilab matrices and the STL sequence containers,
+            which leaked the converted elements, wrote a std::string into a one byte buffer and
+            freed output arrays the wrong way. The fixed size C array typemaps no longer trigger
+            the gcc int-in-bool-context and sign-compare warnings, which broke -Werror builds.
 
 2026-12-12: wsfulton
             Fix the type of an expression using a non-type template parameter, such as
