@@ -48,6 +48,12 @@ int someVar=42;
  */
 #define CONSTANT_VALUE_TWO_LINE 5353
 
+#define CONSTANT_VALUE_AFTER 6464 ///< The constant post-comment
+
+#define MACRO_WITH_ARG(x) x // the next post-comment is still a C comment
+#define CONSTANT_VALUE_AFTER_TWO_LINE 7575 /**< A two line
+                                            *   constant post-comment */
+
 /// SomeAnotherClass description
 class SomeAnotherClass
 {

@@ -125,6 +125,15 @@ void function9(int) {
 } 
 
 /**
+ * \~english
+ * Comment in English
+ * \sa function2 function5(int), function4
+ */
+void function10()
+{
+}
+
+/**
  * Comment at the end of file should be ignored.
  */
 %}

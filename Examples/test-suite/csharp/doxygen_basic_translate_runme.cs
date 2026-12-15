@@ -22,6 +22,7 @@ public class doxygen_basic_translate_runme {
         runme.test_atan2();
         runme.test_function8();
         runme.test_function9();
+        runme.test_function10();
   }
 
   public doxygen_basic_translate_runme()
@@ -134,5 +135,16 @@ public class doxygen_basic_translate_runme {
   public void test_function9()
   {
     _checker.checkObject(doxygen_checker.CodeType.MEMBER, "function9(System.Int32)", "summary", 0, "Test unnamed argument");
+  }
+
+  public void test_function10()
+  {
+    _checker.checkText(doxygen_checker.CodeType.MEMBER, "function10", @"
+             \~english
+             Comment in English
+             ");
+    _checker.checkObjectAttribute(doxygen_checker.CodeType.MEMBER, "function10", "seealso", 0, "cref", "M:doxygen_basic_translateNamespace.doxygen_basic_translate.function2");
+    _checker.checkObjectAttribute(doxygen_checker.CodeType.MEMBER, "function10", "seealso", 1, "cref", "M:doxygen_basic_translateNamespace.doxygen_basic_translate.function5(System.Int32)");
+    _checker.checkObjectAttribute(doxygen_checker.CodeType.MEMBER, "function10", "seealso", 2, "cref", "M:doxygen_basic_translateNamespace.doxygen_basic_translate.function4");
   }
 }

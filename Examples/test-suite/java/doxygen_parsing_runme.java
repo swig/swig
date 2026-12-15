@@ -164,6 +164,15 @@ public class doxygen_parsing_runme {
                 " A two line \n" +
                 " constant comment \n" +
     		"");
+    wantedComments.put("doxygen_parsing.doxygen_parsingConstants.CONSTANT_VALUE_AFTER",
+    		"The constant post-comment\n" +
+    		"");
+    wantedComments.put("doxygen_parsing.doxygen_parsingConstants.CONSTANT_VALUE_AFTER_TWO_LINE",
+    		"A two line\n" +
+    		"<br>\n" +
+    		"\n" +
+    		" constant post-comment\n" +
+    		"");
     wantedComments.put("doxygen_parsing.Foo1636.getGroupmember1()",
 	        "groupmember1 description");
     wantedComments.put("doxygen_parsing.Foo1636.setGroupmember1(int)",

@@ -81,6 +81,13 @@ Test unnamed argument
 :param baz: Description of baz"""
 )
 
+comment_verifier.check(inspect.getdoc(doxygen_basic_translate.function10),
+    """\
+~english
+Comment in English
+See also: function2 function5(int), function4"""
+)
+
 comment_verifier.check(inspect.getdoc(doxygen_basic_translate.Atan2),
     """\
 Multiple parameters test.

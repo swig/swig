@@ -7,6 +7,19 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-14: Minavery
+            #3244 Fix a Doxygen '///<' comment after the value of a #define, which was ignored.
+            The constant now has the comment as its documentation, for example:
+
+              #define VAL_AM_RDO 0x01u ///< Read only files in the directory
+
+2026-12-14: Minavery
+            [C#] #3244 Fix the C# comments for a Doxygen '@see' or '\sa' naming more than one
+            entity, such as '@see Foo, Bar'. It gave one <seealso> element for 'Foo, Bar', or just
+            one for 'foo' in '@see foo(int), bar', and now gives one for each name. Also keep the
+            Doxygen language command '\~', as in '\~english', which was turned into '~english'.
+            Doxygen can then still select the language when it reads the generated C# code.
+
 2026-12-13: davidcl
             [Scilab] #3637 Fix memory leaks passing a Scilab matrix to a function taking an STL
             container of int, float or std::string, such as std::vector<int>. A copy of the whole
