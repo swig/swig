@@ -1664,6 +1664,7 @@ state1:
       if ((isspace(c) || (!isidchar(c)))) {
         Clear(value);
         Clear(comment);
+        comment_style = 0;
         if (c == '\n') {
           Ungetc(c, s);
           state = 50;
@@ -1783,10 +1784,9 @@ state1:
               if (!checkpp_id(v1)) {
                 if (Len(comment) == 0)
                   Printf(ns, "%%constant %s = %s;\n", Getattr(m, kpp_name), v1);
-                else if (comment_style == 1) {
+                else if (comment_style == 1)
                   Printf(ns, "%%constant %s = %s; //%s\n", Getattr(m, kpp_name), v1, comment);
-                  comment_style = 0;
-                } else
+                else
                   Printf(ns, "%%constant %s = %s; /*%s*/\n", Getattr(m, kpp_name), v1, comment);
                 cpp_lines--;
               }
