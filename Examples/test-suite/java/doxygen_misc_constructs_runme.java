@@ -237,7 +237,7 @@ public class doxygen_misc_constructs_runme {
                        " 'd:'. Escaping works: d:\\xyz\\qwe\\myfile. Unix\n" +
                        " paths of course have no such problems: /xyz/qwe/myfile\n" +
                        " Commands for escaped symbols:\n" +
-                       " $ @ \\ &amp; ~ &lt; &gt; # % &quot; . :: @text ::text" +
+                       " $ @ \\ &amp; \\~ &lt; &gt; # % &quot; . :: @text ::text" +
     		"\n");
 
    wantedComments.put("doxygen_misc_constructs.doxygen_misc_constructs.backslashC()",

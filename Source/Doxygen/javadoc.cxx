@@ -81,7 +81,7 @@ void JavaDocConverter::fillStaticTables() {
   tagHandlers["&"] = make_pair(&JavaDocConverter::handleTagChar, "&amp;");
   tagHandlers["#"] = make_pair(&JavaDocConverter::handleTagChar, "");
   tagHandlers["%"] = make_pair(&JavaDocConverter::handleTagChar, "");
-  tagHandlers["~"] = make_pair(&JavaDocConverter::handleTagChar, "");
+  tagHandlers["~"] = make_pair(&JavaDocConverter::handleTagChar, "\\~");
   tagHandlers["\""] = make_pair(&JavaDocConverter::handleTagChar, "&quot;");
   tagHandlers["."] = make_pair(&JavaDocConverter::handleTagChar, "");
   tagHandlers["::"] = make_pair(&JavaDocConverter::handleTagChar, "");

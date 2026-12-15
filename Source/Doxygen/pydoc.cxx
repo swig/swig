@@ -245,7 +245,7 @@ void PyDocConverter::fillStaticTables() {
   tagHandlers["&"] = make_handler(&PyDocConverter::handleTagChar);
   tagHandlers["#"] = make_handler(&PyDocConverter::handleTagChar);
   tagHandlers["%"] = make_handler(&PyDocConverter::handleTagChar);
-  tagHandlers["~"] = make_handler(&PyDocConverter::handleTagChar);
+  tagHandlers["~"] = make_handler(&PyDocConverter::handleTagChar, "\\~");
   tagHandlers["\""] = make_handler(&PyDocConverter::handleTagChar);
   tagHandlers["."] = make_handler(&PyDocConverter::handleTagChar);
   tagHandlers["::"] = make_handler(&PyDocConverter::handleTagChar);
@@ -654,8 +654,11 @@ void PyDocConverter::handleTagMessage(DoxygenEntity &tag, std::string &translate
   handleParagraph(tag, translatedComment);
 }
 
-void PyDocConverter::handleTagChar(DoxygenEntity &tag, std::string &translatedComment, const std::string &) {
-  translatedComment += tag.typeOfEntity;
+void PyDocConverter::handleTagChar(DoxygenEntity &tag, std::string &translatedComment, const std::string &arg) {
+  if (arg.size())
+    translatedComment += arg;
+  else
+    translatedComment += tag.typeOfEntity;
 }
 
 void PyDocConverter::handleTagIf(DoxygenEntity &tag, std::string &translatedComment, const std::string &arg) {

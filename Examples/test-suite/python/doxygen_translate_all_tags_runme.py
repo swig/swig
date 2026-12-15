@@ -314,6 +314,6 @@ This will only appear in XML
 
 
 Here goes test of symbols:
-$ @ \ & ~ < > # % " . ::
+$ @ \ & \~ < > # % " . ::
 
 And here goes simple text""")

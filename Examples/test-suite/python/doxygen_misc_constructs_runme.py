@@ -93,7 +93,7 @@ double quotes: "d:\xyz\qwe\myfile", "@something". Single quotes do not help:
 'd:'. Escaping works: d:\xyz\qwe\myfile. Unix
 paths of course have no such problems: /xyz/qwe/myfile
 Commands for escaped symbols:
-$ @ \ & ~ < > # % " . :: @text ::text"""
+$ @ \ & \~ < > # % " . :: @text ::text"""
 )
 
 comment_verifier.check(inspect.getdoc(doxygen_misc_constructs.backslashC),

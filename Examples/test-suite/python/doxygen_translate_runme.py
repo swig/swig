@@ -128,7 +128,7 @@ Version: 0.0.0.2
 Warning: This is senseless!
 
 Here goes test of symbols:
-$ @ \ & ~ < > # % " . ::
+$ @ \ & \~ < > # % " . ::
 
 And here goes simple text"""
 )

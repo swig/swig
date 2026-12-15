@@ -81,6 +81,12 @@ a <a href="https://developers.google.com/open-source/gsoc/2008/">Google Summer o
 Code</a> proposal from Summer 2008.  
 </p>
 
+<p id="Doxygen_language_filter">
+Javadoc, Pydoc and the C# XML documentation have no way to mark the human language of the text.
+So Doxygen's language filter, such as <tt>\~english</tt> or <tt>\~</tt>, is kept as it is in the generated comments, together with the text for every language.
+Doxygen can then still select the language when it reads the generated code, for Python with its <tt>PYTHON_DOCSTRING</tt> option set to <tt>NO</tt>.
+</p>
+
 <H2 id="Doxygen_file_preparation">20.2 Preparations</H2>
 
 
@@ -796,7 +802,7 @@ Here is the list of all Doxygen tags and the description of how they are transla
 </tr>
 <tr>
 <td>\~</td>
-<td>prints ~ char</td>
+<td>kept as \~, see the <a href="#Doxygen_language_filter">language filter</a></td>
 </tr>
 <tr>
 <td>\&lt;</td>
@@ -1391,7 +1397,7 @@ Here is the list of all Doxygen tags and the description of how they are transla
 </tr>
 <tr>
 <td>\~</td>
-<td>prints ~ char</td>
+<td>kept as \~, see the <a href="#Doxygen_language_filter">language filter</a></td>
 </tr>
 <tr>
 <td>\&lt;</td>
@@ -1901,7 +1907,7 @@ Here is the list of all Doxygen tags and the description of how they are transla
 </tr>
 <tr>
 <td>\~</td>
-<td>prints ~ char</td>
+<td>kept as \~, see the <a href="#Doxygen_language_filter">language filter</a></td>
 </tr>
 <tr>
 <td>\&lt;</td>

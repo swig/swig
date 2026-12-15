@@ -134,6 +134,16 @@ void function10()
 }
 
 /**
+ * \~english Comment in English.
+ * \~german Kommentar auf Deutsch.
+ * \~french Commentaire en francais.
+ * \~ Comment in all languages.
+ */
+void function11()
+{
+}
+
+/**
  * Comment at the end of file should be ignored.
  */
 %}

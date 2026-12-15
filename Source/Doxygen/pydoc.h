@@ -65,6 +65,7 @@ protected:
 
   /*
    * Print the name of tag to the output, used for escape-commands
+   * arg - the text to print instead, if provided
    */
   void handleTagChar(DoxygenEntity &tag, std::string &translatedComment, const std::string &arg);
 

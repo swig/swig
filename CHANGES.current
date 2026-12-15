@@ -7,6 +7,12 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-15: wsfulton
+            [Java, Python] #3244 Keep the Doxygen language command '\~' in Javadoc comments and
+            Python docstrings, as for C#. '\~english' was turned into '~english' and a lone '\~'
+            into '~'. The text of every language is still kept. Doxygen can then select the
+            language when it reads the generated code.
+
 2026-12-14: Minavery
             #3244 Fix a Doxygen '///<' comment after the value of a #define, which was ignored.
             The constant now has the comment as its documentation, for example:

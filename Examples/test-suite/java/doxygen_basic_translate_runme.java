@@ -94,13 +94,19 @@ public class doxygen_basic_translate_runme {
 		" Test unnamed argument\n" +
 		"");    
     wantedComments.put("doxygen_basic_translate.doxygen_basic_translate.function10()",
-		"~english\n" +
+		"\\~english\n" +
 		"<br>\n" +
 		"\n" +
 		"Comment in English\n" +
 		"<br>\n" +
 		"\n" +
 		"@see function2 function5(int), function4\n" +
+		"");
+    wantedComments.put("doxygen_basic_translate.doxygen_basic_translate.function11()",
+		"\\~english Comment in English.<br>\n" +
+		"\\~german Kommentar auf Deutsch.<br>\n" +
+		"\\~french Commentaire en francais.<br>\n" +
+		"\\~ Comment in all languages.\n" +
 		"");
 
     // and ask the parser to check comments for us

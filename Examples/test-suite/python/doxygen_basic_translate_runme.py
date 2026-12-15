@@ -82,10 +82,16 @@ Test unnamed argument
 )
 
 comment_verifier.check(inspect.getdoc(doxygen_basic_translate.function10),
-    """\
-~english
+    r"""\~english
 Comment in English
 See also: function2 function5(int), function4"""
+)
+
+comment_verifier.check(inspect.getdoc(doxygen_basic_translate.function11),
+    r"""\~english Comment in English.
+\~german Kommentar auf Deutsch.
+\~french Commentaire en francais.
+\~ Comment in all languages."""
 )
 
 comment_verifier.check(inspect.getdoc(doxygen_basic_translate.Atan2),
