@@ -1976,8 +1976,8 @@ private:
     Node *parent = parentNode(n);
 
     if (Getattr(parent, "unnamed")) {
-      char *tdname = GetChar(parent, "tdname");
-      if (tdname && strlen(tdname)) {
+      String *tdname = Getattr(parent, "tdname");
+      if (tdname && Len(tdname)) {
         // Use the typedef as the typename.
         Setattr(n, "type", tdname);
       } else {
