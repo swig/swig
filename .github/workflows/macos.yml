@@ -137,6 +137,8 @@ jobs:
         - SWIGLANG: go
           VER: '1.26'
         - SWIGLANG: lua
+        - SWIGLANG: rust
+          continue-on-error: true
         - SWIGLANG: perl5
         - SWIGLANG: tcl
       # Run all of them, as opposed to aborting when one fails
@@ -276,6 +278,9 @@ jobs:
                 echo "$go_dir" >> $GITHUB_PATH
                 ;;
               esac
+            fi
+            if test "$SWIGLANG" = 'rust'; then
+              rustc --version
             fi
           fi
 
