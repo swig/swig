@@ -26,6 +26,8 @@
 
 %fragment("stdbool_inc", "cheader") {#include <stdbool.h>}
 
+#define %proxycode %insert("proxycode")
+
 // Extra typemap attributes used to allow using a fragment needed only by bool.
 %define no_attrs %enddef
 %define bool_attrs , fragment="stdbool_inc" %enddef

@@ -1377,8 +1377,7 @@ public:
     if (!cxxcode || *Char(cxxcode) != '\n')
       Append(cxx_wrappers_.sect_decls, "\n");
     if (cxxcode) {
-      Replaceall(cxxcode, "$cxxclassname", classname);
-      Replaceall(cxxcode, "$cclassptrname", get_c_class_ptr(n));
+      replace_class_variables(cxxcode, n);
       Append(cxx_wrappers_.sect_decls, cxxcode);
     }
 
@@ -1386,6 +1385,17 @@ public:
     dtor_wname_ = NULL;
     has_copy_ctor_ = false;
     conversion_decls_ = NewHash();
+  }
+
+  // Return the class node or NULL if no C++ wrapper is generated for the class.
+  Node *get_class_node() const {
+    return class_node_;
+  }
+
+  // Replace the special variables for the names of the class in the code added to its C++ wrapper.
+  static void replace_class_variables(String *code, Node *n) {
+    Replaceall(code, "$cxxclassname", Getattr(n, "sym:name"));
+    Replaceall(code, "$cclassptrname", get_c_class_ptr(n));
   }
 
   // Get indentation used inside this class declaration.
@@ -1885,7 +1895,14 @@ public:
    * C()
    * ----------------------------------------------------------------------------- */
 
-  C() : empty_string(NewString("")), ns_cxx(NULL), ns_prefix(NULL), module_name(NULL), outfile_h(NULL), cxx_class_wrapper_(NULL) {
+  C() :
+    empty_string(NewString("")),
+    ns_cxx(NULL),
+    ns_prefix(NULL),
+    module_name(NULL),
+    outfile_h(NULL),
+    current_output(output_wrapper_decl),
+    cxx_class_wrapper_(NULL) {
     UseWrapperSuffix = 1;
   }
 
@@ -3670,6 +3687,29 @@ public:
       Delete(struct_def);
     }
     return SWIG_OK;
+  }
+
+  /* ---------------------------------------------------------------------
+   * insertDirective()
+   * --------------------------------------------------------------------- */
+
+  virtual int insertDirective(Node *n) {
+    int ret = SWIG_OK;
+    String *code = Getattr(n, "code");
+    String *section = Getattr(n, "section");
+
+    if (!ImportMode && (Cmp(section, "proxycode") == 0)) {
+      Node *class_node = cxx_class_wrapper_ ? cxx_class_wrapper_->get_class_node() : NULL;
+      if (class_node) {
+        Swig_typemap_replace_embedded_typemap(code, n);
+        CxxClassWrapper::replace_class_variables(code, class_node);
+        int offset = Len(code) > 0 && *Char(code) == '\n' ? 1 : 0;
+        Printv(cxx_wrappers_.sect_decls, Char(code) + offset, "\n", NIL);
+      }
+    } else {
+      ret = Language::insertDirective(n);
+    }
+    return ret;
   }
 
   /* ---------------------------------------------------------------------

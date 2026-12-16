@@ -7,6 +7,19 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-16: wsfulton
+            [C] Add the %proxycode directive for adding C++ code to a C++ wrapper class, such as:
+
+              %extend Point {
+              %proxycode %{
+                int squared_length() const { return dot(*this); }
+              %}
+              }
+
+            A class can only have one cxxcode typemap, so a class using it in the SWIG library
+            could not be extended with it too. %proxycode can be used any number of times for
+            one class, also together with the cxxcode typemap.
+
 2026-12-15: wsfulton
             [Java, Python] #3244 Keep the Doxygen language command '\~' in Javadoc comments and
             Python docstrings, as for C#. '\~english' was turned into '~english' and a lone '\~'

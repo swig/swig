@@ -49,6 +49,7 @@
 <li><a href="#C_cxx_wrappers">C++ Wrappers</a>
 <ul>
 <li><a href="#C_additional_possibilities">Additional customization possibilities</a>
+<li><a href="#C_proxycode">Class extension with %proxycode</a>
 <li><a href="#C_exception_handling">C++ exception handling</a>
 </ul>
 </ul>
@@ -749,7 +750,7 @@ SwigObj* MyClass_do(SwigObj *carg1) {
   </tr>
   <tr>
       <td><tt>cxxcode</tt></td>
-      <td>May contain arbitrary code that will be injected in the declaration of the C++ wrapper class corresponding to the given type. Ignored for non-class types. The special variable <tt>$cxxclassname</tt> is replaced with the name of the class inside this typemap expansion and <tt>$cclassptrname</tt> is replaced with the name of the pointer type used to represent the class in C wrapper functions.
+      <td>May contain arbitrary code that will be injected in the declaration of the C++ wrapper class corresponding to the given type. Ignored for non-class types. The special variable <tt>$cxxclassname</tt> is replaced with the name of the class inside this typemap expansion and <tt>$cclassptrname</tt> is replaced with the name of the pointer type used to represent the class in C wrapper functions. A class has just one <tt>cxxcode</tt> typemap, so use it for code common to all the types that the typemap matches and <a href="#C_proxycode"><tt>%proxycode</tt></a> to extend a class.
       </td>
   </tr>
 </table>
@@ -1346,7 +1347,84 @@ The following features are taken into account when generating C++ wrappers:
   <li><tt>cxxignore</tt> May be set to skip generation of C++ wrappers for the given function or class, while still generating C wrappers for them.</li>
 </ul>
 
-<H3 id="C_exception_handling">40.8.2 C++ exception handling</H3>
+<H3 id="C_proxycode">40.8.2 Class extension with %proxycode</H3>
+
+
+<p>
+The <tt>%proxycode</tt> directive adds C++ code to the C++ wrapper class. It is a macro for
+<tt>%insert("proxycode")</tt>, see <a href="SWIG.html#SWIG_nn42">Code insertion block</a>, and is used inside a class or
+inside <tt>%extend</tt>. Unlike the <tt>cxxcode</tt> typemap, it can be used any number of times for one class, such as
+to extend a class from the SWIG library. Both can be used for the same class. For example:
+</p>
+
+<div class="code"><pre>
+%module example
+
+%inline %{
+template &lt;typename T&gt; struct Point {
+  T x;
+  T y;
+  T dot(const Point &amp;other) const { return x * other.x + y * other.y; }
+};
+%}
+
+%extend Point {
+%proxycode %{
+  $typemap(ctype, T) squared_length() const { return dot(*this); }
+%}
+%proxycode %{
+  static $cxxclassname origin() {
+    $cxxclassname point;
+    point.x(0);
+    point.y(0);
+    return point;
+  }
+%}
+}
+
+%template(PointInt) Point&lt;int&gt;;
+</pre></div>
+
+<p>
+generates this C++ wrapper class:
+</p>
+
+<div class="targetlang"><pre>
+class PointInt {
+public:
+  ...
+  int dot(PointInt const &amp; other) const;
+  int squared_length() const { return dot(*this); }
+
+  static PointInt origin() {
+    PointInt point;
+    point.x(0);
+    point.y(0);
+    return point;
+  }
+  ...
+};
+</pre></div>
+
+<p>
+The code is added to the public section of the class, after the declarations of the members that precede the directive
+in the interface file. The members added with <tt>%extend</tt> follow those of the class itself.
+</p>
+
+<p>
+The special variables <tt>$cxxclassname</tt> and <tt>$cclassptrname</tt> are expanded as in the <tt>cxxcode</tt>
+typemap and template parameters are replaced by their arguments. The
+<a href="Typemaps.html#Typemaps_special_macro_typemap">$typemap</a> special variable macro gives the code of a typemap,
+such as the C type of <tt>T</tt> above. It is an error if there is no such typemap for the type, as for
+<tt>cxxouttype</tt> and <tt>int</tt>.
+</p>
+
+<p>
+The directive is ignored outside a class and for a class without a C++ wrapper class, such as when wrapping C code, with
+<tt>-nocxx</tt> or with the <tt>cxxignore</tt> feature.
+</p>
+
+<H3 id="C_exception_handling">40.8.3 C++ exception handling</H3>
 
 
 <p>
