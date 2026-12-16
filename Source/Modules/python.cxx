@@ -50,6 +50,8 @@ static String *shadow_begin = 0;
 static Hash *shadow_imports = 0;
 static String *shadow_after_begin = 0;
 static String *shadow_stubs = 0;
+static String *shadow_nspaces = 0;
+static Hash *python_nspaces = 0;
 static Hash *builtin_getset = 0;
 static Hash *builtin_closures = 0;
 static Hash *class_members = 0;
@@ -109,6 +111,15 @@ static int nogil = 0;
 static int pyi_stub = 0;
 static String *pyi_filename = 0;
 static int typehints = 0;
+
+static String *python_nspace_mangle(const String *nspace, const String *name) {
+  if (!nspace)
+    return Copy(name);
+  String *mangled = Copy(nspace);
+  Replaceall(mangled, NSPACE_SEPARATOR, "_");
+  Printv(mangled, "_", name, NIL);
+  return mangled;
+}
 
 /* flags for the make_autodoc function */
 namespace {
@@ -791,6 +802,8 @@ public:
       shadow_imports = NewHash();
       shadow_after_begin = NewString("");
       shadow_stubs = NewString("");
+      shadow_nspaces = NewString("");
+      python_nspaces = NewHash();
 
       Swig_register_filebyname("shadow", shadow_code);
       Swig_register_filebyname("python", shadow_code);
@@ -1007,6 +1020,9 @@ public:
                                       : "";
       Replaceall(shadow_code, "$swigdispatchhelper", dispatch_helper);
 
+      if (Len(shadow_nspaces) > 0)
+        Printv(f_shadow_py, "\n", shadow_nspaces, "\n", NIL);
+
       if (Len(shadow_code) > 0)
         Printv(f_shadow_py, "\n", shadow_code, "\n", NIL);
       if (Len(shadow_stubs) > 0)
@@ -1072,6 +1088,8 @@ public:
 
     Delete(default_import_code);
     Delete(shadow_after_begin);
+    Delete(shadow_nspaces);
+    Delete(python_nspaces);
     Delete(shadow_imports);
     Delete(shadow_begin);
     Delete(shadow_code);
@@ -3624,7 +3642,7 @@ public:
     if (!have_constructor && (constructor || Getattr(n, "handled_as_constructor")) && ((shadow & PYSHADOW_MEMBER))) {
       String *nname = Getattr(n, "sym:name");
       String *sname = Getattr(getCurrentClass(), "sym:name");
-      String *cname = Swig_name_construct(NSPACE_TODO, sname);
+      String *cname = Swig_name_construct(getNSpace(), sname);
       handled_as_init = (Strcmp(nname, sname) == 0) || (Strcmp(nname, cname) == 0);
       Delete(cname);
     }
@@ -3650,7 +3668,7 @@ public:
     if (Getattr(n, "sym:overloaded")) {
       overname = Getattr(n, "sym:overname");
     } else {
-      if (!addSymbol(iname, n))
+      if (!addSymbol(iname, n, getNSpace()))
         return SWIG_ERROR;
     }
 
@@ -4349,7 +4367,7 @@ public:
     String *tm;
     Wrapper *getf, *setf;
 
-    if (!addSymbol(iname, n))
+    if (!addSymbol(iname, n, getNSpace()))
       return SWIG_ERROR;
 
     getf = NewWrapper();
@@ -4389,8 +4407,8 @@ public:
     if (!builtin && shadow && !assignable && !in_class)
       Printf(shadow_stubs, "%s = %s.%s\n", iname, global_name, iname);
 
-    String *getname = Swig_name_get(NSPACE_TODO, iname);
-    String *setname = Swig_name_set(NSPACE_TODO, iname);
+    String *getname = Swig_name_get(getNSpace(), iname);
+    String *setname = Swig_name_set(getNSpace(), iname);
     String *vargetname = NewStringf("Swig_var_%s", getname);
     String *varsetname = NewStringf("Swig_var_%s", setname);
 
@@ -4503,15 +4521,20 @@ public:
 
   virtual int constantWrapper(Node *n) {
     String *name = Getattr(n, "name");
-    String *iname = Getattr(n, "sym:name");
+    String *symname = Getattr(n, "sym:name");
+    String *iname = python_nspace_mangle(getNSpace(), symname);
     SwigType *type = Getattr(n, "type");
     String *value = Getattr(n, "value");
     String *tm;
     int have_tm = 0;
     int have_builtin_symname = 0;
 
-    if (!addSymbol(iname, n))
+    if (!addSymbol(symname, n, getNSpace())) {
+      Delete(iname);
       return SWIG_ERROR;
+    }
+    Swig_save("python:nspace_constantWrapper", n, "sym:name", NIL);
+    Setattr(n, "sym:name", iname);
 
     /* A constant declared in a class is added to the module under its class prefixed name, except
        with -builtin, where it is added to the class dictionary instead. */
@@ -4586,6 +4609,8 @@ public:
 
     if (!have_tm) {
       Swig_warning(WARN_TYPEMAP_CONST_UNDEF, input_file, line_number, "Unsupported constant value.\n");
+      Swig_restore(n);
+      Delete(iname);
       return SWIG_NOWRAP;
     }
 
@@ -4603,10 +4628,20 @@ public:
           Printv(f_s, module, ".", iname, "_swigconstant(", module, ")\n", NIL);
         }
         String *annotation = variableAnnotation(n);
-        Printv(f_s, iname, annotation, " = ", module, ".", iname, "\n", NIL);
+        if (getNSpace() && !in_class) {
+          require_python_nspace(getNSpace());
+          // An attribute of another object cannot be annotated
+          Printv(f_s, "_swig_create_namespace(\"", getNSpace(), "\").", symname, " = ", module, ".", iname, "\n", NIL);
+        } else {
+          Printv(f_s, symname, annotation, " = ", module, ".", iname, "\n", NIL);
+        }
         if (have_docstring(n))
           Printv(f_s, docstring(n, AUTODOC_CONST, tab4), "\n", NIL);
       }
+    }
+    if (builtin && shadow && getNSpace() && !in_class) {
+      require_python_nspace(getNSpace());
+      Printv(shadow_stubs, "_swig_create_namespace(\"", getNSpace(), "\").", symname, " = ", iname, "\n", NIL);
     }
 
     if (pyi_stub && !in_class) {
@@ -4617,6 +4652,8 @@ public:
       Delete(annotation);
     }
 
+    Swig_restore(n);
+    Delete(iname);
     return SWIG_OK;
   }
 
@@ -4670,9 +4707,7 @@ public:
     Node *parent = Getattr(n, "parentNode");
     String *sub = NewString("");
     String *decl = Getattr(n, "decl");
-    String *supername = Swig_class_name(parent);
-    String *classname = NewString("");
-    Printf(classname, "SwigDirector_%s", supername);
+    String *classname = Copy(Getattr(parent, "director:classname"));
 
     /* insert self parameter */
     Parm *p;
@@ -4711,7 +4746,6 @@ public:
 
     Delete(sub);
     Delete(classname);
-    Delete(supername);
     Delete(parms);
     return Language::classDirectorConstructor(n);
   }
@@ -4721,18 +4755,18 @@ public:
    * ------------------------------------------------------------ */
 
   int classDirectorDefaultConstructor(Node *n) {
-    String *classname = Swig_class_name(n);
+    String *classname = Copy(Getattr(n, "director:classname"));
     {
       Node *parent = Swig_methodclass(n);
       String *basetype = Getattr(parent, "classtype");
       Wrapper *w = NewWrapper();
-      Printf(w->def, "SwigDirector_%s::SwigDirector_%s(PyObject *self) : Swig::Director(self) { \n", classname, classname);
+      Printf(w->def, "%s::%s(PyObject *self) : Swig::Director(self) { \n", classname, classname);
       Printf(w->def, "   SWIG_DIRECTOR_RGTR((%s *)this, this); \n", basetype);
       Append(w->def, "}\n");
       Wrapper_print(w, f_directors);
       DelWrapper(w);
     }
-    Printf(f_directors_h, "    SwigDirector_%s(PyObject *self);\n", classname);
+    Printf(f_directors_h, "    %s(PyObject *self);\n", classname);
     Delete(classname);
     return Language::classDirectorDefaultConstructor(n);
   }
@@ -4826,7 +4860,7 @@ public:
         Delete(rname);
       } else {
         String *symname = Getattr(n, "sym:name");
-        String *mrename = Swig_name_disown(NSPACE_TODO, symname);  // Getattr(n, "name"));
+        String *mrename = Swig_name_disown(getNSpace(), symname);  // Getattr(n, "name"));
         Printv(shadow_code, tab4, "def __disown__(self):\n", NIL);
         Printv(shadow_code, tab8, "self.this.disown()\n", NIL);
         Printv(shadow_code, tab8, module, ".", mrename, "(self)\n", NIL);
@@ -4851,6 +4885,41 @@ public:
    * classDeclaration()
    * ------------------------------------------------------------ */
 
+  void require_python_nspace(String *nspace) {
+    if (!nspace || Getattr(python_nspaces, nspace))
+      return;
+
+    if (Len(python_nspaces) == 0) {
+      // SimpleNamespace lets type checkers accept the dynamically added members
+      Printv(shadow_nspaces,
+             "from types import SimpleNamespace as _SwigSimpleNamespace\n\n",
+             "class _SwigNamespace(_SwigSimpleNamespace):\n",
+             "    pass\n\n",
+             "def _swig_create_namespace(path):\n",
+             "    parent, _, name = path.rpartition(\".\")\n",
+             "    scope = vars(_swig_create_namespace(parent)) if parent else globals()\n",
+             "    namespace = scope.get(name)\n",
+             "    if namespace is None:\n",
+             "        namespace = _SwigNamespace(__name__=name)\n",
+             "        scope[name] = namespace\n",
+             "    return namespace\n\n",
+             NIL);
+    }
+    Setattr(python_nspaces, nspace, "1");
+    char *dot = Strchr(nspace, '.');
+    if (dot) {
+      // Bind the outermost namespace as a module level name for type checkers
+      String *root = NewStringWithSize(Char(nspace), (int)(dot - Char(nspace)));
+      require_python_nspace(root);
+      Delete(root);
+      Printf(shadow_nspaces, "_swig_create_namespace(\"%s\")\n", nspace);
+    } else {
+      Printf(shadow_nspaces, "%s = _swig_create_namespace(\"%s\")\n", nspace, nspace);
+      if (pyi_stub)
+        Printf(stub, "%s: \"typing.Any\"\n", nspace);
+    }
+  }
+
   virtual int classDeclaration(Node *n) {
     if (shadow && !Getattr(n, "feature:onlychildren")) {
       Node *mod = Getattr(n, "module");
@@ -4860,6 +4929,11 @@ public:
         String *pkg = options ? Getattr(options, "package") : 0;
         String *sym = Getattr(n, "sym:name");
         String *importname = import_name_string(package, mainmodule, pkg, modname, sym);
+        String *nspace = Getattr(n, "sym:nspace");
+        if (nspace) {
+          Delslice(importname, Len(importname) - Len(sym), DOH_END);
+          Printv(importname, nspace, ".", sym, NIL);
+        }
         Setattr(n, "python:proxy", importname);
         Delete(importname);
       }
@@ -4900,6 +4974,7 @@ public:
     SwigType *pname = Copy(name);
     SwigType_add_pointer(pname);
     String *symname = Getattr(n, "sym:name");
+    String *export_name = python_nspace_mangle(Getattr(n, "sym:nspace"), symname);
     SwigType *sname = add_explicit_scope(name);
     String *rname = SwigType_namestr(sname);
     String *mname = SwigType_manglestr(sname);
@@ -4958,7 +5033,7 @@ public:
       String *setter = Getattr(mgetset, "setter");
       const char *getter_closure = getter ? funpack ? "SwigPyBuiltin_FunpackGetterClosure" : "SwigPyBuiltin_GetterClosure" : "0";
       const char *setter_closure = setter ? funpack ? "SwigPyBuiltin_FunpackSetterClosure" : "SwigPyBuiltin_SetterClosure" : "0";
-      String *gspair = NewStringf("%s_%s_getset", symname, memname);
+      String *gspair = NewStringf("%s_%s_getset", export_name, memname);
       Printf(f, "static SwigPyGetSet %s = { %s, %s };\n", gspair, getter ? getter : "0", setter ? setter : "0");
       String *doc = Getattr(mgetset, "doc");
       if (!doc)
@@ -5051,18 +5126,26 @@ public:
 
     Node *mod = Getattr(n, "module");
     String *modname = mod ? Getattr(mod, "name") : 0;
+    String *nspace = Getattr(n, "sym:nspace");
+    String *qualified_symname = python_nspace_mangle(0, symname);
+    if (nspace) {
+      String *nspace_prefix = NewStringf("%s.", nspace);
+      Insert(qualified_symname, 0, nspace_prefix);
+      Delete(nspace_prefix);
+    }
     String *quoted_symname;
     if (package) {
       if (modname)
-        quoted_symname = NewStringf("\"%s.%s.%s\"", package, modname, symname);
+        quoted_symname = NewStringf("\"%s.%s.%s\"", package, modname, qualified_symname);
       else
-        quoted_symname = NewStringf("\"%s.%s\"", package, symname);
+        quoted_symname = NewStringf("\"%s.%s\"", package, qualified_symname);
     } else {
       if (modname)
-        quoted_symname = NewStringf("\"%s.%s\"", modname, symname);
+        quoted_symname = NewStringf("\"%s.%s\"", modname, qualified_symname);
       else
-        quoted_symname = NewStringf("\"%s\"", symname);
+        quoted_symname = NewStringf("\"%s\"", qualified_symname);
     }
+    Delete(qualified_symname);
     String *user_tp_doc = Getattr(n, "feature:python:tp_doc");
     // Empty string, not NULL: when tp_doc is NULL, inspect.getdoc() walks the MRO and picks up
     // the SwigPyObject base's docstring instead of returning "" like the non-builtin proxy does.
@@ -5477,8 +5560,8 @@ public:
 
     Printf(f_init, "    builtin_pytype = %s_type_create(metatype, builtin_bases, d);\n", templ);
     int implicitconv = GetFlag(n, "feature:implicitconv") ? 1 : 0;
-    emitLowLevelStubVariable(symname);
-    Printf(f_init, "    if (SwigPyBuiltin_AddType(m, public_interface, \"%s\", builtin_pytype, ", symname);
+    emitLowLevelStubVariable(export_name);
+    Printf(f_init, "    if (SwigPyBuiltin_AddType(m, public_interface, \"%s\", builtin_pytype, ", export_name);
     Printf(f_init, "&SwigPyBuiltin_%s_clientdata, %d) != 0)\n", mname, implicitconv);
     Printv(f_init, "      return -1;\n", NIL);
     Printv(f_init, "    d = md;\n", NIL);
@@ -5502,18 +5585,25 @@ public:
     Delete(richcompare_func);
     Delete(getset_name);
     Delete(methods_name);
+    Delete(export_name);
   }
 
   virtual int classHandler(Node *n) {
     File *f_shadow_file = shadow_code;
+    String *nspace = Getattr(n, "sym:nspace");
+    String *public_class_name = Getattr(n, "sym:name");
+    String *registration_name = python_nspace_mangle(nspace, public_class_name);
 
     if (shadow || pyi_stub) {
-      class_name = Getattr(n, "sym:name");
+      class_name = public_class_name;
       real_classname = Getattr(n, "name");
 
-      if (!addSymbol(class_name, n))
+      if (!addSymbol(public_class_name, n, nspace))
         return SWIG_ERROR;
     }
+
+    if (shadow)
+      require_python_nspace(nspace);
 
     if (builtin) {
       // The destructor sets feature:python:tp_dealloc too, so whether the user gave the class its own tp_dealloc is only known here
@@ -5629,13 +5719,13 @@ public:
         builtin_closures_code = NewString("");
         Clear(builtin_closures);
       } else {
-        Printv(f_wrappers, "SWIGINTERN PyObject *", class_name, "_swigregister(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {\n", NIL);
+        Printv(f_wrappers, "SWIGINTERN PyObject *", registration_name, "_swigregister(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {\n", NIL);
         Printv(f_wrappers, "  PyObject *obj = NULL;\n", NIL);
         Printv(f_wrappers, "  if (!SWIG_Python_UnpackTuple(args, \"swigregister\", 1, 1, &obj)) return NULL;\n", NIL);
 
         Printv(f_wrappers, "  if (SWIG_Python_TypeNewClientData(SWIGTYPE", SwigType_manglestr(ct), ", obj) != 0) return NULL;\n", NIL);
         Printv(f_wrappers, "  return SWIG_Py_Void();\n", "}\n\n", NIL);
-        String *cname = NewStringf("%s_swigregister", class_name);
+        String *cname = NewStringf("%s_swigregister", registration_name);
         add_method(cname, cname, 0, 0, 1, 1, 1);
         Delete(cname);
       }
@@ -5655,9 +5745,9 @@ public:
                  NIL);
       } else if (!builtin) {
 
-        Printv(f_wrappers, "SWIGINTERN PyObject *", class_name, "_swiginit(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {\n", NIL);
+        Printv(f_wrappers, "SWIGINTERN PyObject *", registration_name, "_swiginit(PyObject *SWIGUNUSEDPARM(self), PyObject *args) {\n", NIL);
         Printv(f_wrappers, "  return SWIG_Python_InitShadowInstance(args);\n", "}\n\n", NIL);
-        String *cname = NewStringf("%s_swiginit", class_name);
+        String *cname = NewStringf("%s_swiginit", registration_name);
         add_method(cname, cname, 0);
         Delete(cname);
       }
@@ -5681,7 +5771,13 @@ public:
         Printv(f_shadow_file, shadow_code, NIL);
         Printf(f_shadow_file, "\n");
         Printf(f_shadow_file, "# Register %s in %s:\n", class_name, module);
-        Printf(f_shadow_file, "%s.%s_swigregister(%s)\n", module, class_name, class_name);
+        Printf(f_shadow_file, "%s.%s_swigregister(%s)\n", module, registration_name, class_name);
+      }
+
+      if (nspace) {
+        if (!builtin)
+          Printf(f_shadow_file, "%s.__qualname__ = \"%s.%s\"\n", class_name, nspace, public_class_name);
+        Printf(f_shadow_file, "_swig_create_namespace(\"%s\").%s = %s\n", nspace, public_class_name, builtin ? registration_name : class_name);
       }
 
       shadow_indent = 0;
@@ -5699,6 +5795,7 @@ public:
     /* Restore shadow file back to original version */
     Delete(shadow_code);
     shadow_code = f_shadow_file;
+    Delete(registration_name);
 
     return SWIG_OK;
   }
@@ -5745,7 +5842,7 @@ public:
       // Can't use checkAttribute(n, "access", "public") because
       // "access" attr isn't set on %extend methods
       if (!checkAttribute(n, "access", "private") && strncmp(Char(symname), "operator ", 9) && !Getattr(class_members, symname)) {
-        String *fullname = Swig_name_member(NSPACE_TODO, class_name, symname);
+        String *fullname = Swig_name_member(getNSpace(), class_name, symname);
         String *wname = Swig_name_wrapper(fullname);
         Setattr(class_members, symname, n);
         int argcount = Getattr(n, "python:argcount") ? atoi(Char(Getattr(n, "python:argcount"))) : 2;
@@ -5778,7 +5875,7 @@ public:
 
       if (shadow && !builtin) {
         int fproxy = fastproxy;
-        String *fullname = Swig_name_member(NSPACE_TODO, class_name, symname);
+        String *fullname = Swig_name_member(getNSpace(), class_name, symname);
         if (Strcmp(symname, "__repr__") == 0) {
           have_repr = 1;
         }
@@ -5825,7 +5922,7 @@ public:
         }
         if (fproxy) {
           Printf(shadow_code, tab4);
-          Printf(shadow_code, "%s = _swig_new_instance_method(%s.%s)\n", symname, module, Swig_name_member(NSPACE_TODO, class_name, symname));
+          Printf(shadow_code, "%s = _swig_new_instance_method(%s.%s)\n", symname, module, Swig_name_member(getNSpace(), class_name, symname));
         }
 
         Delete(fullname);
@@ -5860,7 +5957,7 @@ public:
     int kw = (check_kwargs(n) && !Getattr(n, "sym:overloaded")) ? 1 : 0;
     if (builtin && in_class) {
       if ((GetFlagAttr(n, "feature:extend") || checkAttribute(n, "access", "public")) && !Getattr(class_members, symname)) {
-        String *fullname = Swig_name_member(NSPACE_TODO, class_name, symname);
+        String *fullname = Swig_name_member(getNSpace(), class_name, symname);
         String *wname = Swig_name_wrapper(fullname);
         Setattr(class_members, symname, n);
         int funpack = fastunpack && !Getattr(n, "sym:overloaded");
@@ -5915,18 +6012,18 @@ public:
         if (have_pythonprepend(n))
           Printv(shadow_code, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
         if (have_pythonappend(n)) {
-          Printv(shadow_code, tab8, "val = ", funcCall(Swig_name_member(NSPACE_TODO, class_name, symname), callParms), "\n", NIL);
+          Printv(shadow_code, tab8, "val = ", funcCall(Swig_name_member(getNSpace(), class_name, symname), callParms), "\n", NIL);
           Printv(shadow_code, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
           Printv(shadow_code, tab8, "return val\n", NIL);
         } else {
-          Printv(shadow_code, tab8, "return ", funcCall(Swig_name_member(NSPACE_TODO, class_name, symname), callParms), "\n", NIL);
+          Printv(shadow_code, tab8, "return ", funcCall(Swig_name_member(getNSpace(), class_name, symname), callParms), "\n", NIL);
         }
       }
 
       // Below may result in a 2nd definition of the method when -olddefs is used. The Python interpreter will use the second definition as it overwrites the
       // first.
       if (fast) {
-        Printv(shadow_code, tab4, symname, " = ", staticfunc_name, "(", module, ".", Swig_name_member(NSPACE_TODO, class_name, symname), ")\n", NIL);
+        Printv(shadow_code, tab4, symname, " = ", staticfunc_name, "(", module, ".", Swig_name_member(getNSpace(), class_name, symname), ")\n", NIL);
       }
       Delete(staticfunc_name);
     }
@@ -5981,13 +6078,13 @@ public:
       if (!have_constructor) {
         String *nname = Getattr(n, "sym:name");
         String *sname = Getattr(getCurrentClass(), "sym:name");
-        String *cname = Swig_name_construct(NSPACE_TODO, sname);
+        String *cname = Swig_name_construct(getNSpace(), sname);
         handled_as_init = (Strcmp(nname, sname) == 0) || (Strcmp(nname, cname) == 0);
         Delete(cname);
       }
       const int add_init = !have_constructor && handled_as_init;
       if (shadow) {
-        String *subfunc = Swig_name_construct(NSPACE_TODO, symname);
+        String *subfunc = Swig_name_construct(getNSpace(), symname);
         if (add_init) {
           if (!builtin) {
             if (Getattr(n, "feature:shadow")) {
@@ -6024,7 +6121,9 @@ public:
                 Printv(
                   shadow_code, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
               Printv(shadow_code, pass_self, NIL);
-              Printv(shadow_code, tab8, module, ".", class_name, "_swiginit(self, ", funcCall(subfunc, callParms), ")\n", NIL);
+              String *registration_name = python_nspace_mangle(getNSpace(), class_name);
+              Printv(shadow_code, tab8, module, ".", registration_name, "_swiginit(self, ", funcCall(subfunc, callParms), ")\n", NIL);
+              Delete(registration_name);
               if (have_pythonappend(n))
                 Printv(
                   shadow_code, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n\n", NIL);
@@ -6118,13 +6217,13 @@ public:
     if (shadow) {
       if (Getattr(n, "feature:shadow")) {
         String *pycode = indent_pythoncode(Getattr(n, "feature:shadow"), tab4, Getfile(n), Getline(n), "%feature(\"shadow\")");
-        String *pyaction = NewStringf("%s.%s", module, Swig_name_destroy(NSPACE_TODO, symname));
+        String *pyaction = NewStringf("%s.%s", module, Swig_name_destroy(getNSpace(), symname));
         Replaceall(pycode, "$action", pyaction);
         Delete(pyaction);
         Printv(shadow_code, pycode, "\n", NIL);
         Delete(pycode);
       } else {
-        Printv(shadow_code, tab4, "__swig_destroy__ = ", module, ".", Swig_name_destroy(NSPACE_TODO, symname), "\n", NIL);
+        Printv(shadow_code, tab4, "__swig_destroy__ = ", module, ".", Swig_name_destroy(getNSpace(), symname), "\n", NIL);
         if (!have_pythonprepend(n) && !have_pythonappend(n)) {
           return SWIG_OK;
         }
@@ -6156,9 +6255,9 @@ public:
     shadow = oldshadow;
 
     if (shadow && !builtin) {
-      String *mname = Swig_name_member(NSPACE_TODO, class_name, symname);
-      String *setname = Swig_name_set(NSPACE_TODO, mname);
-      String *getname = Swig_name_get(NSPACE_TODO, mname);
+      String *mname = Swig_name_member(getNSpace(), class_name, symname);
+      String *setname = Swig_name_set(0, mname);
+      String *getname = Swig_name_get(0, mname);
       int assignable = !is_immutable(n);
       String *variable_annotation = variableAnnotation(n);
       /* The helper exists to reconcile the annotation with the property object assigned to it, which is
@@ -6211,15 +6310,15 @@ public:
 
     if (shadow) {
       if (!builtin && GetFlag(n, "hasconsttype")) {
-        String *mname = Swig_name_member(NSPACE_TODO, class_name, symname);
+        String *mname = Swig_name_member(getNSpace(), class_name, symname);
         Printf(shadow_stubs, "%s.%s = %s.%s.%s\n", class_name, symname, module, global_name, mname);
         Delete(mname);
       } else {
-        String *mname = Swig_name_member(NSPACE_TODO, class_name, symname);
-        String *getname = Swig_name_get(NSPACE_TODO, mname);
+        String *mname = Swig_name_member(getNSpace(), class_name, symname);
+        String *getname = Swig_name_get(0, mname);
         String *wrapgetname = Swig_name_wrapper(getname);
         String *vargetname = NewStringf("Swig_var_%s", getname);
-        String *setname = Swig_name_set(NSPACE_TODO, mname);
+        String *setname = Swig_name_set(0, mname);
         String *wrapsetname = Swig_name_wrapper(setname);
         String *varsetname = NewStringf("Swig_var_%s", setname);
 
@@ -6306,7 +6405,7 @@ public:
     if (builtin && in_class) {
       Swig_restore(n);
     } else if (shadow) {
-      Printv(shadow_code, tab4, symname, " = ", module, ".", Swig_name_member(NSPACE_TODO, class_name, symname), "\n", NIL);
+      Printv(shadow_code, tab4, symname, " = ", module, ".", Swig_name_member(getNSpace(), class_name, symname), "\n", NIL);
       if (have_docstring(n))
         Printv(shadow_code, tab4, docstring(n, AUTODOC_CONST, tab4), "\n", NIL);
     }
@@ -6544,7 +6643,7 @@ int PYTHON::classDirectorMethod(Node *n, Node *parent, String *super) {
 
   /* virtual method definition */
   String *target;
-  String *pclassname = NewStringf("SwigDirector_%s", classname);
+  String *pclassname = Copy(Getattr(parent, "director:classname"));
   String *qualified_name = NewStringf("%s::%s", pclassname, name);
   SwigType *rtype = Getattr(n, "conversion_operator") ? 0 : Getattr(n, "classDirectorMethods:type");
   String *exception_specification = Swig_director_exception_specification(n);
