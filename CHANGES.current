@@ -16,6 +16,9 @@ Version 4.6.0 (in progress)
 
             Before, the elements could only be accessed by index with get().
 
+2026-12-16: trittsv
+            [Rust] Add experimental Rust target language support.
+
 2026-12-16: wsfulton
             [C] Add the %proxycode directive for adding C++ code to a C++ wrapper class, such as:
 
