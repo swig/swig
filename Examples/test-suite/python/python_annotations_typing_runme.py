@@ -425,6 +425,14 @@ if annotations_supported:
 
     import python_annotations_typing
 
+    # Only a module level dispatcher after overload declarations is decorated,
+    # so type checkers check the calls to other dispatchers.
+    if not swig_annotations_in_stub():
+        import inspect
+        source = inspect.getsource(python_annotations_typing)
+        swig_assert("@_swig_dispatch\ndef overloaded_order(*args)" in source, "overloaded dispatcher not decorated")
+        swig_assert("@_swig_dispatch\ndef compact_defaults(" not in source, "compactdefaultargs dispatcher decorated")
+
     # A class-typed %constant is annotated at module level.
     if get_annotations(python_annotations_typing).get("CONST_STRUCT") != "typing.Optional[MyStruct]":
         raise RuntimeError("annotations mismatch: {}".format(get_annotations(python_annotations_typing)))

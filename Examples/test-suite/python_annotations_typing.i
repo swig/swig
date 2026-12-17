@@ -26,6 +26,7 @@
 /* Overloads which do not all return the same type are annotated typing.Any, but an overload which
    is not wrapped, or which has annotations turned off, says nothing about what the others return. */
 %ignore overloaded_ignored(const char *);
+%feature("compactdefaultargs") compact_defaults;
 %feature("python:annotations", "0") overloaded_annotations_off(int);
 
 %typemap(pytyping) OptionalInt "typing.Optional[int]";
@@ -79,6 +80,9 @@ int    overloaded_order(int x) { return 2 * x; }
 int         overloaded_merged(int x) { return x; }
 double      overloaded_merged(long x) { return (double)x; }
 const char *overloaded_merged(const char *s) { return s; }
+
+/* A *args dispatcher that is not overloaded */
+int compact_defaults(int x, int y = 1) { return x + y; }
 
 /* overloaded_defaults(int x) is tried before overloaded_defaults(double x) */
 int    overloaded_defaults(int x, int y = 0) { return x + y; }

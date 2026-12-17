@@ -3356,9 +3356,8 @@ public:
     bool fast = (fastproxy && !have_addtofunc(n)) || Getattr(n, "feature:callback");
 
     if (!fast || olddefs) {
-      if (!pyi_stub)
-        emitTypingOverloadDeclarations(n, f_dest);
-      emitFunctionHeaderHelper(n, f_dest, name, kw, false);
+      bool after_overloads = !pyi_stub && emitTypingOverloadDeclarations(n, f_dest);
+      emitFunctionHeaderHelper(n, f_dest, name, kw, false, after_overloads);
 
       if (have_pythonprepend(n))
         Printv(f_dest, indent_pythoncode(pythonprepend(n), tab4, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
@@ -3423,13 +3422,15 @@ public:
    * emitFunctionStubHelper() (for_stub=true) into f_dest.
    * ------------------------------------------------------------ */
 
-  void emitFunctionHeaderHelper(Node *n, File *f_dest, String *name, int kw, bool for_stub) {
+  void emitFunctionHeaderHelper(Node *n, File *f_dest, String *name, int kw, bool for_stub, bool after_overloads = false) {
     String *parms = make_pyParmList(n, false, false, kw, false, false, for_stub);
     String *ret = for_stub ? returnTypeAnnotationForStubFile(n, false) : returnTypeAnnotation(n, false);
 
     /* Make a wrapper function to insert the code into */
     Printv(f_dest, "\n", NIL);
-    if (!for_stub && !pyi_stub) {
+    /* A module level function overrides nothing, so it only needs the decorator to make its *args implementation
+       consistent with the overload declarations before it */
+    if (after_overloads) {
       String *deco = dispatchDecorator(n, "");
       Printv(f_dest, deco, NIL);
       Delete(deco);
