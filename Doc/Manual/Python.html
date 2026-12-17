@@ -7055,11 +7055,28 @@ those options though - it works alongside the default proxy mode too. See
 </p>
 
 <p>
-Function and method overloads are annotated with <tt>@typing.overload</tt>.
-Overloaded functions only take positional arguments. By default, the annotations will not reflect that.
-Since <a href="https://peps.python.org/pep-0570/">PEP 570</a> (Python 3.8), positional only parameters can be indicated.
-Swig will generate these indicators in overloads if the <tt>python:annotations:positional-only-overloads</tt> feature is enabled.
+Overloaded functions and methods are wrapped by a single Python function taking <tt>*args</tt>, which
+calls the matching C/C++ overload at run time. So that the parameters can be annotated, each overload is
+also declared with <tt>@typing.overload</tt>, as shown in the next two sections.
+The declarations are in the order that the overloads are tried at run time, which is not necessarily the
+order in which they are declared in C/C++, see <a href="SWIGPlus.html#SWIGPlus_nn24">Dispatch function generation</a>.
 </p>
+
+<p>
+An overloaded function does not accept keyword arguments, so its declarations end their parameters
+with <tt>/</tt>. This is a <i>parameter marker</i>: <tt>/</tt> makes the parameters before it
+positional only, as defined in <a href="https://peps.python.org/pep-0570/">PEP 570</a>, so that type checkers
+report calls with keyword arguments. There is no parameter marker for an overloaded method that hides a
+base class method of the same name, as the base class method accepts keyword arguments and the method
+must remain compatible with it.
+Parameter markers are only supported from Python 3.8. If the annotations are generated in the
+<tt>.py</tt> file and you need to support earlier versions of Python, turn the parameter markers off via the
+<tt>python:annotations:nomarkers</tt> feature flag:
+</p>
+
+<div class="code"><pre>
+%feature("python:annotations:nomarkers"); // Turn off parameter markers globally
+</pre></div>
 
 <H4 id="Python_annotations_c">35.12.1.1 C/C++ annotation types</H4>
 
@@ -7084,9 +7101,7 @@ def global_ints(ri: "int &amp;") -&gt; "int *":
 </pre></div>
 
 <p>
-There are some limitations with function annotations support, for example, overloaded functions use
-<tt>*args</tt> or <tt>**kwargs</tt> when keyword arguments are enabled.
-The parameter names and types are then not shown. For example, with input:
+Overloaded functions are declared with <tt>@typing.overload</tt>, for example, with input:
 </p>
 
 <div class="code"><pre>
@@ -7095,28 +7110,20 @@ int *global_overloaded();
 </pre></div>
 
 <p>
-The generated Python function including annotations is shown below.
-Only the return type is annotated.
+The generated Python code including annotations is shown below.
+The overload without parameters is declared first as it is the first to be tried at run time.
+The function that implements them both has no annotations:
 </p>
 
 <div class="targetlang"><pre>
-def global_overloaded(*args) -&gt; "int *":
+@typing.overload
+def global_overloaded() -&gt; "int *":
+    ...
+@typing.overload
+def global_overloaded(ri: "int &amp;", /) -&gt; "int *":
+    ...
+def global_overloaded(*args):
     return _example.global_overloaded(*args)
-</pre></div>
-
-<p>
-The overloads here both return the same type, so that is the type annotated. When they do not, there is
-no one C/C++ type to name and nothing is annotated, just as nothing is annotated for the parameters:
-</p>
-
-<div class="code"><pre>
-int    global_overloaded_differ(int x);
-double global_overloaded_differ(double x, double y);
-</pre></div>
-
-<div class="targetlang"><pre>
-def global_overloaded_differ(*args):
-    return _example.global_overloaded_differ(*args)
 </pre></div>
 
 <p>
@@ -7199,10 +7206,9 @@ def parse_name(name: "typing.Optional[str]") -&gt; "float":
 </pre></div>
 
 <p>
-The same limitations as <a href="#Python_annotations_c">C/C++ annotations</a> regarding overloaded functions apply.
-An overloaded function has a single annotation for what it returns, but which overload runs is not known until it
-is called, so when the overloads do not all return the same type there is no one type to name and
-<tt>typing.Any</tt> is used:
+Overloaded functions are declared with <tt>@typing.overload</tt>, as for
+<a href="#Python_annotations_c">C/C++ annotations</a>, so a type checker knows which overload is called
+and what it returns:
 </p>
 
 <div class="code"><pre>
@@ -7211,22 +7217,27 @@ double value(double d);
 </pre></div>
 
 <div class="targetlang"><pre>
-def value(*args) -&gt; "typing.Any":
+@typing.overload
+def value(i: "int", /) -&gt; "int":
+    ...
+@typing.overload
+def value(d: "float", /) -&gt; "float":
+    ...
+@_swig_dispatch
+def value(*args):
     return _example.value(*args)
 </pre></div>
 
 <p>
-Overloads which do all return the same type keep that type in the annotation. The comparison is of the annotations
-rather than the C++ types, so overloads returning, for example, <tt>int</tt> and <tt>long</tt> still agree:
+Many C++ types have the same type hint, such as <tt>short</tt>, <tt>int</tt> and <tt>long</tt>, which are all a Python
+<tt>int</tt>. Overloads with the same parameters in Python are merged into one declaration, which returns a
+<tt>typing.Union</tt> of the return types if they differ. If all the overloads are merged into one, there is no
+<tt>@typing.overload</tt> in a <tt>.pyi</tt> stub file, just the one declaration, and the <tt>.py</tt> file
+has only the function taking <tt>*args</tt>.
 </p>
 
-<div class="targetlang"><pre>
-def same(*args) -&gt; "int":
-    return _example.same(*args)
-</pre></div>
-
 <p>
-An overloaded method is also decorated with <tt>_swig_dispatch</tt>, which is generated near the top of the module:
+The function taking <tt>*args</tt> is decorated with <tt>_swig_dispatch</tt>, which is generated near the top of the module:
 </p>
 
 <div class="targetlang"><pre>
@@ -7246,7 +7257,9 @@ an overloaded method is a narrower signature than any base class method it overr
 reject it. The decorator does nothing at runtime, but when type checking it replaces the parameter list
 with <tt>...</tt>, which is compatible with any signature, while keeping the annotated return type.
 Any other method generated with a <tt>*args</tt> parameter list is decorated in the same way, such as when
-the <a href="SWIGPlus.html#SWIGPlus_default_args">compactdefaultargs</a> feature is used. C/C++ annotations
+the <a href="SWIGPlus.html#SWIGPlus_default_args">compactdefaultargs</a> feature is used.
+A global function does not override a base class method, so its <tt>*args</tt> function is only decorated
+when it follows <tt>@typing.overload</tt> declarations, as for <tt>value</tt> in the example above. C/C++ annotations
 are not type hints and are not type checked, so they are not decorated.
 </p>
 

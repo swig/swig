@@ -75,7 +75,6 @@ CPP_TEST_CASES += \
 	python_overload_simple_cast \
 	python_pickle \
 	python_pyi \
-	python_pyi_overloads_positional \
 	python_pyi_untyped \
 	python_pythoncode \
 	python_richcompare \
@@ -159,12 +158,16 @@ VALGRIND_OPT += --suppressions=pythonswig.supp
 # Ensure testsuite remains free from SWIG warnings.
 SWIGOPT += -Werror
 
+# The '/' parameter marker in overload declarations needs Python 3.8 or later
+ifneq (1,$(shell test $(PY_VER_3_DIGIT) -ge 308 && echo 1))
+SWIGOPT += -features python:annotations:nomarkers
+endif
+
 # Custom tests - tests with additional commandline options
 python_flatstaticmethod.cpptest: SWIGOPT += -flatstaticmethod
 python_nokwargs_keyword.cpptest: SWIGOPT += -keyword
 python_typehints.cpptest: SWIGOPT += -typehints
 python_pyi.cpptest: SWIGOPT += -pyi
-python_pyi_overloads_positional.cpptest: SWIGOPT += -pyi
 python_pyi_untyped.cpptest: SWIGOPT += -pyi
 
 # A stub with no annotations in it, so -typehints and Pyrefly do not apply to this test either.
@@ -197,7 +200,8 @@ li_std_wstream.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
 li_std_stream.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
 director_overload2.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
 
-# This may be a bug in pyrefly - all __eq__ overloads have the same signature as the one from the base.
+# The __eq__ overloads in SubClassCThrower merge into one declaration with the C++ parameter name 'rhs',
+# which differs from the base class parameter name 'x' [bad-override-param-name].
 python_richcompare.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
 
 # Rules for the different types of tests

@@ -9,6 +9,7 @@ from swig_test_utils import (
 )
 
 from python_annotations_typing import *
+import sys
 import typing
 
 # Annotations are only added to the runtime objects for the default proxy classes,
@@ -73,6 +74,13 @@ if annotations_supported:
             {"x": "float", "return": "float"},
         ],
     )
+
+    # The overload declarations are positional-only, as the dispatcher does not accept keyword arguments
+    if not swig_annotations_in_stub() and swig_can_get_overloads() and sys.version_info >= (3, 8):
+        import inspect
+        for overload in typing.get_overloads(overloaded_order):
+            kinds = [parameter.kind for parameter in inspect.signature(overload).parameters.values()]
+            swig_check(kinds, [inspect.Parameter.POSITIONAL_ONLY])
 
     check_overloads(
         overloaded_merged,

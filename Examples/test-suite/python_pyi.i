@@ -30,6 +30,9 @@ import collections.abc
 %typemap(pytyping, out="int") int writable, int readonly_value, const int constant_value "typing.Union[int, float]"
 %feature("python:annotations", "0") Members::untyped_value;
 
+// Overload declarations are positional-only, unless python:annotations:nomarkers turns the parameter markers off
+%feature("python:annotations:nomarkers") overloaded_nomarkers;
+
 // python:stub:skip leaves out the automatic stub declaration, so that %pythonstubcode can replace it
 %feature("python:stub:skip") skip_hidden;
 %feature("python:stub:skip") skip_visible;
@@ -39,6 +42,8 @@ import collections.abc
 %feature("python:stub:skip") SkipWidget::call;
 %feature("python:stub:skip") SkipWidget::twice;
 %feature("python:stub:skip") SkipWidget::internal;
+
+%warnfilter(SWIGWARN_PARSE_PRIVATE_INHERIT) PrivateWidget;
 
 %inline %{
 struct Unwrapped;
@@ -61,10 +66,23 @@ public:
   int id;
 };
 
-// An overloaded static method is declared with the catch all parameters, which must be wide enough for the one it hides
-class OverloadedWidget : public Widget {
+class MiddleWidget : public Widget {
 public:
-  OverloadedWidget(int id): Widget(id) {}
+  MiddleWidget(int id): Widget(id) {}
+};
+
+// An overloaded static method is declared with the catch all parameters, which must be wide enough for the one it hides
+class OverloadedWidget : public MiddleWidget {
+public:
+  OverloadedWidget(int id): MiddleWidget(id) {}
+  static Widget *create(int id) { return new Widget(id); }
+  static Widget *create(int id, int extra) { return new Widget(id + extra); }
+};
+
+// A method of a private base class is not in the Python base class, so nothing is hidden
+class PrivateWidget : private Widget {
+public:
+  PrivateWidget(int id): Widget(id) {}
   static Widget *create(int id) { return new Widget(id); }
   static Widget *create(int id, int extra) { return new Widget(id + extra); }
 };
@@ -76,6 +94,13 @@ struct Members {
   const int constant_value;
   const int untyped_value;
 };
+
+short overloaded() { return 42; }
+short overloaded(short a) { return a + 1; }
+short overloaded(short a, short b) { return a + b; }
+short not_overloaded(short a, short b) { return a + b; }
+short overloaded_nomarkers(short a) { return a; }
+short overloaded_nomarkers(short a, short b) { return a + b; }
 
 int skip_hidden(int n) { return n + 1; }
 int skip_replaced(int n) { return n * 2; }

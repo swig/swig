@@ -2664,6 +2664,31 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * hasBaseClassMethod()
+   *
+   * Is there a public method with the same Python name as method n in
+   * any public base class, direct or indirect, of the class containing n?
+   * ------------------------------------------------------------ */
+
+  bool hasBaseClassMethod(Node *n) {
+    Node *cls = Swig_methodclass(n);
+    return cls && basesHaveMethod(Getattr(cls, "bases"), Getattr(n, "sym:name"));
+  }
+
+  bool basesHaveMethod(List *bases, String *symname) {
+    for (Iterator b = First(bases); b.item; b = Next(b)) {
+      for (Node *c = firstChild(b.item); c; c = nextSibling(c)) {
+        if (Equal(nodeType(c), "cdecl") && SwigType_isfunction(Getattr(c, "decl")) && Equal(Getattr(c, "sym:name"), symname) && !GetFlag(c, "feature:ignore") &&
+            is_public(c))
+          return true;
+      }
+      if (basesHaveMethod(Getattr(b.item, "bases"), symname))
+        return true;
+    }
+    return false;
+  }
+
+  /* ------------------------------------------------------------
    * OverloadDeclaration
    *
    * The declaration of one overload with @typing.overload, which
@@ -2730,9 +2755,13 @@ public:
     String *parms = make_pyParmList(n, is_classmethod, false, 0, false, true);
     String *head = NewStringf("def %s(", name);
 
-    // Add '/' here to indicate that the previous arguments are positional.
-    // Otherwise, they could be key-value arguments, which isn't the case in the real function.
-    if (Len(parms) != 0 && Getattr(n, "feature:python:annotations:positional-only-overloads"))
+    // Add the '/' parameter marker to make the parameters positional-only, as the dispatcher does not accept keyword
+    // arguments. It needs Python 3.8 or later, so python:annotations:nomarkers turns it off.
+    // A *args parameter list is positional-only already and cannot be followed by '/', and 'self' alone needs no parameter marker.
+    // A method that hides a base class method stays assignable to it, as the base class method accepts keyword arguments.
+    bool member = is_classmethod || is_staticmethod;
+    if (Len(parms) != 0 && !Equal(parms, "self") && !is_pyargs_dispatcher(n, true) && !GetFlag(n, "feature:python:annotations:nomarkers") &&
+        !(member && hasBaseClassMethod(n)))
       Append(parms, ", /");
     Append(parms, ")");
 
@@ -2740,7 +2769,7 @@ public:
     decl->def = NewStringf("%s%s", head, parms);
     decl->ret = 0;
     decl->is_static = is_staticmethod;
-    decl->in_class = is_classmethod || is_staticmethod;
+    decl->in_class = member;
     // Not all functions can have return annotations (e.g. __init__ shouldn't have any).
     type_annotation_t anno = getTypeAnnotationMode(n);
     if (has_return && anno != TYPE_ANNOTATION_NONE)

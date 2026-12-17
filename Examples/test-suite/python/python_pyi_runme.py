@@ -1,4 +1,5 @@
 import ast
+import sys
 
 from swig_test_utils import swig_stub_is_overload
 
@@ -14,6 +15,13 @@ if python_pyi.OverloadedWidget.create(7).getId() != 7:
     raise RuntimeError("OverloadedWidget.create() returned the wrong value")
 if python_pyi.OverloadedWidget.create(7, 3).getId() != 10:
     raise RuntimeError("OverloadedWidget.create() returned the wrong value for the second overload")
+
+swig_check(python_pyi.overloaded(), 42)
+swig_check(python_pyi.overloaded(1), 2)
+swig_check(python_pyi.overloaded(1, 2), 3)
+swig_check(python_pyi.not_overloaded(1, 2), 3)
+with swig_assert_raises(TypeError):
+    python_pyi.overloaded(a=1)
 
 m = python_pyi.Members(42)
 swig_check(m.readonly_value, 43)
@@ -68,6 +76,27 @@ for node in ast.walk(tree):
                     raise RuntimeError(
                         "python_pyi.pyi should declare OverloadedWidget.create with **kwargs"
                     )
+
+# Overload declarations are positional-only, as the dispatcher does not accept keyword arguments.
+# The test-suite turns the parameter markers off with python:annotations:nomarkers before Python 3.8.
+def positional_only(name):
+    nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name]
+    return [[arg.arg for arg in getattr(node.args, "posonlyargs", [])] for node in nodes]
+
+posonly = sys.version_info >= (3, 8)
+swig_check(positional_only("overloaded"), [[], ["a"], ["a", "b"]] if posonly else [[], [], []])
+swig_check(positional_only("not_overloaded"), [[]])
+swig_check(positional_only("overloaded_nomarkers"), [[], []])
+
+# Overloads hiding a base class method have no parameter marker, to stay assignable to the base class method
+overloaded_widget = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "OverloadedWidget")
+for method in overloaded_widget.body:
+    if isinstance(method, ast.FunctionDef) and method.name == "create":
+        swig_check(getattr(method.args, "posonlyargs", []), [])
+private_widget = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "PrivateWidget")
+for method in private_widget.body:
+    if isinstance(method, ast.FunctionDef) and method.name == "create":
+        swig_check(len(getattr(method.args, "posonlyargs", [])) > 0, posonly)
 
 # Read only members are properties without a setter, annotated with the 'out' type; writable members keep the input type.
 members = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Members")

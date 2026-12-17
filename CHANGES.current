@@ -7,6 +7,30 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-17: Nerixyz, wsfulton
+            [Python] #3470 #3529 Overloaded functions and methods are declared with @typing.overload
+            in the type annotations, one declaration for each overload, so that type checkers can
+            check the arguments and know the type returned. Previously only the return type was
+            annotated, as typing.Any if the overloads did not all return the same type. The
+            declarations are in the order the overloads are tried at run time and overloads that
+            are the same in Python are merged into one declaration. For example:
+
+              @typing.overload
+              def value(i: "int", /) -> "int":
+                  ...
+              @typing.overload
+              def value(d: "float", /) -> "float":
+                  ...
+
+            The '/' parameter marker makes the parameters positional-only, as the overloaded
+            function does not accept keyword arguments. Parameter markers in a .py file need Python
+            3.8 or later, so a module generated with -typehints, or the python:annotations feature,
+            and without -pyi now needs Python 3.8 or later if it has overloaded functions. Use the
+            new python:annotations:nomarkers feature to turn the parameter markers off if an older
+            version of Python is needed.
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2026-12-17: wsfulton
             #3520 #3586 Add an optional fallback parameter to the $typemap special variable macro.
             It names a second typemap method that is used only if the first typemap method is not
