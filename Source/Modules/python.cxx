@@ -3458,6 +3458,10 @@ public:
     if (!is_real_overloaded(n, true))
       return false;
 
+    /* python:stub:skip leaves the declarations out of the .pyi only */
+    if ((dest == stub || dest == stub_globals) && GetFlag(n, "feature:python:stub:skip"))
+      return false;
+
     n = Getattr(n, "sym:overloaded");
     bool any = false;
 
