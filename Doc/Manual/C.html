@@ -51,6 +51,7 @@
 <li><a href="#C_additional_possibilities">Additional customization possibilities</a>
 <li><a href="#C_proxycode">Class extension with %proxycode</a>
 <li><a href="#C_exception_handling">C++ exception handling</a>
+<li><a href="#C_vector_iterate">Iterating over std::vector</a>
 </ul>
 </ul>
 </div>
@@ -1510,6 +1511,55 @@ The identity function template at the end is the same as the default one. It is 
 overload, so the error from the <tt>parse</tt> function is thrown as an <tt>Exception</tt>, which can also be caught
 as a <tt>std::runtime_error</tt>.
 </p>
+
+<H3 id="C_vector_iterate">40.8.4 Iterating over std::vector</H3>
+
+
+<p>
+The C++ wrapper class of a <tt>std::vector</tt> has the member functions <tt>begin()</tt>, <tt>end()</tt>,
+<tt>cbegin()</tt> and <tt>cend()</tt>, so a range-based for loop can iterate over it. For example:
+</p>
+
+<div class="code"><pre>
+%module example
+
+%include &lt;std_vector.i&gt;
+
+%inline %{
+struct Planet {
+  double mass;
+  double radius;
+};
+%}
+
+%template(PlanetVector) std::vector&lt;Planet&gt;;
+
+std::vector&lt;Planet&gt; solar_system();
+</pre></div>
+
+<p>
+makes it possible to write code like this:
+</p>
+
+<div class="targetlang"><pre>
+double total_mass = 0;
+for (const auto &amp;planet : example::solar_system())
+  total_mass += planet.mass();
+</pre></div>
+
+<p>
+Each element is the value returned by <tt>get()</tt>, so <tt>set()</tt> is needed to modify an element of a primitive
+type, such as <tt>int</tt>. For a vector of pointers to a wrapped class, such as <tt>std::vector&lt;Planet *&gt;</tt>,
+each element is a new C++ wrapper object, which the loop must delete. This does not delete the <tt>Planet</tt> that it
+refers to:
+</p>
+
+<div class="targetlang"><pre>
+for (example::Planet *planet : planet_ptrs) {
+  total_mass += planet-&gt;mass();
+  delete planet;
+}
+</pre></div>
 
 </body>
 </html>

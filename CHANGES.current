@@ -7,6 +7,15 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-17: vadz, wsfulton
+            [C] #3322 A range-based for loop can now iterate over the C++ wrapper class of a
+            std::vector, which has begin(), end(), cbegin() and cend(), for example:
+
+              for (int i : int_vector)
+                sum += i;
+
+            Before, the elements could only be accessed by index with get().
+
 2026-12-16: wsfulton
             [C] Add the %proxycode directive for adding C++ code to a C++ wrapper class, such as:
 
