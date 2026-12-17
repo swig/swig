@@ -5935,7 +5935,13 @@ public:
       int allow_kwargs = (check_kwargs(n) && !Getattr(n, "sym:overloaded")) ? 1 : 0;
       String *parms = make_pyParmList(n, true, false, allow_kwargs);
 
-      bool any_overload = emitTypingOverloadDeclarations(n, pyi_stub ? stub : shadow_code);
+      /* In the .py the overload declarations must be followed by a def, which the fast proxy assignment and %feature("shadow") code are not */
+      bool py_def = !Getattr(n, "feature:shadow") && (!fastproxy || olddefs || have_addtofunc(n));
+      bool any_overload = false;
+      if (pyi_stub)
+        any_overload = emitTypingOverloadDeclarations(n, stub);
+      else if (py_def)
+        any_overload = emitTypingOverloadDeclarations(n, shadow_code);
 
       if (shadow && !builtin) {
         int fproxy = fastproxy;
@@ -6081,11 +6087,16 @@ public:
       return SWIG_OK;
     }
 
-    bool any_overload = emitTypingOverloadDeclarations(n, pyi_stub ? stub : shadow_code, overload_key);
+    /* In the .py the overload declarations must be followed by a def, which the fast proxy assignment is not */
+    bool fast = (fastproxy && !have_addtofunc(n)) || Getattr(n, "feature:callback");
+    bool any_overload = false;
+    if (pyi_stub)
+      any_overload = emitTypingOverloadDeclarations(n, stub, overload_key);
+    else if (!fast || olddefs)
+      any_overload = emitTypingOverloadDeclarations(n, shadow_code, overload_key);
 
     if (shadow) {
       String *staticfunc_name = NewString(fastproxy ? "_swig_new_static_method" : "staticmethod");
-      bool fast = (fastproxy && !have_addtofunc(n)) || Getattr(n, "feature:callback");
       if (!fast || olddefs) {
         String *parms = make_pyParmList(n, false, false, kw);
         String *callParms = make_pyParmList(n, false, true, kw);
