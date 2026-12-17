@@ -20,6 +20,12 @@ public class special_variable_macros_runme {
       throw new RuntimeException("test failed");
     if (!special_variable_macros.testJill(name).equals("jilly"))
       throw new RuntimeException("test failed");
+    if (special_variable_macros.getAccessed_fallbackkw() != 0)
+      throw new RuntimeException("precondition failed");
+    if (!special_variable_macros.testJane(name).equals("$specialname"))
+      throw new RuntimeException("test failed");
+    if (special_variable_macros.getAccessed_fallbackkw() != 1)
+      throw new RuntimeException("postcondition failed");
     if (!special_variable_macros.testMary(name).equals("SWIGTYPE_p_NameWrap"))
       throw new RuntimeException("test failed");
     if (!special_variable_macros.testJames(name).equals("SWIGTYPE_Name"))

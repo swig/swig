@@ -40,12 +40,13 @@ private:
   Name name;
 };
 
-// Global variable for testing whether examplekw was touched
+// Global variables for testing whether examplekw and fallbackkw were touched
 int accessed_examplekw = 0;
+int accessed_fallbackkw = 0;
 %}
 
 // check $1 and $input get expanded properly when used from $typemap()
-%typemap(in, examplekw="accessed_examplekw=1;") Name *GENERIC ($*1_type temp)
+%typemap(in, examplekw="accessed_examplekw=1;", fallbackkw="accessed_fallbackkw=1;", emptykw="") Name *GENERIC ($*1_type temp)
 %{
   /*%typemap(in) Name *GENERIC start */
   temp = Name("$specialname");
@@ -94,6 +95,15 @@ $typemap(in, Name *GENERIC, specialname=jilly)
 // %typemap(in) Name *jill end
 }
 
+// The fallback is used only if the first typemap or attribute is not found, even if the one found is empty
+%typemap(in) Name *jane {
+// %typemap(in) Name *jane start
+$typemap(nosuchmethod, fallback=in, Name *GENERIC)
+$typemap(in:nosuchkw, fallback=in:fallbackkw, Name *GENERIC)
+$typemap(in:emptykw, fallback=in:nosuchkw, Name *GENERIC)
+// %typemap(in) Name *jane end
+}
+
 %typemap(in) Name *mary {
 // %typemap(in) Name *mary start
 $typemap(in, NameWrap *NAMEWRAP)
@@ -117,6 +127,9 @@ const char * testJack(Name *jack) {
 }
 const char * testJill(Name *jill) {
   return jill->getName();
+}
+const char * testJane(Name *jane) {
+  return jane->getName();
 }
 const char * testMary(Name *mary) {
   return mary->getName();

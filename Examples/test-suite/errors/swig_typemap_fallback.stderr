@@ -1,0 +1,5 @@
+swig_typemap_fallback.i:5: Error: No typemap found for $typemap(in:nosuchkw, Wheel)
+swig_typemap_fallback.i:6: Error: No typemap found for $typemap(in:nosuchkw, fallback=in:otherkw, Wheel)
+swig_typemap_fallback.i:7: Error: Syntax error in: $typemap(in:nosuchkw, Wheel, fallback=in)
+swig_typemap_fallback.i:8: Error: Syntax error in: $typemap(in:nosuchkw, fallback=, Wheel)
+swig_typemap_fallback.i:9: Error: Syntax error in: $typemap(in:nosuchkw, fallback=in)

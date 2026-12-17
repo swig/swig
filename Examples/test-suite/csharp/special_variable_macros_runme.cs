@@ -10,6 +10,12 @@ public class runme {
       throw new Exception("test failed");
     if (special_variable_macros.testJill(name) != "jilly")
       throw new Exception("test failed");
+    if (special_variable_macros.accessed_fallbackkw != 0)
+      throw new Exception("precondition failed");
+    if (special_variable_macros.testJane(name) != "$specialname")
+      throw new Exception("test failed");
+    if (special_variable_macros.accessed_fallbackkw != 1)
+      throw new Exception("postcondition failed");
     if (special_variable_macros.testMary(name) != "SWIGTYPE_p_NameWrap")
       throw new Exception("test failed");
     if (special_variable_macros.testJames(name) != "SWIGTYPE_Name")

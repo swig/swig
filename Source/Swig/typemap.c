@@ -2327,14 +2327,49 @@ void Swig_typemap_replace_embedded_typemap(String *s, Node *file_line_node) {
 }
 
 /* -----------------------------------------------------------------------------
+ * embedded_typemap_lookup()
+ *
+ * Look up the typemap, or typemap attribute, for tmap_method in $typemap(...).
+ * Returns the typemap code or NULL if it is not found.
+ * ----------------------------------------------------------------------------- */
+
+static String *embedded_typemap_lookup(String *tmap_method, ParmList *to_match_parms, Wrapper *f, Hash *override_vars) {
+  String *tm;
+  String *attr;
+  char *found_colon = Strchr(tmap_method, ':');
+  if (found_colon) {
+    /* Substitute from a keyword argument to a typemap. Avoid emitting local variables from the attached typemap by passing NULL for the file. */
+    String *temp_tmap_method = NewStringWithSize(Char(tmap_method), (int)(found_colon - Char(tmap_method)));
+    typemap_attach_parms(temp_tmap_method, to_match_parms, NULL, override_vars);
+    Delete(temp_tmap_method);
+  } else {
+    typemap_attach_parms(tmap_method, to_match_parms, f, override_vars);
+  }
+
+  /* Look for the typemap code */
+  attr = NewStringf("tmap:%s", tmap_method);
+  tm = Getattr(to_match_parms, attr);
+  if (tm) {
+    Printf(attr, "%s", ":next");
+    /* fail if multi-argument lookup requested in $typemap(...) and the lookup failed */
+    if (Getattr(to_match_parms, attr))
+      tm = 0;
+  }
+  Delete(attr);
+  return tm;
+}
+
+/* -----------------------------------------------------------------------------
  * replace_embedded_typemap()
  *
  * This function replaces the special variable macro $typemap(...) with typemap
  * code. The general form of $typemap is as follows:
  *
- *   $typemap(method, typelist, var1=value, var2=value, ...)
+ *   $typemap(method, fallback=method, typelist, var1=value, var2=value, ...)
  *
- * where varx parameters are optional and undocumented; they were initially an experiment in the first implementation of $typemap.
+ * where each method is a typemap method name, optionally followed by a colon and a typemap attribute name.
+ * The fallback parameter is optional. Its method is used if and only if no typemap is found for the first method.
+ * The varx parameters are optional and undocumented; they were initially an experiment in the first implementation of $typemap.
  * They allow one to override known special variable replacements or even add in new special variables for replacement
  * from the calling typemap to the called typemap.
  * A search is made using the typemap matching rules of form:
@@ -2347,6 +2382,7 @@ void Swig_typemap_replace_embedded_typemap(String *s, Node *file_line_node) {
  *   $typemap(in, int)                       # simple usage matching %typemap(in) int { ... }
  *   $typemap(in, int b)                     # simple usage matching %typemap(in) int b { ... } or above %typemap
  *   $typemap(in, (Foo<int, bool> a, int b)) # multi-argument typemap matching %typemap(in) (Foo<int, bool> a, int b) {...}
+ *   $typemap(in:kw, fallback=in, int)       # attribute kw of %typemap(in) int, else the typemap itself
  * ----------------------------------------------------------------------------- */
 
 static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper *f, Node *file_line_node) {
@@ -2381,19 +2417,29 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
     if (!syntax_error) {
       List *l;
       String *tmap_method;
+      String *fallback_method;
+      int typepattern_index;
       Hash *override_vars;
       syntax_error = 1;
 
       /* Split apart each parameter in $typemap(...) */
       l = split_embedded_typemap(dollar_typemap);
 
-      if (Len(l) >= 2) {
+      /* the optional fallback parameter is the second parameter, before the type pattern */
+      typepattern_index = 1;
+      fallback_method = 0;
+      if (Len(l) >= 2 && Strncmp(Getitem(l, 1), "fallback=", 9) == 0) {
+        fallback_method = NewString(Char(Getitem(l, 1)) + 9);
+        typepattern_index = 2;
+      }
+
+      if (Len(l) > typepattern_index && (!fallback_method || Len(fallback_method) > 0)) {
         ParmList *to_match_parms;
         tmap_method = Getitem(l, 0);
 
-        /* the second parameter might contain multiple sub-parameters for multi-argument
+        /* the type pattern parameter might contain multiple sub-parameters for multi-argument
          * typemap matching, so split these parameters apart */
-        to_match_parms = Swig_cparse_parms(Getitem(l, 1), file_line_node);
+        to_match_parms = Swig_cparse_parms(Getitem(l, typepattern_index), file_line_node);
         if (to_match_parms) {
           Parm *p = to_match_parms;
           Parm *sub_p = parm_sublist;
@@ -2415,15 +2461,19 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
         {
           int i, ilen;
           ilen = Len(l);
-          for (i = 2; i < ilen; i++) {
+          for (i = typepattern_index + 1; i < ilen; i++) {
             String *parm = Getitem(l, i);
             char *eq = strchr(Char(parm), '=');
             char *c = Char(parm);
             if (eq && (eq - c > 0)) {
               String *name = NewStringWithSize(c, (int)(eq - c));
               String *value = NewString(eq + 1);
-              Insert(name, 0, "$");
-              Setattr(override_vars, name, value);
+              if (Equal(name, "fallback")) {
+                to_match_parms = 0; /* error - fallback must be the second parameter */
+              } else {
+                Insert(name, 0, "$");
+                Setattr(override_vars, name, value);
+              }
             } else {
               to_match_parms = 0; /* error - variable replacement parameters must be of form varname=value */
             }
@@ -2434,13 +2484,11 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
         if (to_match_parms) {
           static int already_substituting = 0;
           String *tm;
-          String *attr;
-          int match = 0;
+          String *used_method = tmap_method;
 #ifdef SWIG_DEBUG
           Printf(stdout, "Swig_typemap_attach_parms:  embedded\n");
 #endif
           if (already_substituting < 10) {
-            char *found_colon;
             already_substituting++;
             if ((in_typemap_search_multi == 0) && typemap_search_debug) {
               String *dtypemap = NewString(dollar_typemap);
@@ -2448,45 +2496,30 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
               Printf(stdout, "  Containing: %s\n", dtypemap);
               Delete(dtypemap);
             }
-            found_colon = Strchr(tmap_method, ':');
-            if (found_colon) {
-              /* Substitute from a keyword argument to a typemap. Avoid emitting local variables from the attached typemap by passing NULL for the file. */
-              String *temp_tmap_method = NewStringWithSize(Char(tmap_method), (int)(found_colon - Char(tmap_method)));
-              typemap_attach_parms(temp_tmap_method, to_match_parms, NULL, override_vars);
-              Delete(temp_tmap_method);
-            } else {
-              typemap_attach_parms(tmap_method, to_match_parms, f, override_vars);
+            tm = embedded_typemap_lookup(tmap_method, to_match_parms, f, override_vars);
+            if (!tm && fallback_method) {
+              used_method = fallback_method;
+              tm = embedded_typemap_lookup(fallback_method, to_match_parms, f, override_vars);
             }
             already_substituting--;
 
-            /* Look for the typemap code */
-            attr = NewStringf("tmap:%s", tmap_method);
-            tm = Getattr(to_match_parms, attr);
             if (tm) {
-              Printf(attr, "%s", ":next");
-              /* fail if multi-argument lookup requested in $typemap(...) and the lookup failed */
-              if (!Getattr(to_match_parms, attr)) {
-                /* Replace parameter variables */
-                Iterator ki;
-                for (ki = First(override_vars); ki.key; ki = Next(ki)) {
-                  Replace(tm, ki.key, ki.item, DOH_REPLACE_ANY);
-                }
-                /* offer the target language module the chance to make special variable substitutions */
-                Language_replace_special_variables(tmap_method, tm, to_match_parms);
-                /* finish up - do the substitution */
-                Replace(s, dollar_typemap, tm, DOH_REPLACE_ANY);
-                Delete(tm);
-                match = 1;
+              /* Replace parameter variables */
+              Iterator ki;
+              for (ki = First(override_vars); ki.key; ki = Next(ki)) {
+                Replace(tm, ki.key, ki.item, DOH_REPLACE_ANY);
               }
-            }
-
-            if (!match) {
+              /* offer the target language module the chance to make special variable substitutions */
+              Language_replace_special_variables(used_method, tm, to_match_parms);
+              /* finish up - do the substitution */
+              Replace(s, dollar_typemap, tm, DOH_REPLACE_ANY);
+              Delete(tm);
+            } else {
               String *dtypemap = NewString(dollar_typemap);
               Replaceall(dtypemap, "$TYPEMAP", "$typemap");
               Swig_error(Getfile(s), Getline(s), "No typemap found for %s\n", dtypemap);
               Delete(dtypemap);
             }
-            Delete(attr);
           } else {
             /* Simple recursive call check to prevent infinite recursion - this strategy only allows a limited
              * number of calls by a embedded typemaps to other embedded typemaps though */
@@ -2499,6 +2532,7 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
         }
         Delete(override_vars);
       }
+      Delete(fallback_method);
       Delete(l);
     }
 

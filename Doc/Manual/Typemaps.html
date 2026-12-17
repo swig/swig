@@ -53,6 +53,7 @@
 <li><a href="#Typemaps_special_macro_descriptor">$descriptor(type)</a>
 <li><a href="#Typemaps_special_macro_typemap">$typemap(method, typepattern)</a>
 <li><a href="#Typemaps_special_macro_typemap_attribute">$typemap(method:attribute, typepattern)</a>
+<li><a href="#Typemaps_special_macro_typemap_fallback">$typemap(method, fallback=method, typepattern)</a>
 </ul>
 <li><a href="#Typemaps_special_variable_attributes">Special variables and typemap attributes</a>
 <li><a href="#Typemaps_special_variables_and_macros">Special variables combined with special variable macros</a>
@@ -2614,12 +2615,13 @@ appending a colon and the attribute name after the method name. In the example b
 
 <div class="code">
 <pre>
-%typemap(cstype, out="object") XClass "XClass"
-%typemap(cscode) BarClass %{
-  $typemap(cstype:out, XClass) bar()
+%typemap(cstype, out="object") Engine "Engine"
+%typemap(cscode) Car %{
+  $typemap(cstype:out, Engine) RemoveEngine()
   {
     return null;
   }
+%}
 </pre>
 </div>
 <p>
@@ -2627,7 +2629,7 @@ which expands to
 </p>
 <div class="code">
 <pre>
-  object bar()
+  object RemoveEngine()
   {
     return null;
   }
@@ -2637,6 +2639,60 @@ which expands to
 <p>
 <b>Compatibility note: </b> Support for typemap attributes in <tt>$typemap</tt>
 was introduced in SWIG-4.1.0.
+</p>
+
+<H4 id="Typemaps_special_macro_typemap_fallback">16.4.4.4 $typemap(method, fallback=method, typepattern)</H4>
+
+
+<p>
+It is an error if <tt>$typemap</tt> does not find the typemap or typemap attribute.
+The optional <tt>fallback</tt> parameter names another typemap method to look up instead.
+It must be the second parameter, just after the first typemap method.
+The fallback is used only if the first typemap method is not found.
+A typemap or typemap attribute that is found is always used, even if it is an empty string.
+Both typemap methods can have an attribute, so the fallback can be written as <tt>fallback=method</tt> or <tt>fallback=method:attribute</tt>.
+</p>
+
+<p>
+This is useful when only some types have a typemap attribute.
+In the example below only <tt>Engine</tt> has the "out" attribute, so <tt>$typemap(cstype:out, Wheel)</tt> on its own would be an error:
+</p>
+
+<div class="code">
+<pre>
+%typemap(cstype, out="object") Engine "Engine"
+%typemap(cstype) Wheel "Wheel"
+%typemap(cscode) Car %{
+  $typemap(cstype:out, fallback=cstype, Engine) RemoveEngine()
+  {
+    return null;
+  }
+  $typemap(cstype:out, fallback=cstype, Wheel) RemoveWheel()
+  {
+    return null;
+  }
+%}
+</pre>
+</div>
+<p>
+which expands to
+</p>
+<div class="code">
+<pre>
+  object RemoveEngine()
+  {
+    return null;
+  }
+  Wheel RemoveWheel()
+  {
+    return null;
+  }
+</pre>
+</div>
+
+<p>
+<b>Compatibility note: </b> Support for the <tt>fallback</tt> parameter in <tt>$typemap</tt>
+was introduced in SWIG-4.6.0.
 </p>
 
 

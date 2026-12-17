@@ -7,6 +7,14 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-17: wsfulton
+            #3520 #3586 Add an optional fallback parameter to the $typemap special variable macro.
+            It names a second typemap method that is used only if the first typemap method is not
+            found. For example, the following uses the "cstype" typemap for Wheel if that typemap
+            has no "out" attribute, where previously it was an error:
+
+              $typemap(cstype:out, fallback=cstype, Wheel)
+
 2026-12-17: vadz, wsfulton
             [C] #3322 A range-based for loop can now iterate over the C++ wrapper class of a
             std::vector, which has begin(), end(), cbegin() and cend(), for example:
