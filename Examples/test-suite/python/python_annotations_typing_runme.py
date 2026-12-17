@@ -40,6 +40,11 @@ def check_overloads(fn, expected):
     )
 
 
+swig_check(overloaded_order(2), 4)
+swig_check(type(overloaded_order(2)), int)
+swig_check(overloaded_merged(2), 2)
+swig_check(type(overloaded_defaults(2)), int)
+
 if annotations_supported:
     anno = get_annotations(global_ints)
     if anno != {
@@ -49,14 +54,39 @@ if annotations_supported:
     }:
         raise RuntimeError("annotations mismatch: {}".format(anno))
 
+    # The declarations are in the order the dispatcher tries the overloads
     check_overloads(
         global_overloaded,
         [
+            {"return": "typing.Optional[SWIGTYPE_p_int]"},
             {
                 "ri": "SWIGTYPE_p_int",
                 "return": "typing.Optional[SWIGTYPE_p_int]",
             },
-            {"return": "typing.Optional[SWIGTYPE_p_int]"},
+        ],
+    )
+
+    check_overloads(
+        overloaded_order,
+        [
+            {"x": "int", "return": "int"},
+            {"x": "float", "return": "float"},
+        ],
+    )
+
+    check_overloads(
+        overloaded_merged,
+        [
+            {"x": "int", "return": "typing.Union[int, float]"},
+            {"s": "typing.Optional[str]", "return": "typing.Optional[str]"},
+        ],
+    )
+
+    check_overloads(
+        overloaded_defaults,
+        [
+            {"x": "int", "y": "int", "return": "int"},
+            {"x": "float", "return": "float"},
         ],
     )
 
@@ -335,14 +365,15 @@ if annotations_supported:
         Overloader.__init__,
         [
             {},
-            {"arg2": "int"},
             {"arg2": "typing.Optional[SWIGTYPE_p_void]"},
+            {"arg2": "int"},
         ],
     )
 
     check_overloads(
         Overloader.inside,
         [
+            {"str": "typing.Optional[str]", "return": "bool"},
             {
                 "before": "int",
                 "argc": "typing.List[str]",
@@ -350,7 +381,6 @@ if annotations_supported:
                 "bar": "int",
                 "return": "int",
             },
-            {"str": "typing.Optional[str]", "return": "bool"},
         ],
     )
 
@@ -370,11 +400,11 @@ if annotations_supported:
         Overloader.withDefaultsOverload,
         [
             {
-                "ms": "MyStruct",
                 "bar": "int",
                 "return": "None",
             },
             {
+                "ms": "MyStruct",
                 "bar": "int",
                 "return": "None",
             },

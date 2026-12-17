@@ -60,14 +60,15 @@ if annotations_supported:
     if anno != {}:
         raise RuntimeError("annotations mismatch: {}".format(anno))
 
+    # The declarations are in the order the dispatcher tries the overloads
     check_overloads(
         global_overloaded,
         [
+            {"return": "int *"},
             {
                 "ri": "int &",
                 "return": "int *",
             },
-            {"return": "int *"},
         ],
     )
 

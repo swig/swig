@@ -71,6 +71,19 @@ const char *overloaded_ignored(const char *s) { return s; }
 int overloaded_annotations_off(int x) { return x; }
 int overloaded_annotations_off(int x, int y) { return x + y; }
 
+/* Declared in the opposite order to the one the dispatcher tries them in */
+double overloaded_order(double x) { return 2 * x; }
+int    overloaded_order(int x) { return 2 * x; }
+
+/* The int and long overloads have the same Python parameters, so are declared once */
+int         overloaded_merged(int x) { return x; }
+double      overloaded_merged(long x) { return (double)x; }
+const char *overloaded_merged(const char *s) { return s; }
+
+/* overloaded_defaults(int x) is tried before overloaded_defaults(double x) */
+int    overloaded_defaults(int x, int y = 0) { return x + y; }
+double overloaded_defaults(double x) { return x; }
+
 /* The Python data model requires these to return a string, so they are annotated str rather
    than the typing.Optional a char * is otherwise given. */
 struct StringDunders {
