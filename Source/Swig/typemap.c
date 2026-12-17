@@ -2327,6 +2327,34 @@ void Swig_typemap_replace_embedded_typemap(String *s, Node *file_line_node) {
 }
 
 /* -----------------------------------------------------------------------------
+ * split_embedded_typemap_name_value()
+ *
+ * Split a name=value parameter in $typemap(...) into its name and value,
+ * ignoring any whitespace either side of the '='. Returns 0 if the parameter
+ * is not of this form.
+ * ----------------------------------------------------------------------------- */
+
+static int split_embedded_typemap_name_value(String *parm, String **name, String **value) {
+  char *c = Char(parm);
+  char *eq = strchr(c, '=');
+  char *name_end;
+  char *value_start;
+  if (!eq)
+    return 0;
+  name_end = eq;
+  while (name_end > c && isspace((unsigned char)*(name_end - 1)))
+    name_end--;
+  if (name_end == c)
+    return 0;
+  value_start = eq + 1;
+  while (isspace((unsigned char)*value_start))
+    value_start++;
+  *name = NewStringWithSize(c, (int)(name_end - c));
+  *value = NewString(value_start);
+  return 1;
+}
+
+/* -----------------------------------------------------------------------------
  * embedded_typemap_lookup()
  *
  * Look up the typemap, or typemap attribute, for tmap_method in $typemap(...).
@@ -2428,9 +2456,16 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
       /* the optional fallback parameter is the second parameter, before the type pattern */
       typepattern_index = 1;
       fallback_method = 0;
-      if (Len(l) >= 2 && Strncmp(Getitem(l, 1), "fallback=", 9) == 0) {
-        fallback_method = NewString(Char(Getitem(l, 1)) + 9);
-        typepattern_index = 2;
+      if (Len(l) >= 2) {
+        String *name = 0;
+        String *value = 0;
+        if (split_embedded_typemap_name_value(Getitem(l, 1), &name, &value) && Equal(name, "fallback")) {
+          fallback_method = value;
+          value = 0;
+          typepattern_index = 2;
+        }
+        Delete(name);
+        Delete(value);
       }
 
       if (Len(l) > typepattern_index && (!fallback_method || Len(fallback_method) > 0)) {
@@ -2463,17 +2498,17 @@ static void replace_embedded_typemap(String *s, ParmList *parm_sublist, Wrapper 
           ilen = Len(l);
           for (i = typepattern_index + 1; i < ilen; i++) {
             String *parm = Getitem(l, i);
-            char *eq = strchr(Char(parm), '=');
-            char *c = Char(parm);
-            if (eq && (eq - c > 0)) {
-              String *name = NewStringWithSize(c, (int)(eq - c));
-              String *value = NewString(eq + 1);
+            String *name;
+            String *value;
+            if (split_embedded_typemap_name_value(parm, &name, &value)) {
               if (Equal(name, "fallback")) {
                 to_match_parms = 0; /* error - fallback must be the second parameter */
               } else {
                 Insert(name, 0, "$");
                 Setattr(override_vars, name, value);
               }
+              Delete(name);
+              Delete(value);
             } else {
               to_match_parms = 0; /* error - variable replacement parameters must be of form varname=value */
             }

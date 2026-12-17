@@ -91,7 +91,7 @@ $typemap(in:examplekw, Name *GENERIC)
 // as above, but also perform variable substitution
 %typemap(in) Name *jill {
 // %typemap(in) Name *jill start
-$typemap(in, Name *GENERIC, specialname=jilly)
+$typemap(in, Name *GENERIC, specialname = jilly)
 // %typemap(in) Name *jill end
 }
 
@@ -99,7 +99,8 @@ $typemap(in, Name *GENERIC, specialname=jilly)
 %typemap(in) Name *jane {
 // %typemap(in) Name *jane start
 $typemap(nosuchmethod, fallback=in, Name *GENERIC)
-$typemap(in:nosuchkw, fallback=in:fallbackkw, Name *GENERIC)
+$typemap(nosuchmethod, fallback = in, Name *GENERIC)
+$typemap(in:nosuchkw, fallback = in:fallbackkw, Name *GENERIC)
 $typemap(in:emptykw, fallback=in:nosuchkw, Name *GENERIC)
 // %typemap(in) Name *jane end
 }
