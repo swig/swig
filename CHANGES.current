@@ -7,6 +7,13 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-18: wsfulton
+            [Python] #3529 A constructor renamed into a function, for example with
+            %rename(make_factory) Factory::Factory(int), had no return annotation. It is now
+            annotated with the type of the class, as for a function returning a pointer to it:
+
+              def make_factory(a: "int") -> "Factory *":
+
 2026-12-17: Nerixyz, wsfulton
             [Python] #3470 #3529 Overloaded functions and methods are declared with @typing.overload
             in the type annotations, one declaration for each overload, so that type checkers can

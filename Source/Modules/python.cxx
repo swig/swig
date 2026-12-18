@@ -3049,6 +3049,13 @@ public:
         break;  // unreachable
       }
     }
+
+    // A constructor renamed into a function returns the type recorded by functionWrapper()
+    if (!ret && Equal(nodeType(n), "constructor")) {
+      String *recorded = Getattr(n, "python:rettypeanno");
+      if (recorded)
+        ret = Copy(recorded);
+    }
     return ret;
   }
 
@@ -3851,9 +3858,10 @@ public:
        cDeclaration() in lang.cxx, which restores the declaration's own type afterwards. Record
        the annotation now, while it can be worked out, for overloadsAgreeOnReturnType() later.
        Only the overloads need it, and looking a typemap up attaches it to the node, which would
-       otherwise be picked up as a member variable's annotation in place of its own type. */
+       otherwise be picked up as a member variable's annotation in place of its own type. A
+       constructor needs it too, as it has no type of its own when it is renamed into a function. */
     type_annotation_t annomode = getTypeAnnotationMode(n);
-    if (Getattr(n, "sym:overloaded") && annomode != TYPE_ANNOTATION_NONE) {
+    if ((Getattr(n, "sym:overloaded") || Equal(nodeType(n), "constructor")) && annomode != TYPE_ANNOTATION_NONE) {
       String *rettypeanno = rawReturnAnnotation(n, annomode);
       if (rettypeanno) {
         Setattr(n, "python:rettypeanno", rettypeanno);

@@ -42,6 +42,7 @@ def check_overloads(fn, expected):
 
 
 swig_check(overloaded_order(2), 4)
+swig_check(make_renamed(3).value, 3)
 swig_check(type(overloaded_order(2)), int)
 swig_check(overloaded_merged(2), 2)
 swig_check(type(overloaded_defaults(2)), int)
@@ -54,6 +55,8 @@ if annotations_supported:
         "return": "typing.Optional[SWIGTYPE_p_int]",
     }:
         raise RuntimeError("annotations mismatch: {}".format(anno))
+
+    swig_check(get_annotations(make_renamed), {"value": "int", "return": "typing.Optional[Renamed]"})
 
     # The declarations are in the order the dispatcher tries the overloads
     check_overloads(

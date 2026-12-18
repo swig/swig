@@ -43,6 +43,9 @@
 %typemap(pytyping) MyEnum "bool";
 %rename(MyNamespaced2) MyNamespace::Inner::MyNamespaced1;
 
+// A constructor renamed into a function is annotated as returning the class
+%rename(make_renamed) Renamed::Renamed(int);
+
 // Test a typemap using $pytypename for an enum - it should expand to "int" as Python wraps enums as ints.
 %typemap(pytyping) PytypenameEnum "typing.Optional[$pytypename]";
 
@@ -728,6 +731,12 @@ bool argoutBoolMultiargReplaceBetweenFirstLast(int first, short **short_list_rep
   *short_list_len = 0;
   return first != 0 && last != 0.0;
 }
+
+struct Renamed {
+    Renamed() : value() {}
+    Renamed(int value) : value(value) {}
+    int value;
+};
 
 struct Overloader {
     Overloader() {}
