@@ -2,34 +2,32 @@ name: docs
 
 on:
   push:
-    paths-ignore:
+    paths-ignore: &paths-ignore
       - '.agents/**'
+      - '.claude/**'
+      - '.github/pull_request_template.md'
+      - '.github/skills/**'
+      - '.github/workflows/cmake.yml'
       - '.github/workflows/linux.yml'
       - '.github/workflows/macos.yml'
-      - '.github/workflows/cmake.yml'
       - '.github/workflows/windows.yml'
+      - '.gitignore'
       - 'AGENTS.md'
       - 'CCache/**'
       - 'CHANGES*'
+      - 'configure.ac'
+      - 'CMakeLists.txt'
+      - 'CONTRIBUTING.md'
+      - 'Doc/Devel/**'
       - 'Examples/**'
       - 'Lib/**'
+      - 'Makefile.in'
+      - 'README'
       - 'Source/**'
       - 'Tools/**'
   pull_request:
     branches: master
-    paths-ignore:
-      - '.agents/**'
-      - '.github/workflows/linux.yml'
-      - '.github/workflows/macos.yml'
-      - '.github/workflows/cmake.yml'
-      - '.github/workflows/windows.yml'
-      - 'AGENTS.md'
-      - 'CCache/**'
-      - 'CHANGES*'
-      - 'Examples/**'
-      - 'Lib/**'
-      - 'Source/**'
-      - 'Tools/**'
+    paths-ignore: *paths-ignore # the same list as for push, a YAML alias
 
 permissions:
   contents: read
