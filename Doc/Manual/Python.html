@@ -7264,6 +7264,22 @@ are not type hints and are not type checked, so they are not decorated.
 </p>
 
 <p>
+A constructor is annotated as returning <tt>None</tt>, which is what <tt>__init__</tt> always returns.
+<a href="https://peps.python.org/pep-0484/">PEP 484</a> asks for this, as a type checker such as
+<tt>mypy --strict</tt> otherwise treats an <tt>__init__</tt> without annotated parameters as untyped:
+</p>
+
+<div class="targetlang"><pre>
+class OptionalInt(object):
+    @typing.overload
+    def __init__(self) -&gt; "None":
+        ...
+    @typing.overload
+    def __init__(self, i: "int", /) -&gt; "None":
+        ...
+</pre></div>
+
+<p>
 A variable annotation declares the type that reading the variable returns, but the value assigned to it is
 a <tt>property</tt> object and type checkers reject the two as not matching. The property is therefore
 created using <tt>_swig_property</tt>, which is also generated near the top of the module:
@@ -7922,7 +7938,12 @@ import typing
 
 class OptionalInt(object):
 
-    def __init__(self, *args):
+    @typing.overload
+    def __init__(self) -&gt; "None":
+        ...
+
+    @typing.overload
+    def __init__(self, i: "int", /) -&gt; "None":
         ...
     has_value: "bool"
     value: "int"

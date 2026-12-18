@@ -8,6 +8,15 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-18: wsfulton
+            [Python] #3529 Constructors are now annotated as returning None in the PEP 484 type hints,
+            in the .py and .pyi files, as PEP 484 asks for. For example:
+
+              def __init__(self, sides: "int") -> "None":
+
+            Previously __init__ had no return annotation and mypy --strict reported every call
+            of a constructor without annotated parameters as a call to an untyped function.
+
+2026-12-18: wsfulton
             [Python] #3529 A constructor renamed into a function, for example with
             %rename(make_factory) Factory::Factory(int), had no return annotation. It is now
             annotated with the type of the class, as for a function returning a pointer to it:
@@ -5750,7 +5759,7 @@ Version 4.6.0 (in progress)
 2026-08-16: wsfulton
             [Python] Stop generating a return annotation on __init__ when a constructor
             has a parameter using an argout typemap. Python requires __init__ to return
-            None, and constructors without such a parameter never had one. For example:
+            None. For example:
 
               %typemap(in, numinputs=0) short *flag (short temp) { $1 = &temp; }
               %typemap(argout) short *flag { (void)*$1; }
@@ -5766,7 +5775,7 @@ Version 4.6.0 (in progress)
 
             and now generates:
 
-              def __init__(self, v: "int"):
+              def __init__(self, v: "int") -> "None":
 
 2026-08-14: wsfulton
             [Javascript, PHP] Warning 314 no longer repeats the new name when

@@ -20,15 +20,15 @@ annotations_supported = swig_annotations_in_stub() or not(is_python_builtin() or
 def get_annotations(obj):
     return swig_get_annotations(obj, "python_annotations_typing", is_python_fastproxy())
 
-def check_overloads(fn, expected):
+def check_overloads(fn, expected, implementation={}):
     if len(expected) > 0:
         if swig_annotations_in_stub():
             # Ensure that there's no declaration without @tying.overload.
             # mypy doesn't like that: "An implementation for an overloaded function is not allowed in a stub file".
             swig_check(get_annotations(fn), None)
         else:
-            # There are some overloads, ensure that the actual function doesn't have any annotations.
-            swig_check(get_annotations(fn), {})
+            # There are some overloads, ensure that the actual function has no parameter annotations.
+            swig_check(get_annotations(fn), implementation)
 
     if not swig_can_get_overloads():
         return
@@ -375,10 +375,11 @@ if annotations_supported:
     check_overloads(
         Overloader.__init__,
         [
-            {},
-            {"arg2": "typing.Optional[SWIGTYPE_p_void]"},
-            {"arg2": "int"},
+            {"return": "None"},
+            {"arg2": "typing.Optional[SWIGTYPE_p_void]", "return": "None"},
+            {"arg2": "int", "return": "None"},
         ],
+        {"return": "None"},
     )
 
     check_overloads(
@@ -478,11 +479,9 @@ if annotations_supported:
         raise RuntimeError("annotations mismatch: {}".format(anno))
     swig_assert(isinstance(argoutBoolAppendTwice(True), list))
 
-    # __init__ always returns None in Python, so it never has a return annotation,
-    # not even when the constructor has a parameter using an argout typemap
+    # __init__ always returns None in Python, even when the constructor has a parameter using an argout typemap
     anno = get_annotations(ArgoutConstructor.__init__)
-    if "return" in anno:
-        raise RuntimeError("__init__ should have no return annotation: {}".format(anno))
+    swig_check(anno.get("return"), "None")
     swig_check(ArgoutConstructor(7).value, 7)
 
     # numoutputs=0 says the argout typemap returns nothing of its own
