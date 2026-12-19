@@ -777,6 +777,12 @@ struct Overloader {
 
     static void staticOverload(int) {}
     static bool staticOverload(char, int*) { return true; }
+
+    int mixedStaticLast(int x) { return x; }
+    static int mixedStaticLast(int x, int y) { return x + y; }
+
+    static int mixedInstanceLast(int x, int y) { return x + y; }
+    int mixedInstanceLast(int x) { return x; }
 };
 
 %}

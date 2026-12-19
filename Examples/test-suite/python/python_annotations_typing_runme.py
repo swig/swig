@@ -65,6 +65,10 @@ with open(python_annotations_typing.__file__) as f:
 
 swig_check(overloaded_order(2), 4)
 if not is_python_builtin():
+    swig_check(Overloader.mixedStaticLast(Overloader(1), 3), 3)
+    swig_check(Overloader.mixedStaticLast(3, 4), 7)
+    swig_check(Overloader(1).mixedInstanceLast(3), 3)
+if not is_python_builtin():
     swig_check(Overloader().withDefaults2(1), "first\n        second")
 swig_check(make_renamed(3).value, 3)
 swig_check(type(overloaded_order(2)), int)
@@ -468,6 +472,17 @@ if annotations_supported:
             },
         ],
     )
+
+    # The dispatcher is a static method when the last overload is static
+    check_overloads(
+        Overloader.mixedStaticLast,
+        [] if is_python_builtin() else [
+            {"self": "Overloader", "x": "int", "return": "int"},
+            {"x": "int", "y": "int", "return": "int"},
+        ],
+    )
+    # Otherwise it is an instance method, which the static overloads cannot be called as
+    check_overloads(Overloader.mixedInstanceLast, [])
 
     import python_annotations_typing
 

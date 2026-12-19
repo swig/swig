@@ -90,3 +90,9 @@ if A_staticextended(11) != 11:
 
 if A.staticextended(11) != 11:
     raise RuntimeError
+
+# Static and non-static overloads
+if not is_python_builtin():
+    check(Mixed.mixed(Mixed(), 1), 1)
+    check(Mixed.mixed(1, 2), 3)
+    check(Mixed_mixed(1, 2), 3)

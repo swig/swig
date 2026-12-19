@@ -3,6 +3,7 @@
 // This testcase tests C++ class static functions when using legacy "flattened"
 // staticmethod access, A_bar, as well as the normal staticmethod access, A.bar.
 
+%feature("python:annotations", "typing") Mixed::mixed;
 %callback(1) A::bar;
 %feature("kwargs") A::pub;
 %feature("autodoc","0") A::func0static; // names
@@ -32,6 +33,18 @@ static int staticextended(int i) { return i; }
 
     static int defargs(int xx = 10, int yy = 20) { return xx + yy; }
   };
+
+  // Static and non-static overloads, declared for type checkers in the class and the flat function
+  struct Mixed {
+    int mixed(int a) { return a; }
+    static int mixed(int a, int b) { return a + b; }
+  };
+
+#ifdef SWIGPYTHON_BUILTIN
+  bool is_python_builtin() { return true; }
+#else
+  bool is_python_builtin() { return false; }
+#endif
 
   extern "C" int foobar(int a, int (*pf)(int a)) {
     return pf(a);

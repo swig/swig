@@ -2519,7 +2519,7 @@ public:
    * siblings generated due to the original function having
    * default arguments.
    * ------------------------------------------------------------ */
-  bool is_real_overloaded(Node *n, bool expect_decls) {
+  bool is_real_overloaded(Node *n, bool expect_decls, const char *attr = "python:typing-overload") {
     Node *h = Getattr(n, "sym:overloaded");
     Node *i = h;
     if (!h)
@@ -2527,7 +2527,7 @@ public:
 
     size_t nDecls = 0;
     while (i) {
-      if (Getattr(i, "python:typing-overload") != NULL)
+      if (Getattr(i, attr) != NULL)
         ++nDecls;
 
       Node *nn = Getattr(i, "defaultargs");
@@ -2931,6 +2931,20 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * moduleOverloadKey()
+   *
+   * The attribute holding the overload declaration of a function
+   * at module scope. A static member function wrapped as a module
+   * function by -flatstaticmethod keeps it apart from the
+   * declarations in the class.
+   * ------------------------------------------------------------ */
+
+  const char *moduleOverloadKey(Node *n) {
+    return (flat_static_method && Swig_storage_isstatic_custom(n, "staticmemberfunctionHandler:storage")) ? "python:typing-overload-flat"
+                                                                                                          : "python:typing-overload";
+  }
+
+  /* ------------------------------------------------------------
    * OverloadDeclaration
    *
    * The declaration of one overload with @typing.overload, which
@@ -2975,29 +2989,39 @@ public:
     if (getTypeAnnotationMode(n) == TYPE_ANNOTATION_NONE && !anyOverloadIsAnnotated(n))
       return NULL;
 
-    if (is_classmethod && !is_staticmethod) {
-      // An overload might contian both non-static and static methods.
-      // In this case, all methods need to be annotated with @staticmethod.
-      // Since that's not known in advance, we check that when looking at the first overload.
+    bool typed_self = false;
+    if (is_classmethod || is_staticmethod) {
+      // When a class has both static and non-static overloads of a method, the dispatcher is a static
+      // method if the last overload is static, and every overload is then declared as a static method,
+      // with the instance passed explicitly to a non-static one. Otherwise the dispatcher is an instance
+      // method, which only some of the overloads can be called as, so none are declared. Nor are they
+      // with -builtin, which cannot pass the instance to a static dispatcher.
       Node *root = Getattr(n, "sym:overloaded");
-      const String *any_static = n != root ? Getattr(root, "python:overload-has-static") : NULL;
-      if (!any_static) {
-        for (Node *i = root; i != NULL; i = Getattr(i, "sym:nextSibling")) {
-          if (Language::isStaticFunction(i)) {
-            any_static = "1";
-            break;
-          }
-        }
-        if (!any_static)
-          any_static = "0";
-        Setattr(root, "python:overload-has-static", any_static);
+      bool any_static = false;
+      bool any_nonstatic = false;
+      Node *last = root;
+      for (Node *i = root; i; i = Getattr(i, "sym:nextSibling")) {
+        if (Language::isStaticFunction(i))
+          any_static = true;
+        else
+          any_nonstatic = true;
+        last = i;
       }
-
-      if (Equal(any_static, "1"))
+      if (any_static && any_nonstatic) {
+        if (builtin || !Language::isStaticFunction(last))
+          return NULL;
+        typed_self = is_classmethod && !is_staticmethod;
         is_staticmethod = true;
+      }
     }
 
     String *parms = make_pyParmList(n, is_classmethod, false, 0, false, true);
+    if (typed_self && Strncmp(parms, "self", 4) == 0) {
+      String *classname = Getattr(getCurrentClass(), "sym:name");
+      String *self = NewStringf("self: \"%s\"", classname);
+      Replace(parms, "self", self, DOH_REPLACE_FIRST);
+      Delete(self);
+    }
     String *head = NewStringf("def %s(", name);
 
     // Add the '/' parameter marker to make the parameters positional-only, as the dispatcher does not accept keyword
@@ -3656,7 +3680,7 @@ public:
     bool fast = (fastproxy && !have_addtofunc(n)) || Getattr(n, "feature:callback");
 
     if (!fast || olddefs) {
-      bool after_overloads = !pyi_stub && emitTypingOverloadDeclarations(n, f_dest);
+      bool after_overloads = !pyi_stub && emitTypingOverloadDeclarations(n, f_dest, moduleOverloadKey(n));
       String *typed = typeCheckingParmList(n, false, kw);
       DOH *out = typed ? NewStringEmpty() : f_dest;
       emitFunctionHeaderHelper(n, out, name, kw, false, after_overloads);
@@ -3738,7 +3762,7 @@ public:
   void emitFunctionStubHelper(Node *n, File *f_dest, String *name, int kw) {
     if (emitStubFeature(n, f_dest))
       return;
-    if (emitTypingOverloadDeclarations(n, f_dest))
+    if (emitTypingOverloadDeclarations(n, f_dest, moduleOverloadKey(n)))
       return;
     emitFunctionHeaderHelper(n, f_dest, name, kw, true);
     Printv(f_dest, tab4, "...\n", NIL);
@@ -3849,7 +3873,7 @@ public:
    * ------------------------------------------------------------ */
 
   bool emitTypingOverloadDeclarations(Node *n, String *dest, const char *attr = "python:typing-overload") {
-    if (!is_real_overloaded(n, true))
+    if (!is_real_overloaded(n, true, attr))
       return false;
 
     /* python:stub only replaces the declarations in the .pyi */
@@ -4825,7 +4849,7 @@ public:
 
     } else {
       if (shouldShowOverload(n) && !(shadow & PYSHADOW_MEMBER) && use_static_method && (!builtin || pyi_stub)) {
-        setOverloadDeclaration(n, "python:typing-overload", makeOverloadDeclaration(n, Getattr(n, "sym:name"), false, false));
+        setOverloadDeclaration(n, moduleOverloadKey(n), makeOverloadDeclaration(n, Getattr(n, "sym:name"), false, false));
       }
 
       if (!Getattr(n, "sym:nextSibling")) {
@@ -6497,8 +6521,6 @@ public:
       Swig_restore(n);
     }
 
-    const char *overload_key = flat_static_method ? "python:typing-overload-member" : "python:typing-overload";
-
     int kw = (check_kwargs(n) && !Getattr(n, "sym:overloaded")) ? 1 : 0;
     if (builtin && in_class) {
       if ((GetFlagAttr(n, "feature:extend") || checkAttribute(n, "access", "public")) && !Getattr(class_members, symname)) {
@@ -6537,17 +6559,17 @@ public:
       }
 
       if (shouldShowOverload(n) && pyi_stub) {
-        setOverloadDeclaration(n, overload_key, makeOverloadDeclaration(n, symname, false, true));
+        setOverloadDeclaration(n, "python:typing-overload", makeOverloadDeclaration(n, symname, false, true));
       }
       if (!Getattr(n, "sym:nextSibling") && pyi_stub) {
-        if (!emitTypingOverloadDeclarations(n, stub, overload_key))
+        if (!emitTypingOverloadDeclarations(n, stub))
           emitStaticMethodStubHelper(n, symname, kw);
       }
       return SWIG_OK;
     }
 
     if (shouldShowOverload(n) && (!builtin || pyi_stub)) {
-      setOverloadDeclaration(n, overload_key, makeOverloadDeclaration(n, symname, false, true));
+      setOverloadDeclaration(n, "python:typing-overload", makeOverloadDeclaration(n, symname, false, true));
     }
 
     if (Getattr(n, "sym:nextSibling")) {
@@ -6558,9 +6580,9 @@ public:
     bool fast = (fastproxy && !have_addtofunc(n)) || Getattr(n, "feature:callback");
     bool any_overload = false;
     if (pyi_stub)
-      any_overload = emitTypingOverloadDeclarations(n, stub, overload_key);
+      any_overload = emitTypingOverloadDeclarations(n, stub);
     else if (!fast || olddefs)
-      any_overload = emitTypingOverloadDeclarations(n, shadow_code, overload_key);
+      any_overload = emitTypingOverloadDeclarations(n, shadow_code);
 
     if (shadow) {
       String *staticfunc_name = NewString(fastproxy ? "_swig_new_static_method" : "staticmethod");
