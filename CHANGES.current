@@ -7,6 +7,19 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-19: wsfulton
+            [Python] #3529 With -builtin, the docstrings of functions, methods and classes now start
+            with their signatures, so that help() and inspect.signature() show the parameters
+            instead of raising ValueError. The docstrings themselves are unchanged, as Python
+            takes the signature out of __doc__. The parameters are those of the function
+            generated without -builtin, ending with the '/' parameter marker unless keyword
+            arguments are on. For example, for 'int add(int a, int b = 2);':
+
+              >>> inspect.signature(example.add)
+              <Signature (a, b=2, /)>
+
+            An overloaded function still has no signature.
+
 2026-12-18: wsfulton
             [Python] #3529 Constructors are now annotated as returning None in the PEP 484 type hints,
             in the .py and .pyi files, as PEP 484 asks for. For example:

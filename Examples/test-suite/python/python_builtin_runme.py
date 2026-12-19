@@ -274,3 +274,21 @@ if is_python_builtin() and sys.version_info >= (3, 9):
   for obj in (Chained(), Chained.make(), ChainedSub()):
     if type(obj).__flags__ & Py_TPFLAGS_HEAPTYPE:
       swig_assert(obj in gc.get_referrers(type(obj)), "{} not found as referring to its type".format(obj))
+
+# Run time signatures, read by Python from the start of each docstring
+if is_python_builtin():
+  import inspect
+  swig_check(str(inspect.signature(signature_function)), "(a, b=2, /)")
+  swig_check(str(inspect.signature(signature_kwargs)), "(a, b=2)")
+  swig_check(str(inspect.signature(SignatureClass)), "(sides, /)")
+  swig_check(str(inspect.signature(SignatureClass.area)), "(self, factor, /)")
+  swig_check(str(inspect.signature(SignatureClass(3).area)), "(factor, /)")
+  swig_check(str(inspect.signature(SignatureClass.twice)), "(x, /)")
+  swig_check(signature_function.__doc__, None)
+  try:
+    inspect.signature(signature_overloaded)
+    raise RuntimeError("overloaded function has a signature")
+  except ValueError:
+    pass
+swig_check(signature_kwargs(a=1, b=3), 4)
+swig_check(SignatureClass(3).area(2), 6)

@@ -53,6 +53,7 @@
 <ul>
 <li><a href="#Python_builtin_limitations">Limitations</a>
 <li><a href="#Python_builtin_overloads">Operator overloads and slots -- use them!</a>
+<li><a href="#Python_builtin_signatures">Function signatures</a>
 </ul>
 <li><a href="#Python_runtime_module">Python runtime module</a>
 <li><a href="#Python_nn30">Memory management</a>
@@ -2717,6 +2718,53 @@ the chosen closure function.
 <p>
 There is further information on <tt>%feature("python:slot")</tt>
 in the file <tt>python/pyopers.swg</tt> in the SWIG library.
+</p>
+
+<H4 id="Python_builtin_signatures">35.4.2.3 Function signatures</H4>
+
+
+<p>
+A built-in function or method has no Python <tt>def</tt> for Python to get its parameters from, so SWIG puts
+its signature at the start of its docstring, where Python finds it for <tt>help()</tt> and
+<tt>inspect.signature()</tt>. For example:
+</p>
+
+<div class="code"><pre>
+%feature("kwargs") volume;
+int add(int a, int b = 2);
+int volume(int width, int height);
+struct Shape {
+  Shape(int sides);
+  int area(int factor) const;
+};
+</pre></div>
+
+<div class="targetlang"><pre>
+&gt;&gt;&gt; import inspect
+&gt;&gt;&gt; inspect.signature(example.add)
+&lt;Signature (a, b=2, /)&gt;
+&gt;&gt;&gt; inspect.signature(example.volume)
+&lt;Signature (width, height)&gt;
+&gt;&gt;&gt; inspect.signature(example.Shape)
+&lt;Signature (sides, /)&gt;
+&gt;&gt;&gt; inspect.signature(example.Shape.area)
+&lt;Signature (self, factor, /)&gt;
+</pre></div>
+
+<p>
+The parameters are the same as those of the function generated in the proxy module without <tt>-builtin</tt>.
+A built-in function does not accept keyword arguments unless they are turned on with the <tt>-keyword</tt>
+option or <tt>%feature("kwargs")</tt>, so otherwise the parameters end with <tt>/</tt>, a <i>parameter marker</i>
+that makes the parameters before it positional only. There is no signature for a function whose proxy function would take
+<tt>*args</tt>, such as an overloaded function, so <tt>inspect.signature()</tt> raises <tt>ValueError</tt>
+for it.
+</p>
+
+<p>
+The docstring features described in <a href="#Python_nn65">Docstring Features</a> are unaffected:
+Python takes the signature out of <tt>__doc__</tt>, so <tt>__doc__</tt> has just the docstring and
+<tt>help()</tt> shows the signature followed by the docstring. Type checkers do not use these signatures; see
+<a href="#Python_annotations_pyi">Generating .pyi stub files</a> for the type hints of a built-in module.
 </p>
 
 

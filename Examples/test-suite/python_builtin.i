@@ -311,3 +311,18 @@ struct ReadOnlyGlobalClass {
 ReadOnlyGlobalClass read_only_global_class;
 %}
 %mutable;
+
+// Run time signatures, read by Python from the start of each docstring
+%feature("kwargs") signature_kwargs;
+%inline %{
+int signature_function(int a, int b = 2) { return a + b; }
+int signature_kwargs(int a, int b = 2) { return a + b; }
+int signature_overloaded(int a) { return a; }
+int signature_overloaded(double a) { return 0; }
+struct SignatureClass {
+  SignatureClass(int sides) : sides(sides) {}
+  int area(int factor) const { return sides * factor; }
+  static int twice(int x) { return 2 * x; }
+  int sides;
+};
+%}
