@@ -1,4 +1,4 @@
-from swig_test_utils import swig_get_annotations
+from swig_test_utils import swig_annotations_in_stub, swig_get_annotations
 
 import li_std_string_extra
 
@@ -173,8 +173,10 @@ def check_annotations(obj, expected):
 # The basic_string methods are annotated str only where they are converted to and from a Python str.
 # Annotations are only generated with -typehints, hence checking that there are some at all first.
 if get_annotations(li_std_string_extra.string.substr):
-    # Returned by value, so converted to a str
-    check_annotations(li_std_string_extra.string.substr, {"return": "str"})
+    # Returned by value, so converted to a str. The default values cannot be written in Python, so the
+    # function takes *args and the stub declares the parameters with '...' as the default values.
+    substr_parameters = {"__pos": "int", "__n": "int"} if swig_annotations_in_stub() else {}
+    check_annotations(li_std_string_extra.string.substr, dict(substr_parameters, **{"return": "str"}))
     check_annotations(li_std_string_extra.string.__str__, {"return": "str"})
 
     # Returned as a pointer to the proxy class rather than converted to a str
@@ -184,4 +186,4 @@ if get_annotations(li_std_string_extra.string.substr):
     check_annotations(li_std_string_extra.string.__eq__, {"v": "typing.Any", "return": "bool"})
 
     # An instantiation that is not converted to a str keeps the catch-all type
-    check_annotations(li_std_string_extra.MyString.substr, {"return": "typing.Any"})
+    check_annotations(li_std_string_extra.MyString.substr, dict(substr_parameters, **{"return": "typing.Any"}))

@@ -39,6 +39,7 @@
 %feature("compactdefaultargs") Compact::scaled;
 %feature("compactdefaultargs") Compact::twice;
 %feature("compactdefaultargs") compact_overloaded(int, int);
+%typemap(default) int defaulted_by_typemap "$1 = 13;"
 %feature("python:annotations", "0") overloaded_annotations_off(int);
 
 %typemap(pytyping) OptionalInt "typing.Optional[int]";
@@ -107,6 +108,8 @@ struct Compact {
 };
 int         compact_overloaded(int x, int y = 1) { return x + y; }
 const char *compact_overloaded(const char *s) { return s; }
+int typemap_default(int defaulted_by_typemap) { return defaulted_by_typemap; }
+int typemap_default_first(int defaulted_by_typemap, int y) { return defaulted_by_typemap + y; }
 
 /* overloaded_defaults(int x) is tried before overloaded_defaults(double x) */
 int    overloaded_defaults(int x, int y = 0) { return x + y; }

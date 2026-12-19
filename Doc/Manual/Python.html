@@ -2755,8 +2755,9 @@ struct Shape {
 The parameters are the same as those of the function generated in the proxy module without <tt>-builtin</tt>.
 A built-in function does not accept keyword arguments unless they are turned on with the <tt>-keyword</tt>
 option or <tt>%feature("kwargs")</tt>, so otherwise the parameters end with <tt>/</tt>, a <i>parameter marker</i>
-that makes the parameters before it positional only. There is no signature for an overloaded function, nor for any other function whose proxy function would take
-<tt>*args</tt> and that is not declared with its parameters for type checkers, see
+that makes the parameters before it positional only. There is no signature for an overloaded function, nor for a function with a default argument value that
+cannot be written in Python, nor for any other function whose proxy function would take <tt>*args</tt> and
+that is not declared with its parameters for type checkers, see
 <a href="#Python_annotations">Python function annotations and variable annotations</a>, so
 <tt>inspect.signature()</tt> raises <tt>ValueError</tt> for it.
 </p>
@@ -7141,6 +7142,31 @@ else:
 
 <p>
 A <tt>.pyi</tt> stub file has just the declaration.
+</p>
+
+<p>
+A function with a default argument value that cannot be written in Python, such as <tt>Point()</tt> below,
+or one set by a <tt>default</tt> typemap, is also wrapped by a Python function taking <tt>*args</tt>. Its
+declaration has <tt>...</tt> as the default value, which tells a type checker that the argument is optional
+without giving the value:
+</p>
+
+<div class="code"><pre>
+void move(int x, Point offset = Point());
+</pre></div>
+
+<div class="targetlang"><pre>
+if typing.TYPE_CHECKING:
+    def move(x: "int", offset: "typing.Any"=..., /) -&gt; "None":
+        ...
+else:
+    def move(*args) -&gt; "None":
+        return _example.move(*args)
+</pre></div>
+
+<p>
+A function keeps just <tt>*args</tt> if a <tt>default</tt> typemap gives a parameter a default value
+before a parameter without one, as a Python function cannot have such parameters.
 </p>
 
 <p>

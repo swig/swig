@@ -54,6 +54,8 @@ swig_check(Compact(4).scaled(3), 12)
 swig_check(Compact.twice(), 2)
 swig_check(compact_overloaded(1), 2)
 swig_check(compact_overloaded("text"), "text")
+swig_check(typemap_default(), 13)
+swig_check(typemap_default(1), 1)
 
 if annotations_supported:
     anno = get_annotations(global_ints)
@@ -411,8 +413,10 @@ if annotations_supported:
     )
     check_overloads(Overloader.withDefaults1, [])
 
-    # Only default parameters, but this has a default parameter that can't be expressed in the function signature.
-    swig_check(get_annotations(Overloader.withDefaults2), {"return": "None"})
+    # Only default parameters, but this has a default parameter that can't be expressed in the function signature,
+    # so the function takes *args. It is declared with '...' as the default value for type checkers, see below.
+    if not swig_annotations_in_stub():
+        swig_check(get_annotations(Overloader.withDefaults2), {"return": "None"})
     check_overloads(Overloader.withDefaults2, [])
 
     # This has default parameters in overloads. It should have one @typing.overload per C++ overload.
@@ -466,7 +470,7 @@ if annotations_supported:
         return {
             "positional-only": [arg.arg for arg in posonlyargs],
             "annotations": {arg.arg: ast.literal_eval(arg.annotation) for arg in posonlyargs + node.args.args if arg.annotation},
-            "defaults": [ast.literal_eval(default) for default in node.args.defaults],
+            "defaults": [Ellipsis if type(default).__name__ == "Ellipsis" else ast.literal_eval(default) for default in node.args.defaults],
             "return": ast.literal_eval(node.returns),
         }
 
@@ -481,6 +485,14 @@ if annotations_supported:
                {"positional-only": ["self", "factor"] if posonly else [], "annotations": {"factor": "int"}, "defaults": [2], "return": "int"})
     swig_check(type_checking_declaration("Compact.twice"),
                {"positional-only": ["x"] if posonly else [], "annotations": {"x": "int"}, "defaults": [1], "return": "int"})
+    # A default value that cannot be written in Python is declared as '...'
+    swig_check(type_checking_declaration("Overloader.withDefaults2"),
+               {"positional-only": ["self", "foo", "bar"] if posonly else [], "annotations": {"foo": "int", "bar": "Overloader"}, "defaults": [Ellipsis], "return": "None"})
+    swig_check(type_checking_declaration("typemap_default"),
+               {"positional-only": ["defaulted_by_typemap"] if posonly else [], "annotations": {"defaulted_by_typemap": "int"}, "defaults": [Ellipsis], "return": "int"})
+    # Python has no parameter with a default value before one without
+    swig_check(type_checking_declaration("typemap_default_first"),
+               {"positional-only": [], "annotations": {}, "defaults": [], "return": "int"})
     check_overloads(
         compact_overloaded,
         [

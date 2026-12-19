@@ -1936,7 +1936,7 @@ public:
    * ------------------------------------------------------------ */
 
   String *make_autodocParmList(Node *n, bool showTypes, int arg_num = 1, bool calling = false, type_annotation_t func_annotation = TYPE_ANNOTATION_NONE,
-                               bool show_names = true) {
+                               bool show_names = true, bool ellipsis_defaults = false) {
 
     String *doc = NewString("");
     String *pdocs = 0;
@@ -1951,6 +1951,8 @@ public:
     Swig_typemap_attach_parms("in", plist, 0);
     Swig_typemap_attach_parms("doc", plist, 0);
     Swig_typemap_attach_parms("pytyping", plist, 0);
+    if (ellipsis_defaults)
+      Swig_typemap_attach_parms("default", plist, 0);
 
     if (Strcmp(ParmList_protostr(plist), "void") == 0) {
       // No parameters actually
@@ -2038,10 +2040,17 @@ public:
       }
 
       // Write default value
-      if (value && !calling) {
+      if (ellipsis_defaults && !calling && Getattr(p, "tmap:default")) {
+        // The default typemap's code sets the value, so it is not known
+        Printf(doc, "=...");
+      } else if (value && !calling) {
         String *new_value = convertValue(value, Getattr(p, "numval"), Getattr(p, "stringval"), Getattr(p, "type"));
         if (new_value) {
           value = new_value;
+        } else if (ellipsis_defaults) {
+          // A type checker only needs to know that there is a default value
+          value = NewString("...");
+          new_value = value;
         } else {
           // Even if the value is not representable in the target language, still use it in the documentation, for compatibility with the previous SWIG versions
           // and because it can still be useful to see the C++ expression there.
@@ -2562,9 +2571,11 @@ public:
    *
    * Check whether the real parameters can be declared for a function that
    * is_pyargs_dispatcher() wraps with "*args": it is not overloaded, unless
-   * for_overload is true, has no varargs and its default argument values
-   * can be represented in Python. Only type checkers read the declaration:
-   * the function itself still takes "*args".
+   * for_overload is true, and has no varargs. A default argument value that
+   * cannot be represented in Python is declared as '...', but the parameters
+   * with default values must come after those without, as in Python. Only
+   * type checkers read the declaration: the function itself still takes
+   * "*args".
    * ------------------------------------------------------------ */
 
   bool dispatcherHasParameters(Node *n, bool for_overload = false) {
@@ -2575,7 +2586,26 @@ public:
     Parm *parms = Getattr(n, "parms");
     if (parms && emit_isvarargs(parms))
       return false;
-    return (for_overload || !is_real_overloaded(n, false)) && is_representable_as_pyargs(n);
+    if (!for_overload && is_real_overloaded(n, false))
+      return false;
+
+    ParmList *plist = CopyParmList(parms);
+    Swig_typemap_attach_parms("in", plist, 0);
+    Swig_typemap_attach_parms("default", plist, 0);
+    bool has_default = false;
+    bool trailing = true;
+    for (Parm *p = plist; p;) {
+      Parm *pnext = Getattr(p, "tmap:in") ? Getattr(p, "tmap:in:next") : nextSibling(p);
+      if (!checkAttribute(p, "tmap:in:numinputs", "0") && !Getattr(p, "self")) {
+        if (Getattr(p, "value") || Getattr(p, "tmap:default"))
+          has_default = true;
+        else if (has_default)
+          trailing = false;
+      }
+      p = pnext;
+    }
+    Delete(plist);
+    return trailing;
   }
 
   /* ------------------------------------------------------------
@@ -2589,7 +2619,7 @@ public:
 
   String *dispatcherParmList(Node *n, bool in_class, int kw, bool markers) {
     Node *nn = Getattr(n, "defaultargs");
-    String *parms = make_autodocParmList(nn ? nn : n, false, in_class ? 2 : 1, false, getTypeAnnotationMode(n));
+    String *parms = make_autodocParmList(nn ? nn : n, false, in_class ? 2 : 1, false, getTypeAnnotationMode(n), true, true);
     String *result = NewString(in_class ? "self" : "");
     if (in_class && Len(parms) > 0)
       Append(result, ", ");
@@ -2774,8 +2804,9 @@ public:
    * parameters as the function the default proxy class generates, plus
    * the '/' parameter marker if the function does not accept keyword
    * arguments. There is none for a function that the default proxy class
-   * wraps with '*args' unless dispatcherHasParameters() accepts it, so none
-   * for an overloaded function. Python takes the signature, which ends with
+   * wraps with '*args' unless dispatcherHasParameters() accepts it and its
+   * default values can be represented in Python, so none for an overloaded
+   * function. Python takes the signature, which ends with
    * SIGNATURE_END_MARKER, out of '__doc__', so the docstring is unchanged.
    *
    * Returns the signature as the start of a C string literal, or NULL.
@@ -2787,7 +2818,7 @@ public:
     Node *nn = Getattr(n, "defaultargs");
     if (nn)
       n = nn;
-    if (is_pyargs_dispatcher(n, false) && !dispatcherHasParameters(n))
+    if (is_pyargs_dispatcher(n, false) && !(dispatcherHasParameters(n) && is_representable_as_pyargs(n)))
       return NULL;
     String *parms = make_autodocParmList(n, false, method ? 2 : 1, false, TYPE_ANNOTATION_NONE);
     Replaceall(parms, "\\", "\\\\");
