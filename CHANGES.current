@@ -62,7 +62,8 @@ Version 4.6.0 (in progress)
               >>> inspect.signature(example.add)
               <Signature (a, b=2, /)>
 
-            An overloaded function still has no signature.
+            An overloaded function still has no signature. A class only has one with Python 3.10
+            and later, as older versions take it out of the docstring of a heap type.
 
 2026-12-18: wsfulton
             [Python] #3529 Constructors are now annotated as returning None in the PEP 484 type hints,

@@ -281,7 +281,9 @@ if is_python_builtin():
   swig_check(str(inspect.signature(signature_function)), "(a, b=2, /)")
   swig_check(str(inspect.signature(signature_kwargs)), "(a, b=2)")
   swig_check(str(inspect.signature(signature_compact)), "(a, b=2, /)")
-  swig_check(str(inspect.signature(SignatureClass)), "(sides, /)")
+  # Python 3.9 and earlier drop the signature from the docstring of a heap type
+  if sys.version_info >= (3, 10) or not SignatureClass.__flags__ & Py_TPFLAGS_HEAPTYPE:
+    swig_check(str(inspect.signature(SignatureClass)), "(sides, /)")
   swig_check(str(inspect.signature(SignatureClass.area)), "(self, factor, /)")
   swig_check(str(inspect.signature(SignatureClass(3).area)), "(factor, /)")
   swig_check(str(inspect.signature(SignatureClass.twice)), "(x, /)")
