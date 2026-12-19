@@ -2,10 +2,10 @@
 
 // Similar to using_member_scopes but for directors
 
-#if !defined(SWIGGO) // TODO: fix Go crash
-
 %feature("director");
-// Python,Java,C# no diffs in generated code when adding in nodirector. Go not happy even without %nodirector.
+
+%warnfilter(516); // Overload ignored - default args with using declarations, expected
+
 // Fully qualifying parameter types in a method declared after the using declaration caused
 // a method being incorrectly added by the using declaration even though the declaration already existed
 
@@ -51,5 +51,3 @@ namespace OgreBites
     };
 }
 %}
-
-#endif
