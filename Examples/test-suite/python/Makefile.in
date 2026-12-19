@@ -185,23 +185,15 @@ python_runtime_data.multicpptest: swig_and_compile_multi_cpp = \
 	$(call swig_and_compile_cpp_helper,python_runtime_data_builtin,'$(SWIGOPT) -builtin' $(if $(PY_ABI_310),,PY_ABI_VER=)) && \
 	$(call swig_and_compile_cpp_helper,python_runtime_data_nobuiltin,'$(SWIGOPT)')
 
-# These failures can be reduced to:
-# class Base {
-# 	void foo(int, int);
-#   void foo(int);
-# };
-# class Derived : public Base {
-# 	void foo(int); // Only overrides one member.
-# };
-# In this case, Swig will not handle Derived::foo(int, int).
-# Thus, we don't generate an overload for it in the type annotations.
-# But this results in a [bad-override] error.
+# A C++ method hides the base class methods of the same name, as does the Python method wrapping it, so the type hints
+# correctly leave out the hidden overloads, but type checkers then report an incompatible override [bad-override].
+# std::istringstream::rdbuf() and the others hide std::ios::rdbuf(std::streambuf *).
 li_std_wstream.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
 li_std_stream.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
+# OverloadDerived1::nnn(int) and OverloadDerived2::nnn() each hide the other OverloadBase::nnn overload.
 director_overload2.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
-
-# The __eq__ overloads in SubClassCThrower merge into one declaration with the C++ parameter name 'rhs',
-# which differs from the base class parameter name 'x' [bad-override-param-name].
+# The SubClassCThrower::operator== overloads hide BaseClass::operator==(const BaseClass &x) and are declared as one
+# __eq__ with the parameter name 'rhs', not 'x' [bad-override-param-name].
 python_richcompare.cpptest: PYREFLY_EXTRA_FLAGS := --ignore=bad-override
 
 # Rules for the different types of tests

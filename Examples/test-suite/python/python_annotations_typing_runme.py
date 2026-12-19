@@ -23,13 +23,14 @@ def get_annotations(obj):
 def check_overloads(fn, expected, implementation={}):
     if len(expected) > 0:
         if swig_annotations_in_stub():
-            # Ensure that there's no declaration without @tying.overload.
+            # Ensure that there's no declaration without @typing.overload.
             # mypy doesn't like that: "An implementation for an overloaded function is not allowed in a stub file".
             swig_check(get_annotations(fn), None)
         else:
             # There are some overloads, ensure that the actual function has no parameter annotations.
             swig_check(get_annotations(fn), implementation)
 
+    # Without a stub file the declarations can only be read with Python 3.11 and later
     if not swig_can_get_overloads():
         return
 
@@ -40,6 +41,27 @@ def check_overloads(fn, expected, implementation={}):
         expected
     )
 
+
+def overloads_without_def(source):
+    """The names of the @typing.overload declarations in the Python source not followed by a def"""
+    import ast
+    missing = []
+    bodies = [node.body for node in ast.walk(ast.parse(source)) if isinstance(node, (ast.Module, ast.ClassDef))]
+    for body in bodies:
+        defs = []
+        for node in body:
+            defs += node.body + node.orelse if isinstance(node, ast.If) else [node]
+        defs = [node for node in defs if isinstance(node, ast.FunctionDef)]
+        for i, node in enumerate(defs):
+            is_overload = lambda n: any(isinstance(d, ast.Attribute) and d.attr == "overload" for d in n.decorator_list)
+            if is_overload(node) and not any(n.name == node.name and not is_overload(n) for n in defs[i + 1:]):
+                missing.append(node.name)
+    return missing
+
+swig_check(overloads_without_def("@typing.overload\ndef f(x: int) -> int: ...\n"), ["f"])
+import python_annotations_typing
+with open(python_annotations_typing.__file__) as f:
+    swig_check(overloads_without_def(f.read()), [])
 
 swig_check(overloaded_order(2), 4)
 if not is_python_builtin():

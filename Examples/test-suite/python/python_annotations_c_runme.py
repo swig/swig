@@ -18,7 +18,7 @@ def get_annotations(obj):
 def check_overloads(fn, expected):
     if len(expected) > 0:
         if swig_annotations_in_stub():
-            # Ensure that there's no declaration without @tying.overload.
+            # Ensure that there's no declaration without @typing.overload.
             # mypy doesn't like that: "An implementation for an overloaded function is not allowed in a stub file".
             swig_check(get_annotations(fn), None)
         else:

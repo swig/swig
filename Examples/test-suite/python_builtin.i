@@ -312,7 +312,7 @@ ReadOnlyGlobalClass read_only_global_class;
 %}
 %mutable;
 
-// Run time signatures, read by Python from the start of each docstring
+// Runtime signatures, read by Python from the start of each docstring
 %feature("kwargs") signature_kwargs;
 %feature("compactdefaultargs") signature_compact;
 %inline %{

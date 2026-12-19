@@ -2754,11 +2754,12 @@ struct Shape {
 The parameters are the same as those of the function generated in the proxy module without <tt>-builtin</tt>.
 A built-in function does not accept keyword arguments unless they are turned on with the <tt>-keyword</tt>
 option or <tt>%feature("kwargs")</tt>, so otherwise the parameters end with <tt>/</tt>, a <i>parameter marker</i>
-that makes the parameters before it positional only. There is no signature for an overloaded function, nor for a function with a default argument value that
-cannot be written in Python, nor for any other function whose proxy function would take <tt>*args</tt> and
-that is not declared with its parameters for type checkers, see
-<a href="#Python_annotations">Python function annotations and variable annotations</a>, so
-<tt>inspect.signature()</tt> raises <tt>ValueError</tt> for it.
+that makes the parameters before it positional only.
+There is no signature for an overloaded function, nor for a function with a default argument value that
+cannot be written in Python, even though type checkers are given <tt>...</tt> for it, nor for any other
+function whose proxy function would take <tt>*args</tt> and that is not declared with its parameters for
+type checkers, see <a href="#Python_annotations">Python function annotations and variable annotations</a>,
+so <tt>inspect.signature()</tt> raises <tt>ValueError</tt> for it.
 A class only has a signature with Python 3.10 and later.
 </p>
 
@@ -7106,9 +7107,9 @@ those options though - it works alongside the default proxy mode too. See
 
 <p>
 Overloaded functions and methods are wrapped by a single Python function taking <tt>*args</tt>, which
-calls the matching C/C++ overload at run time. So that the parameters can be annotated, each overload is
+calls the matching C/C++ overload at runtime. So that the parameters can be annotated, each overload is
 also declared with <tt>@typing.overload</tt>, as shown in the next two sections.
-The declarations are in the order that the overloads are tried at run time, which is not necessarily the
+The declarations are in the order that the overloads are tried at runtime, which is not necessarily the
 order in which they are declared in C/C++, see <a href="SWIGPlus.html#SWIGPlus_nn24">Dispatch function generation</a>.
 The exception is a declaration that matches more arguments than the overloads tried after it, as a type
 checker uses the first declaration that matches: declarations with more <tt>typing.Any</tt> parameters go
@@ -7221,7 +7222,7 @@ int *global_overloaded();
 
 <p>
 The generated Python code including annotations is shown below.
-The overload without parameters is declared first as it is the first to be tried at run time.
+The overload without parameters is declared first as it is the first to be tried at runtime.
 The function that implements them both has no annotations:
 </p>
 
@@ -8111,7 +8112,7 @@ Parameter markers are only supported from Python 3.8, which matters only if they
         <td>No</td>
     </tr>
     <tr>
-        <td>The run time signatures of <tt>-builtin</tt>, see
+        <td>The runtime signatures of <tt>-builtin</tt>, see
         <a href="#Python_builtin_signatures">Function signatures</a></td>
         <td>No, <tt>inspect</tt> reads them on earlier versions too</td>
     </tr>

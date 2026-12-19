@@ -23,14 +23,13 @@
 
 %feature("python:annotations", "0") no_annotations;
 
-/* Overloads which do not all return the same type are annotated typing.Any, but an overload which
-   is not wrapped, or which has annotations turned off, says nothing about what the others return. */
 // A string spanning lines keeps its value in the 'else:' branch after 'if typing.TYPE_CHECKING:'
 %pythonappend Overloader::withDefaults2 %{
   val = """first
   second"""
 %}
 
+/* Each overload is declared with its own types, except one that is not wrapped */
 %ignore overloaded_ignored(const char *);
 %feature("compactdefaultargs") compact_defaults;
 %feature("compactdefaultargs") compact_keywords;

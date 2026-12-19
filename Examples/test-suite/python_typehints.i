@@ -61,7 +61,7 @@ enum Colour { RED, GREEN, BLUE };
 Colour next_colour(Colour c) { return c; }
 %}
 
-// Overloaded methods have no parameter annotations, so give the slice overload of __getitem__ its own name
+// Give the slice overload of __getitem__ its own name, so that its def has the annotations
 %rename(get_slice) std::vector<int>::__getitem__(SWIGPY_SLICEOBJECT *);
 %template(IntVector) std::vector<int>;
 

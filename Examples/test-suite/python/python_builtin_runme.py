@@ -2,7 +2,7 @@ import gc
 import sys
 import weakref
 from python_builtin import *
-from swig_test_utils import swig_assert, swig_check
+from swig_test_utils import swig_assert, swig_assert_raises, swig_check
 
 if is_python_builtin():
   # Test 0 for default tp_hash
@@ -275,7 +275,7 @@ if is_python_builtin() and sys.version_info >= (3, 9):
     if type(obj).__flags__ & Py_TPFLAGS_HEAPTYPE:
       swig_assert(obj in gc.get_referrers(type(obj)), "{} not found as referring to its type".format(obj))
 
-# Run time signatures, read by Python from the start of each docstring
+# Runtime signatures, read by Python from the start of each docstring
 if is_python_builtin():
   import inspect
   swig_check(str(inspect.signature(signature_function)), "(a, b=2, /)")
@@ -288,11 +288,8 @@ if is_python_builtin():
   swig_check(str(inspect.signature(SignatureClass(3).area)), "(factor, /)")
   swig_check(str(inspect.signature(SignatureClass.twice)), "(x, /)")
   swig_check(signature_function.__doc__, None)
-  try:
+  with swig_assert_raises(ValueError):
     inspect.signature(signature_overloaded)
-    raise RuntimeError("overloaded function has a signature")
-  except ValueError:
-    pass
 swig_check(signature_kwargs(a=1, b=3), 4)
 swig_check(signature_compact(1), 3)
 swig_check(SignatureClass(3).area(2), 6)

@@ -48,7 +48,7 @@ Version 4.6.0 (in progress)
             function taking *args in the 'else:' branch. The '/' parameter marker is left out if
             keyword arguments are on. As for the overloaded functions, a .py file with this
             declaration needs Python 3.8 or later, unless the python:annotations:nomarkers feature
-            turns the parameter markers off. With -builtin, these functions also have run time
+            turns the parameter markers off. With -builtin, these functions also have runtime
             signatures now.
 
 2026-12-19: wsfulton
@@ -77,7 +77,8 @@ Version 4.6.0 (in progress)
 2026-12-18: wsfulton
             [Python] #3529 A constructor renamed into a function, for example with
             %rename(make_factory) Factory::Factory(int), had no return annotation. It is now
-            annotated with the type of the class, as for a function returning a pointer to it:
+            annotated as a function returning a pointer to the class is, for example with
+            %feature("python:annotations", "c"):
 
               def make_factory(a: "int") -> "Factory *":
 
@@ -86,7 +87,7 @@ Version 4.6.0 (in progress)
             in the type annotations, one declaration for each overload, so that type checkers can
             check the arguments and know the type returned. Previously only the return type was
             annotated, as typing.Any if the overloads did not all return the same type. The
-            declarations are in the order the overloads are tried at run time, except that
+            declarations are in the order the overloads are tried at runtime, except that
             declarations with typing.Any parameters, or *args for variable length arguments, go
             after the others. Overloads with the same parameter types in Python are merged into one
             declaration. For example:
@@ -5820,9 +5821,9 @@ Version 4.6.0 (in progress)
             now uses $isvoidresult in its place.
 
 2026-08-16: wsfulton
-            [Python] Stop generating a return annotation on __init__ when a constructor
-            has a parameter using an argout typemap. Python requires __init__ to return
-            None. For example:
+            [Python] The return annotation of __init__ is no longer built from the argout
+            typemaps when a constructor has a parameter using an argout typemap. Python
+            requires __init__ to return None. For example:
 
               %typemap(in, numinputs=0) short *flag (short temp) { $1 = &temp; }
               %typemap(argout) short *flag { (void)*$1; }

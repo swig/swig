@@ -1,4 +1,5 @@
 import special_variable_macros
+from swig_test_utils import swig_check
 
 cvar = special_variable_macros.cvar
 name = special_variable_macros.Name()
@@ -12,12 +13,9 @@ if cvar.accessed_examplekw != 1:
     raise "Postcondition failed"
 if special_variable_macros.testJill(name) != "jilly":
     raise "test failed"
-if cvar.accessed_fallbackkw != 0:
-    raise "Precondition failed"
-if special_variable_macros.testJane(name) != "$specialname":
-    raise "test failed"
-if cvar.accessed_fallbackkw != 1:
-    raise "Postcondition failed"
+swig_check(cvar.accessed_fallbackkw, 0)
+swig_check(special_variable_macros.testJane(name), "$specialname")
+swig_check(cvar.accessed_fallbackkw, 1)
 if special_variable_macros.testMary(name) != "SWIGTYPE_p_NameWrap":
     raise "test failed"
 if special_variable_macros.testJames(name) != "SWIGTYPE_Name":
