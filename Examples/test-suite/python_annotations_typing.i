@@ -787,6 +787,20 @@ struct Overloader {
 
 %}
 
+// An overloaded constructor given by %feature("shadow") code
+%feature("shadow") ShadowOverloads::ShadowOverloads %{
+  def __init__(self, *args):
+      _python_annotations_typing.ShadowOverloads_swiginit(self, $action(*args))
+%}
+
+%inline %{
+struct ShadowOverloads {
+  int value;
+  ShadowOverloads() : value(0) {}
+  ShadowOverloads(int v) : value(v) {}
+};
+%}
+
 // A class-typed %constant is annotated at module level.
 %constant MyStruct *CONST_STRUCT = 0;
 

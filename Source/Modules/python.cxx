@@ -6687,7 +6687,8 @@ public:
 
     if (!Getattr(n, "sym:nextSibling")) {
       bool any_overload = false;
-      if (add_init)
+      /* In the .py the overload declarations must be followed by a def, which %feature("shadow") code is not */
+      if (add_init && (pyi_stub || !Getattr(n, "feature:shadow")))
         any_overload = emitTypingOverloadDeclarations(n, pyi_stub ? stub : shadow_code);
 
       if (shadow) {

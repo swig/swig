@@ -68,6 +68,7 @@ if not is_python_builtin():
     swig_check(Overloader.mixedStaticLast(Overloader(1), 3), 3)
     swig_check(Overloader.mixedStaticLast(3, 4), 7)
     swig_check(Overloader(1).mixedInstanceLast(3), 3)
+swig_check(ShadowOverloads(5).value, 5)
 if not is_python_builtin():
     swig_check(Overloader().withDefaults2(1), "first\n        second")
 swig_check(make_renamed(3).value, 3)
