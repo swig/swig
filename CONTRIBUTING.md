@@ -98,6 +98,7 @@ runs are never cancelled, at the top of each workflow file in `.github/workflows
 ## Commit messages
 
 - Write plain text with a short subject line. Do not use backticks; quote code with `'` or `"` if needed.
+- Keep the subject to about 50 characters (72 at most) and wrap the body at 72 columns.
 - Refer to issues and pull requests as #NNNN.
 - The maintainer usually squashes a pull request into one commit. Say so in the pull request if the commits should be
   kept as they are.

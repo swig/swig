@@ -52,6 +52,12 @@ When you finish, report the exact commands run, which languages passed and which
 
 - Write the subject and body as plain text with a short subject line. Describe the change accurately, clearly and
   concisely, without padding or marketing language.
+- Follow the git line lengths: a subject of about 50 characters and never more than 72, a blank line, then a body
+  ideally wrapped at 72 columns. This is not a hard and fast rule, but a recommended guide to try and follow.
+  `git log` indents the message by four spaces and `git format-patch` sends it as email, so
+  longer lines wrap badly in an 80 column terminal. Only a line that cannot be broken, such as a URL or a quoted
+  error message, may be longer. A message written in one go, or by a tool, is often a single long line per
+  paragraph: wrap it before committing.
 - Do not use backticks anywhere - they are a Markdown convention and have no meaning in `git log` or `git format-patch`.
   Quote code tokens, identifiers and file names with `'` or `"` if needed.
 - Refer to issues and pull requests by their short form only: write #3474, not a full
