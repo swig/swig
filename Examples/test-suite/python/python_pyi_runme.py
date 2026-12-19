@@ -88,7 +88,15 @@ def positional_only(name):
 
 posonly = sys.version_info >= (3, 8)
 swig_check(positional_only("overloaded"), [[], ["a"], ["a", "b"]] if posonly else [[], [], []])
-swig_check(positional_only("not_overloaded"), [[]])
+# The functions of -builtin and -fastproxy are the C functions, which do not accept keyword arguments either
+c_functions = posonly and (python_pyi.is_python_builtin() or python_pyi.is_python_fastproxy())
+swig_check(positional_only("not_overloaded"), [["a", "b"]] if c_functions else [[]])
+widget = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Widget")
+methods = {node.name: [arg.arg for arg in getattr(node.args, "posonlyargs", [])] for node in widget.body if isinstance(node, ast.FunctionDef)}
+swig_check(methods["create"], ["id"] if c_functions else [])
+swig_check(methods["getId"], [])
+# -fastproxy keeps __init__ as a function in the .py file
+swig_check(methods["__init__"], ["self", "id"] if posonly and python_pyi.is_python_builtin() else [])
 swig_check(positional_only("overloaded_nomarkers"), [[], []])
 
 def declared(name):

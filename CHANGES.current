@@ -7,6 +7,20 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-19: wsfulton
+            [Python] #3529 With -fastproxy and -builtin, the declarations in the .pyi stub file of the
+            functions and methods that are the C functions in Python now end with the '/'
+            parameter marker, as the C functions only accept keyword arguments if they are turned
+            on. For example, for 'int plain(int a, int b);':
+
+              def plain(a: "int", b: "int", /) -> "int":
+                  ...
+
+            The default proxy classes are unchanged, as their Python functions accept keyword
+            arguments. The new "Function declarations and parameter markers" section in the
+            Python chapter shows the declarations for each proxy mode and when Python 3.8 is
+            needed for the parameter markers.
+
 2026-12-19: jgillis, wsfulton
             [Python] #3572 A function with a default argument value that cannot be written in
             Python, or one set by a 'default' typemap, is now declared with its parameters in the

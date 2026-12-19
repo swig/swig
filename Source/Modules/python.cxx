@@ -2644,6 +2644,33 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * addCFunctionMarker()
+   *
+   * Add the '/' parameter marker to the parameters in the .pyi stub file of
+   * a function that is the C function in Python, rather than a function in
+   * the .py file, as the C function only accepts keyword arguments if they
+   * are turned on. This is so with -builtin and for the functions that
+   * -fastproxy, or the callback feature, assigns from the low-level module.
+   * member is true for a method that is not static.
+   * ------------------------------------------------------------ */
+
+  void addCFunctionMarker(String *parms, Node *n, int kw, bool member) {
+    bool c_function;
+    if (builtin)
+      c_function = true;
+    else if (Equal(nodeType(n), "constructor") || Getattr(n, "feature:shadow"))
+      c_function = false;
+    else if (member)
+      c_function = fastproxy && !have_addtofunc(n);
+    else
+      c_function = (fastproxy && !have_addtofunc(n)) || Getattr(n, "feature:callback");
+
+    if (c_function && !kw && !is_pyargs_dispatcher(n) && Len(parms) > 0 && !Equal(parms, "self") && !GetFlag(n, "feature:python:annotations:nomarkers") &&
+        !hasBaseClassMethod(n))
+      Append(parms, ", /");
+  }
+
+  /* ------------------------------------------------------------
    * emitTypeCheckingBranches()
    *
    * Write a declaration for type checkers in an 'if typing.TYPE_CHECKING:'
@@ -3722,6 +3749,7 @@ public:
     if (GetFlag(n, "feature:python:stub:skip"))
       return;
     String *parms = make_pyParmList(n, false, false, kw, false, false, true);
+    addCFunctionMarker(parms, n, kw, false);
     Printv(stub, "\n", tab4, "@staticmethod", NIL);
     Printv(stub, "\n", tab4, "def ", symname, "(", parms, ")", returnTypeAnnotationForStubFile(n, false), ":\n", NIL);
     if (Node *node_with_doc = find_overload_with_docstring(n))
@@ -3739,6 +3767,8 @@ public:
 
   void emitFunctionHeaderHelper(Node *n, File *f_dest, String *name, int kw, bool for_stub, bool after_overloads = false) {
     String *parms = make_pyParmList(n, false, false, kw, false, false, for_stub);
+    if (for_stub)
+      addCFunctionMarker(parms, n, kw, false);
     String *ret = for_stub ? returnTypeAnnotationForStubFile(n, false) : returnTypeAnnotation(n, false);
 
     /* Make a wrapper function to insert the code into */
@@ -6434,6 +6464,7 @@ public:
 
       if (pyi_stub && !any_overload && !GetFlag(n, "feature:python:stub:skip")) {
         String *stub_parms = make_pyParmList(n, true, false, allow_kwargs, false, false, true);
+        addCFunctionMarker(stub_parms, n, allow_kwargs, true);
         Printv(stub, "\n", tab4, "def ", symname, "(", stub_parms, ")", returnTypeAnnotationForStubFile(n, false), ":\n", NIL);
         if (Node *node_with_doc = find_overload_with_docstring(n))
           Printv(stub, tab8, docstring(node_with_doc, AUTODOC_METHOD, tab8), "\n", NIL);
@@ -6734,6 +6765,7 @@ public:
 
       if (pyi_stub && add_init && !any_overload && !GetFlag(n, "feature:python:stub:skip")) {
         String *parms = make_pyParmList(n, true, false, allow_kwargs, false, false, true);
+        addCFunctionMarker(parms, n, allow_kwargs, true);
         String *initret = initReturnAnnotationForStubFile(n);
         Printv(stub, "\n", tab4, "def __init__(", parms, ")", initret, ":\n", NIL);
         Delete(initret);

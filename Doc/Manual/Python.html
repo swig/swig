@@ -143,6 +143,7 @@
 <li><a href="#Python_annotations_pytyping">PEP 484 annotation types</a>
 <li><a href="#Python_annotations_argout">Annotations for argout typemaps</a>
 <li><a href="#Python_annotations_typehints">Type hints for the whole interface</a>
+<li><a href="#Python_annotations_typehints_declarations">Function declarations and parameter markers</a>
 <li><a href="#Python_annotations_pyi">Generating .pyi stub files</a>
 <ul>
 <li><a href="#Python_annotations_pyi_skip">Replacing automatically generated declarations</a>
@@ -7177,7 +7178,9 @@ positional only, as defined in <a href="https://peps.python.org/pep-0570/">PEP 5
 report calls with keyword arguments. There is no parameter marker for an overloaded method that hides a
 base class method of the same name, as the base class method accepts keyword arguments and the method
 must remain compatible with it.
-Parameter markers are only supported from Python 3.8. If the annotations are generated in the
+Parameter markers are only supported from Python 3.8, see
+<a href="#Python_annotations_typehints_declarations">Function declarations and parameter markers</a> for when
+this matters. If the annotations are generated in the
 <tt>.py</tt> file and you need to support earlier versions of Python, turn the parameter markers off via the
 <tt>python:annotations:nomarkers</tt> feature flag:
 </p>
@@ -7992,7 +7995,130 @@ file instead, see <a href="#Python_annotations_pyi">Generating .pyi stub files</
 <b>Compatibility Note:</b> SWIG-4.5.0 added the <tt>-typehints</tt> command line option.
 </p>
 
-<H4 id="Python_annotations_pyi">35.12.1.5 Generating .pyi stub files</H4>
+<H4 id="Python_annotations_typehints_declarations">35.12.1.5 Function declarations and parameter markers</H4>
+
+
+<p>
+The parameters that type checkers see for a function depend on the kind of function and on the proxy
+mode, as the <tt>/</tt> parameter marker is added for each function that does not accept keyword
+arguments. Given:
+</p>
+
+<div class="code"><pre>
+%feature("kwargs") kw;
+%feature("compactdefaultargs") cda;
+
+int plain(int a, int b);
+int kw(int a, int b = 2);
+int cda(int a, int b = 2);
+int nonlit(int a, Point p = Point());
+int ovl(int i);
+double ovl(double d);
+struct Shape {
+  Shape(int sides);
+  int area(int factor) const;
+};
+</pre></div>
+
+<p>
+the declarations generated with <tt>-typehints</tt> are as follows, leaving out the return types. They
+are in the <tt>.py</tt> file for the default proxy classes and in the <tt>.pyi</tt> stub file with
+<tt>-pyi</tt>, which <tt>-fastproxy</tt> and <tt>-builtin</tt> need:
+</p>
+
+<table BORDER summary="Python function declarations for type checkers">
+    <tr VALIGN=TOP>
+        <td><b>Function</b></td>
+        <td><b>Default proxy classes</b></td>
+        <td><b>-fastproxy</b></td>
+        <td><b>-builtin</b></td>
+    </tr>
+    <tr>
+        <td>plain</td>
+        <td><tt>(a: "int", b: "int")</tt></td>
+        <td><tt>(a: "int", b: "int", /)</tt></td>
+        <td><tt>(a: "int", b: "int", /)</tt></td>
+    </tr>
+    <tr>
+        <td>kw</td>
+        <td><tt>(a: "int", b: "int"=2)</tt></td>
+        <td><tt>(a: "int", b: "int"=2)</tt></td>
+        <td><tt>(a: "int", b: "int"=2)</tt></td>
+    </tr>
+    <tr>
+        <td>cda</td>
+        <td><tt>(a: "int", b: "int"=2, /)</tt></td>
+        <td><tt>(a: "int", b: "int"=2, /)</tt></td>
+        <td><tt>(a: "int", b: "int"=2, /)</tt></td>
+    </tr>
+    <tr>
+        <td>nonlit</td>
+        <td><tt>(a: "int", p: "typing.Any"=..., /)</tt></td>
+        <td><tt>(a: "int", p: "typing.Any"=..., /)</tt></td>
+        <td><tt>(a: "int", p: "typing.Any"=..., /)</tt></td>
+    </tr>
+    <tr>
+        <td>ovl</td>
+        <td><tt>(i: "int", /)</tt> and <tt>(d: "float", /)</tt></td>
+        <td><tt>(i: "int", /)</tt> and <tt>(d: "float", /)</tt></td>
+        <td><tt>(i: "int", /)</tt> and <tt>(d: "float", /)</tt></td>
+    </tr>
+    <tr>
+        <td>Shape</td>
+        <td><tt>__init__(self, sides: "int")</tt></td>
+        <td><tt>__init__(self, sides: "int")</tt></td>
+        <td><tt>__init__(self, sides: "int", /)</tt></td>
+    </tr>
+    <tr>
+        <td>Shape.area</td>
+        <td><tt>(self, factor: "int")</tt></td>
+        <td><tt>(self, factor: "int", /)</tt></td>
+        <td><tt>(self, factor: "int", /)</tt></td>
+    </tr>
+</table>
+
+<p>
+The functions in the <tt>.py</tt> file for the default proxy classes accept keyword arguments, so only
+the functions that take <tt>*args</tt> have parameter markers: the overloaded function <tt>ovl</tt>, which is
+declared with <tt>@typing.overload</tt>, and the functions <tt>cda</tt> and <tt>nonlit</tt>, which leave
+the default arguments to the C/C++ layer and are declared in an <tt>if typing.TYPE_CHECKING:</tt> branch, see
+<a href="#Python_annotations">Python function annotations and variable annotations</a>.
+With <tt>-fastproxy</tt> and <tt>-builtin</tt>, the functions are the C functions in the low-level module,
+which only accept keyword arguments if they are turned on, as for <tt>kw</tt>. <tt>-fastproxy</tt> still
+generates a Python <tt>__init__</tt> function, as well as a Python function for a function with a
+<tt>%pythonprepend</tt> or <tt>%pythonappend</tt>.
+A method that hides a base class method of the same name has no parameter marker, so that it remains
+compatible with the base class method.
+</p>
+
+<p>
+Parameter markers are only supported from Python 3.8, which matters only if they are in the
+<tt>.py</tt> file, as Python never reads the <tt>.pyi</tt> stub file:
+</p>
+
+<table BORDER summary="Python versions for parameter markers">
+    <tr VALIGN=TOP>
+        <td><b>Generated code</b></td>
+        <td><b>Needs Python 3.8 or later</b></td>
+    </tr>
+    <tr>
+        <td>Annotations in the <tt>.py</tt> file, that is without <tt>-pyi</tt>, for an overloaded function
+        or for a function declared in an <tt>if typing.TYPE_CHECKING:</tt> branch, unless keyword
+        arguments are turned on for it</td>
+        <td>Yes, unless the <tt>python:annotations:nomarkers</tt> feature turns the parameter markers off</td>
+    </tr>
+    <tr>
+        <td>Annotations in the <tt>.pyi</tt> stub file, with <tt>-pyi</tt></td>
+        <td>No</td>
+    </tr>
+    <tr>
+        <td>The run time signatures of <tt>-builtin</tt>, see
+        <a href="#Python_builtin_signatures">Function signatures</a></td>
+        <td>No, <tt>inspect</tt> reads them on earlier versions too</td>
+    </tr>
+</table>
+
+<H4 id="Python_annotations_pyi">35.12.1.6 Generating .pyi stub files</H4>
 
 
 <p>
@@ -8111,7 +8237,7 @@ This lets type checkers reject assignments that the wrapper would reject at runt
 Writable instance members are declared as annotated variables.
 </p>
 
-<H5 id="Python_annotations_pyi_skip">35.12.1.5.1 Replacing automatically generated declarations</H5>
+<H5 id="Python_annotations_pyi_skip">35.12.1.6.1 Replacing automatically generated declarations</H5>
 
 
 <p>
@@ -8147,7 +8273,7 @@ of an overloaded function as a whole. Use
 The feature has no effect when a stub file is not being generated.
 </p>
 
-<H4 id="Python_annotations_lowlevel_pyi">35.12.1.6 The low-level module stub file</H4>
+<H4 id="Python_annotations_lowlevel_pyi">35.12.1.7 The low-level module stub file</H4>
 
 
 <p>

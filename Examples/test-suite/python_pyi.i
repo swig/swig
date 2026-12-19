@@ -46,6 +46,18 @@ import collections.abc
 %warnfilter(SWIGWARN_PARSE_PRIVATE_INHERIT) PrivateWidget;
 
 %inline %{
+#ifdef SWIGPYTHON_BUILTIN
+bool is_python_builtin() { return true; }
+#else
+bool is_python_builtin() { return false; }
+#endif
+
+#ifdef SWIGPYTHON_FASTPROXY
+bool is_python_fastproxy() { return true; }
+#else
+bool is_python_fastproxy() { return false; }
+#endif
+
 struct Unwrapped;
 
 class SizedCollection {
