@@ -3331,35 +3331,6 @@ public:
   }
 
   /* ------------------------------------------------------------
-   * overloadsAgreeOnReturnType()
-   *
-   * The overloads in a chain are selected at runtime, but the proxy
-   * has just the one annotation to describe what they all return.
-   * Compare the annotations rather than the C++ types, so that
-   * overloads returning, say, int and long still agree.
-   *
-   * Each annotation was recorded by functionWrapper() as only the
-   * node being wrapped has the type it returns in its type attribute.
-   * An overload with no annotation recorded, such as one which has
-   * them turned off, says nothing about what the others return.
-   * ------------------------------------------------------------ */
-
-  bool overloadsAgreeOnReturnType(Node *n) {
-    bool agree = true;
-    String *first = NULL;
-    for (Node *i = Getattr(n, "sym:overloaded"); i && agree; i = Getattr(i, "sym:nextSibling")) {
-      String *ret = Getattr(i, "python:rettypeanno");
-      if (!ret)
-        continue;
-      if (!first)
-        first = ret;
-      else
-        agree = Strcmp(first, ret) == 0;
-    }
-    return agree;
-  }
-
-  /* ------------------------------------------------------------
    * returnTypeAnnotationForStubFile()
    *
    * Helper function for constructing the function annotation
@@ -4210,13 +4181,13 @@ public:
     Node *parent = Swig_methodclass(n);
 
     /* The type attribute is the type returned only while the node is being wrapped - see
-       cDeclaration() in lang.cxx, which restores the declaration's own type afterwards. Record
-       the annotation now, while it can be worked out, for overloadsAgreeOnReturnType() later.
-       Only the overloads need it, and looking a typemap up attaches it to the node, which would
-       otherwise be picked up as a member variable's annotation in place of its own type. A
-       constructor needs it too, as it has no type of its own when it is renamed into a function. */
+       cDeclaration() in lang.cxx, which restores the declaration's own type afterwards. A
+       constructor has no type of its own when it is renamed into a function, so record the
+       annotation now, while it can be worked out. Only a constructor needs it, and looking a
+       typemap up attaches it to the node, which would otherwise be picked up as a member
+       variable's annotation in place of its own type. */
     type_annotation_t annomode = getTypeAnnotationMode(n);
-    if ((Getattr(n, "sym:overloaded") || Equal(nodeType(n), "constructor")) && annomode != TYPE_ANNOTATION_NONE) {
+    if (Equal(nodeType(n), "constructor") && annomode != TYPE_ANNOTATION_NONE) {
       String *rettypeanno = rawReturnAnnotation(n, annomode);
       if (rettypeanno) {
         Setattr(n, "python:rettypeanno", rettypeanno);
