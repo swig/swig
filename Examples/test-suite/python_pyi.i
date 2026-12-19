@@ -99,6 +99,14 @@ short overloaded() { return 42; }
 short overloaded(short a) { return a + 1; }
 short overloaded(short a, short b) { return a + b; }
 short not_overloaded(short a, short b) { return a + b; }
+
+// Declarations matching more arguments go last: typing.Any parameters, then *args.
+// Declarations differing only in parameter names merge, as names do not matter before '/'.
+short widest(const char *fmt, ...) { return 1; }
+short widest(Widget &w) { return 2; }
+short widest(short number) { return 3; }
+short renamed_parameters(short a) { return a; }
+short renamed_parameters(long b) { return (short)(b + 1); }
 short overloaded_nomarkers(short a) { return a; }
 short overloaded_nomarkers(short a, short b) { return a + b; }
 

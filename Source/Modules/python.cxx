@@ -1935,7 +1935,8 @@ public:
    *    func_annotation: Function annotation support
    * ------------------------------------------------------------ */
 
-  String *make_autodocParmList(Node *n, bool showTypes, int arg_num = 1, bool calling = false, type_annotation_t func_annotation = TYPE_ANNOTATION_NONE) {
+  String *make_autodocParmList(Node *n, bool showTypes, int arg_num = 1, bool calling = false, type_annotation_t func_annotation = TYPE_ANNOTATION_NONE,
+                               bool show_names = true) {
 
     String *doc = NewString("");
     String *pdocs = 0;
@@ -2011,7 +2012,8 @@ public:
       if (showTypes)
         Printf(doc, "%s ", type_str);
 
-      Append(doc, name);
+      if (show_names)
+        Append(doc, name);
       if (pdoc) {
         if (!pdocs)
           // numpydoc style: https://github.com/numpy/numpy/blob/master/doc/HOWTO_DOCUMENT.rst.txt
@@ -2746,7 +2748,9 @@ public:
 
   struct OverloadDeclaration {
     String *def;  // "def name(parameters)"
+    String *key;  // declarations with the same key are merged into one
     String *ret;  // the return annotation, or 0 if there is none
+    int weight;   // declarations with a lower weight are emitted first
     bool is_static;
     bool in_class;
   };
@@ -2754,6 +2758,7 @@ public:
   static void deleteOverloadDeclaration(void *ptr) {
     OverloadDeclaration *decl = (OverloadDeclaration *)ptr;
     Delete(decl->def);
+    Delete(decl->key);
     Delete(decl->ret);
     delete decl;
   }
@@ -2807,14 +2812,38 @@ public:
     // A *args parameter list is positional-only already and cannot be followed by '/', and 'self' alone needs no parameter marker.
     // A method that hides a base class method stays assignable to it, as the base class method accepts keyword arguments.
     bool member = is_classmethod || is_staticmethod;
-    if (Len(parms) != 0 && !Equal(parms, "self") && !is_pyargs_dispatcher(n, true) && !GetFlag(n, "feature:python:annotations:nomarkers") &&
-        !(member && hasBaseClassMethod(n)))
+    bool pyargs = is_pyargs_dispatcher(n, true);
+    bool positional_only =
+      Len(parms) != 0 && !Equal(parms, "self") && !pyargs && !GetFlag(n, "feature:python:annotations:nomarkers") && !(member && hasBaseClassMethod(n));
+    if (positional_only)
       Append(parms, ", /");
     Append(parms, ")");
 
+    // Declarations with the same key are merged. Parameter names do not matter before '/', so they are left out.
+    String *key = NewStringf("%s%s", is_staticmethod ? "@staticmethod " : "", head);
+    if (positional_only) {
+      Node *nn = Getattr(n, "defaultargs");
+      String *types = make_autodocParmList(nn ? nn : n, false, is_classmethod ? 2 : 1, false, getTypeAnnotationMode(n), false);
+      Printv(key, is_classmethod ? "self, " : "", types, ", /)", NIL);
+      Delete(types);
+    } else {
+      Append(key, parms);
+    }
+
+    // A type checker uses the first declaration that matches, so a declaration that matches more goes after the
+    // others: one with more typing.Any parameters, and a *args one last of all.
+    int weight = pyargs ? INT_MAX : 0;
+    if (!pyargs) {
+      const char *any = ": \"typing.Any\"";
+      for (const char *c = strstr(Char(key), any); c; c = strstr(c + 1, any))
+        weight++;
+    }
+
     OverloadDeclaration *decl = new OverloadDeclaration();
     decl->def = NewStringf("%s%s", head, parms);
+    decl->key = key;
     decl->ret = 0;
+    decl->weight = weight;
     decl->is_static = is_staticmethod;
     decl->in_class = member;
     // __init__ has no return type of its own: it returns None, which has no C/C++ type.
@@ -3626,19 +3655,22 @@ public:
       if (!data)
         continue;
       OverloadDeclaration *decl = (OverloadDeclaration *)Data(data);
-      String *signature = NewStringf("%s%s", decl->is_static ? "@staticmethod " : "", decl->def);
+      String *signature = decl->key;
       List *types = Getattr(returns, signature);
       if (!types) {
         types = NewList();
         Setattr(returns, signature, types);
         Setattr(decls, signature, data);
-        Append(signatures, signature);
+        /* Keep the dispatch order for declarations of the same weight */
+        int pos = 0;
+        while (pos < Len(signatures) && ((OverloadDeclaration *)Data(Getattr(decls, Getitem(signatures, pos))))->weight <= decl->weight)
+          pos++;
+        Insert(signatures, pos, signature);
         Delete(types);
       }
       String *ret = decl->ret;
       if (!ret) {
         /* An overload without a return annotation leaves the merged declaration without one */
-        Setattr(decls, signature, data);
         SetFlag(noreturns, signature);
       } else {
         bool found = false;
@@ -3647,7 +3679,6 @@ public:
         if (!found)
           Append(types, ret);
       }
-      Delete(signature);
     }
 
     bool for_stub = dest == stub || dest == stub_globals;

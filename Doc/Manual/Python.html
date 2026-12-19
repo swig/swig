@@ -7108,6 +7108,10 @@ calls the matching C/C++ overload at run time. So that the parameters can be ann
 also declared with <tt>@typing.overload</tt>, as shown in the next two sections.
 The declarations are in the order that the overloads are tried at run time, which is not necessarily the
 order in which they are declared in C/C++, see <a href="SWIGPlus.html#SWIGPlus_nn24">Dispatch function generation</a>.
+The exception is a declaration that matches more arguments than the overloads tried after it, as a type
+checker uses the first declaration that matches: declarations with more <tt>typing.Any</tt> parameters go
+after those with fewer, and a declaration taking <tt>*args</tt>, for a function with variable length
+arguments, goes last.
 </p>
 
 <p>
@@ -7279,7 +7283,9 @@ def value(*args):
 <p>
 Many C++ types have the same type hint, such as <tt>short</tt>, <tt>int</tt> and <tt>long</tt>, which are all a Python
 <tt>int</tt>. Overloads with the same parameters in Python are merged into one declaration, which returns a
-<tt>typing.Union</tt> of the return types if they differ. If all the overloads are merged into one, there is no
+<tt>typing.Union</tt> of the return types if they differ. The parameter names do not matter before the
+<tt>/</tt> parameter marker, so declarations with the same parameter types merge even if the names differ,
+and the declaration has the names of the overload tried first. If all the overloads are merged into one, there is no
 <tt>@typing.overload</tt> in a <tt>.pyi</tt> stub file, just the one declaration, and the <tt>.py</tt> file
 has only the function taking <tt>*args</tt>.
 </p>

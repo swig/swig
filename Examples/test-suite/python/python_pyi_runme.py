@@ -20,6 +20,9 @@ swig_check(python_pyi.overloaded(), 42)
 swig_check(python_pyi.overloaded(1), 2)
 swig_check(python_pyi.overloaded(1, 2), 3)
 swig_check(python_pyi.not_overloaded(1, 2), 3)
+swig_check(python_pyi.widest("text"), 1)
+swig_check(python_pyi.widest(python_pyi.Widget(1)), 2)
+swig_check(python_pyi.widest(5), 3)
 with swig_assert_raises(TypeError):
     python_pyi.overloaded(a=1)
 
@@ -87,6 +90,13 @@ posonly = sys.version_info >= (3, 8)
 swig_check(positional_only("overloaded"), [[], ["a"], ["a", "b"]] if posonly else [[], [], []])
 swig_check(positional_only("not_overloaded"), [[]])
 swig_check(positional_only("overloaded_nomarkers"), [[], []])
+
+def declared(name):
+    nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name]
+    return [[arg.arg for arg in getattr(node.args, "posonlyargs", []) + node.args.args] + (["*" + node.args.vararg.arg] if node.args.vararg else []) for node in nodes]
+
+swig_check(declared("widest"), [["number"], ["w"], ["*args"]])
+swig_check(declared("renamed_parameters"), [["a"]] if posonly else [["a"], ["b"]])
 
 # Overloads hiding a base class method have no parameter marker, to stay assignable to the base class method
 overloaded_widget = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "OverloadedWidget")

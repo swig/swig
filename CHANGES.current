@@ -41,8 +41,10 @@ Version 4.6.0 (in progress)
             in the type annotations, one declaration for each overload, so that type checkers can
             check the arguments and know the type returned. Previously only the return type was
             annotated, as typing.Any if the overloads did not all return the same type. The
-            declarations are in the order the overloads are tried at run time and overloads that
-            are the same in Python are merged into one declaration. For example:
+            declarations are in the order the overloads are tried at run time, except that
+            declarations with typing.Any parameters, or *args for variable length arguments, go
+            after the others. Overloads with the same parameter types in Python are merged into one
+            declaration. For example:
 
               @typing.overload
               def value(i: "int", /) -> "int":
