@@ -280,6 +280,7 @@ if is_python_builtin():
   import inspect
   swig_check(str(inspect.signature(signature_function)), "(a, b=2, /)")
   swig_check(str(inspect.signature(signature_kwargs)), "(a, b=2)")
+  swig_check(str(inspect.signature(signature_compact)), "(a, b=2, /)")
   swig_check(str(inspect.signature(SignatureClass)), "(sides, /)")
   swig_check(str(inspect.signature(SignatureClass.area)), "(self, factor, /)")
   swig_check(str(inspect.signature(SignatureClass(3).area)), "(factor, /)")
@@ -291,4 +292,5 @@ if is_python_builtin():
   except ValueError:
     pass
 swig_check(signature_kwargs(a=1, b=3), 4)
+swig_check(signature_compact(1), 3)
 swig_check(SignatureClass(3).area(2), 6)

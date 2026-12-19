@@ -314,9 +314,11 @@ ReadOnlyGlobalClass read_only_global_class;
 
 // Run time signatures, read by Python from the start of each docstring
 %feature("kwargs") signature_kwargs;
+%feature("compactdefaultargs") signature_compact;
 %inline %{
 int signature_function(int a, int b = 2) { return a + b; }
 int signature_kwargs(int a, int b = 2) { return a + b; }
+int signature_compact(int a, int b = 2) { return a + b; }
 int signature_overloaded(int a) { return a; }
 int signature_overloaded(double a) { return 0; }
 struct SignatureClass {

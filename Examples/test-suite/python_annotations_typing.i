@@ -25,8 +25,20 @@
 
 /* Overloads which do not all return the same type are annotated typing.Any, but an overload which
    is not wrapped, or which has annotations turned off, says nothing about what the others return. */
+// A string spanning lines keeps its value in the 'else:' branch after 'if typing.TYPE_CHECKING:'
+%pythonappend Overloader::withDefaults2 %{
+  val = """first
+  second"""
+%}
+
 %ignore overloaded_ignored(const char *);
 %feature("compactdefaultargs") compact_defaults;
+%feature("compactdefaultargs") compact_keywords;
+%feature("kwargs") compact_keywords;
+%feature("compactdefaultargs") Compact::Compact;
+%feature("compactdefaultargs") Compact::scaled;
+%feature("compactdefaultargs") Compact::twice;
+%feature("compactdefaultargs") compact_overloaded(int, int);
 %feature("python:annotations", "0") overloaded_annotations_off(int);
 
 %typemap(pytyping) OptionalInt "typing.Optional[int]";
@@ -84,8 +96,17 @@ int         overloaded_merged(int x) { return x; }
 double      overloaded_merged(long x) { return (double)x; }
 const char *overloaded_merged(const char *s) { return s; }
 
-/* A *args dispatcher that is not overloaded */
+/* *args dispatchers, declared with their parameters for type checkers */
 int compact_defaults(int x, int y = 1) { return x + y; }
+int compact_keywords(int x, int y = 1) { return x + y; }
+struct Compact {
+    Compact(int value = 3) : value(value) {}
+    int scaled(int factor = 2) const { return value * factor; }
+    static int twice(int x = 1) { return 2 * x; }
+    int value;
+};
+int         compact_overloaded(int x, int y = 1) { return x + y; }
+const char *compact_overloaded(const char *s) { return s; }
 
 /* overloaded_defaults(int x) is tried before overloaded_defaults(double x) */
 int    overloaded_defaults(int x, int y = 0) { return x + y; }

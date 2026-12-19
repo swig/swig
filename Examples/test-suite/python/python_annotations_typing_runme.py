@@ -42,10 +42,18 @@ def check_overloads(fn, expected, implementation={}):
 
 
 swig_check(overloaded_order(2), 4)
+if not is_python_builtin():
+    swig_check(Overloader().withDefaults2(1), "first\n        second")
 swig_check(make_renamed(3).value, 3)
 swig_check(type(overloaded_order(2)), int)
 swig_check(overloaded_merged(2), 2)
 swig_check(type(overloaded_defaults(2)), int)
+swig_check(compact_keywords(x=1, y=2), 3)
+swig_check(Compact().scaled(), 6)
+swig_check(Compact(4).scaled(3), 12)
+swig_check(Compact.twice(), 2)
+swig_check(compact_overloaded(1), 2)
+swig_check(compact_overloaded("text"), "text")
 
 if annotations_supported:
     anno = get_annotations(global_ints)
@@ -436,6 +444,50 @@ if annotations_supported:
     )
 
     import python_annotations_typing
+
+    # A *args dispatcher is declared with its parameters for type checkers, in the .pyi or in
+    # the 'if typing.TYPE_CHECKING:' branch of the .py
+    def type_checking_declaration(qualname):
+        import ast
+        filename = "python_annotations_typing.pyi" if swig_annotations_in_stub() else python_annotations_typing.__file__
+        with open(filename) as source_file:
+            body = ast.parse(source_file.read()).body
+        *scopes, name = qualname.split(".")
+        for scope in scopes:
+            body = next(node for node in body if isinstance(node, ast.ClassDef) and node.name == scope).body
+        nodes = []
+        for node in body:
+            if isinstance(node, ast.If) and isinstance(node.test, ast.Attribute) and node.test.attr == "TYPE_CHECKING":
+                nodes += node.body
+            else:
+                nodes.append(node)
+        node = next(node for node in nodes if isinstance(node, ast.FunctionDef) and node.name == name)
+        posonlyargs = getattr(node.args, "posonlyargs", [])
+        return {
+            "positional-only": [arg.arg for arg in posonlyargs],
+            "annotations": {arg.arg: ast.literal_eval(arg.annotation) for arg in posonlyargs + node.args.args if arg.annotation},
+            "defaults": [ast.literal_eval(default) for default in node.args.defaults],
+            "return": ast.literal_eval(node.returns),
+        }
+
+    posonly = sys.version_info >= (3, 8)
+    swig_check(type_checking_declaration("compact_defaults"),
+               {"positional-only": ["x", "y"] if posonly else [], "annotations": {"x": "int", "y": "int"}, "defaults": [1], "return": "int"})
+    swig_check(type_checking_declaration("compact_keywords"),
+               {"positional-only": [], "annotations": {"x": "int", "y": "int"}, "defaults": [1], "return": "int"})
+    swig_check(type_checking_declaration("Compact.__init__"),
+               {"positional-only": ["self", "value"] if posonly else [], "annotations": {"value": "int"}, "defaults": [3], "return": "None"})
+    swig_check(type_checking_declaration("Compact.scaled"),
+               {"positional-only": ["self", "factor"] if posonly else [], "annotations": {"factor": "int"}, "defaults": [2], "return": "int"})
+    swig_check(type_checking_declaration("Compact.twice"),
+               {"positional-only": ["x"] if posonly else [], "annotations": {"x": "int"}, "defaults": [1], "return": "int"})
+    check_overloads(
+        compact_overloaded,
+        [
+            {"x": "int", "y": "int", "return": "int"},
+            {"s": "typing.Optional[str]", "return": "typing.Optional[str]"},
+        ],
+    )
 
     # Only a module level dispatcher after overload declarations is decorated,
     # so type checkers check the calls to other dispatchers.

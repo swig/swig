@@ -7,6 +7,27 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-19: jgillis, wsfulton
+            [Python] #3572 A function wrapped by a Python function taking *args to leave the default
+            arguments to the C/C++ layer, as with the compactdefaultargs or python:cdefaultargs
+            features, is now declared with its parameters in the type annotations, instead of
+            *args. For example, for:
+
+              %feature("compactdefaultargs") scale;
+              int scale(int x, int factor = 2);
+
+            the .pyi stub file contains:
+
+              def scale(x: "int", factor: "int"=2, /) -> "int":
+                  ...
+
+            The .py file has the same declaration in an 'if typing.TYPE_CHECKING:' branch, with the
+            function taking *args in the 'else:' branch. The '/' parameter marker is left out if
+            keyword arguments are on. As for the overloaded functions, a .py file with this
+            declaration needs Python 3.8 or later, unless the python:annotations:nomarkers feature
+            turns the parameter markers off. With -builtin, these functions also have run time
+            signatures now.
+
 2026-12-19: wsfulton
             [Python] #3529 With -builtin, the docstrings of functions, methods and classes now start
             with their signatures, so that help() and inspect.signature() show the parameters

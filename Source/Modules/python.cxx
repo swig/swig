@@ -2558,6 +2558,137 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * dispatcherHasParameters()
+   *
+   * Check whether the real parameters can be declared for a function that
+   * is_pyargs_dispatcher() wraps with "*args": it is not overloaded, unless
+   * for_overload is true, has no varargs and its default argument values
+   * can be represented in Python. Only type checkers read the declaration:
+   * the function itself still takes "*args".
+   * ------------------------------------------------------------ */
+
+  bool dispatcherHasParameters(Node *n, bool for_overload = false) {
+    Node *nn = Getattr(n, "defaultargs");
+    if (nn)
+      n = nn;
+
+    Parm *parms = Getattr(n, "parms");
+    if (parms && emit_isvarargs(parms))
+      return false;
+    return (for_overload || !is_real_overloaded(n, false)) && is_representable_as_pyargs(n);
+  }
+
+  /* ------------------------------------------------------------
+   * dispatcherParmList()
+   *
+   * The annotated parameters of a function that dispatcherHasParameters()
+   * accepts. They end with the '/' parameter marker if markers is true and
+   * the function does not accept keyword arguments, as for the declarations
+   * of overloaded functions.
+   * ------------------------------------------------------------ */
+
+  String *dispatcherParmList(Node *n, bool in_class, int kw, bool markers) {
+    Node *nn = Getattr(n, "defaultargs");
+    String *parms = make_autodocParmList(nn ? nn : n, false, in_class ? 2 : 1, false, getTypeAnnotationMode(n));
+    String *result = NewString(in_class ? "self" : "");
+    if (in_class && Len(parms) > 0)
+      Append(result, ", ");
+    Append(result, parms);
+    if (markers && !kw && Len(parms) > 0 && !GetFlag(n, "feature:python:annotations:nomarkers") && !hasBaseClassMethod(n))
+      Append(result, ", /");
+    Delete(parms);
+    return result;
+  }
+
+  /* ------------------------------------------------------------
+   * typeCheckingParmList()
+   *
+   * The parameters of the declaration in the .py file that type checkers
+   * read in place of a "*args" function, or NULL if there is none.
+   * ------------------------------------------------------------ */
+
+  String *typeCheckingParmList(Node *n, bool in_class, int kw) {
+    if (pyi_stub || getTypeAnnotationMode(n) == TYPE_ANNOTATION_NONE || !is_pyargs_dispatcher(n) || !dispatcherHasParameters(n))
+      return NULL;
+    return dispatcherParmList(n, in_class, kw, true);
+  }
+
+  /* ------------------------------------------------------------
+   * emitTypeCheckingBranches()
+   *
+   * Write a declaration for type checkers in an 'if typing.TYPE_CHECKING:'
+   * branch, followed by the function run by Python, indented in the 'else:'
+   * branch. A line starting inside a triple-quoted string, such as a
+   * docstring or a string in %pythonappend code, is not indented, so that
+   * the value of the string is unchanged.
+   * ------------------------------------------------------------ */
+
+  void emitTypeCheckingBranches(DOH *dest, const char *indent, bool is_static, const String *name, const String *parms, const String *ret, const String *doc,
+                                String *runtime) {
+    Printv(dest, "\n", indent, "if typing.TYPE_CHECKING:\n", NIL);
+    if (is_static)
+      Printv(dest, indent, tab4, "@staticmethod\n", NIL);
+    Printv(dest, indent, tab4, "def ", name, "(", parms, ")", ret, ":\n", NIL);
+    Printv(dest, indent, tab8, doc ? doc : "...", "\n", NIL);
+    Printv(dest, indent, "else:", NIL);
+    List *lines = SplitLines(runtime);
+    char in_triple = 0;
+    for (int i = 0; i < Len(lines); i++) {
+      String *line = Getitem(lines, i);
+      if (Len(line) > 0 && !in_triple)
+        Printv(dest, tab4, line, NIL);
+      else
+        Printv(dest, line, NIL);
+      in_triple = tripleQuoteStateAfter(Char(line), in_triple);
+      if (i < Len(lines) - 1)
+        Printv(dest, "\n", NIL);
+    }
+    Delete(lines);
+  }
+
+  /* ------------------------------------------------------------
+   * tripleQuoteStateAfter()
+   *
+   * Given the quote character of the triple-quoted string a line of
+   * Python code starts inside, or 0 if none, return the same for the
+   * next line. Comments and single line strings are skipped.
+   * ------------------------------------------------------------ */
+
+  static char tripleQuoteStateAfter(const char *c, char in_triple) {
+    char in_single = 0;
+    while (*c) {
+      if (in_triple || in_single) {
+        char q = in_triple ? in_triple : in_single;
+        if (*c == '\\' && c[1]) {
+          c += 2;
+          continue;
+        }
+        if (in_triple && c[0] == q && c[1] == q && c[2] == q) {
+          in_triple = 0;
+          c += 3;
+          continue;
+        }
+        if (in_single && *c == q)
+          in_single = 0;
+        c++;
+      } else if (*c == '#') {
+        break;
+      } else if (*c == '"' || *c == '\'') {
+        if (c[1] == *c && c[2] == *c) {
+          in_triple = *c;
+          c += 3;
+        } else {
+          in_single = *c;
+          c++;
+        }
+      } else {
+        c++;
+      }
+    }
+    return in_triple;
+  }
+
+  /* ------------------------------------------------------------
    * dispatchDecorator()
    *
    * Overloading, compactdefaultargs, an unrepresentable default argument
@@ -2598,6 +2729,10 @@ public:
        however in some cases we must replace the real parameters list with just
        the catch all "*args", see is_pyargs_dispatcher().
      */
+    if (is_pyargs_dispatcher(n, for_overload) && !is_calling && (for_overload || (for_stub && getTypeAnnotationMode(n) != TYPE_ANNOTATION_NONE)) &&
+        dispatcherHasParameters(n, for_overload))
+      return dispatcherParmList(n, in_class, kw, !for_overload);
+
     if (is_pyargs_dispatcher(n, for_overload)) {
       String *parms = NewString("");
       if (in_class)
@@ -2639,9 +2774,9 @@ public:
    * parameters as the function the default proxy class generates, plus
    * the '/' parameter marker if the function does not accept keyword
    * arguments. There is none for a function that the default proxy class
-   * wraps with '*args', such as an overloaded function. Python takes the
-   * signature, which ends with SIGNATURE_END_MARKER, out of '__doc__', so
-   * the docstring is unchanged.
+   * wraps with '*args' unless dispatcherHasParameters() accepts it, so none
+   * for an overloaded function. Python takes the signature, which ends with
+   * SIGNATURE_END_MARKER, out of '__doc__', so the docstring is unchanged.
    *
    * Returns the signature as the start of a C string literal, or NULL.
    * ------------------------------------------------------------ */
@@ -2652,7 +2787,7 @@ public:
     Node *nn = Getattr(n, "defaultargs");
     if (nn)
       n = nn;
-    if (is_pyargs_dispatcher(n, false))
+    if (is_pyargs_dispatcher(n, false) && !dispatcherHasParameters(n))
       return NULL;
     String *parms = make_autodocParmList(n, false, method ? 2 : 1, false, TYPE_ANNOTATION_NONE);
     Replaceall(parms, "\\", "\\\\");
@@ -2812,7 +2947,7 @@ public:
     // A *args parameter list is positional-only already and cannot be followed by '/', and 'self' alone needs no parameter marker.
     // A method that hides a base class method stays assignable to it, as the base class method accepts keyword arguments.
     bool member = is_classmethod || is_staticmethod;
-    bool pyargs = is_pyargs_dispatcher(n, true);
+    bool pyargs = is_pyargs_dispatcher(n, true) && !dispatcherHasParameters(n, true);
     bool positional_only =
       Len(parms) != 0 && !Equal(parms, "self") && !pyargs && !GetFlag(n, "feature:python:annotations:nomarkers") && !(member && hasBaseClassMethod(n));
     if (positional_only)
@@ -3493,16 +3628,29 @@ public:
 
     if (!fast || olddefs) {
       bool after_overloads = !pyi_stub && emitTypingOverloadDeclarations(n, f_dest);
-      emitFunctionHeaderHelper(n, f_dest, name, kw, false, after_overloads);
+      String *typed = typeCheckingParmList(n, false, kw);
+      DOH *out = typed ? NewStringEmpty() : f_dest;
+      emitFunctionHeaderHelper(n, out, name, kw, false, after_overloads);
 
       if (have_pythonprepend(n))
-        Printv(f_dest, indent_pythoncode(pythonprepend(n), tab4, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
+        Printv(out, indent_pythoncode(pythonprepend(n), tab4, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
       if (have_pythonappend(n)) {
-        Printv(f_dest, tab4 "val = ", funcCall(name, callParms), "\n", NIL);
-        Printv(f_dest, indent_pythoncode(pythonappend(n), tab4, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
-        Printv(f_dest, tab4 "return val\n", NIL);
+        Printv(out, tab4 "val = ", funcCall(name, callParms), "\n", NIL);
+        Printv(out, indent_pythoncode(pythonappend(n), tab4, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
+        Printv(out, tab4 "return val\n", NIL);
       } else {
-        Printv(f_dest, tab4 "return ", funcCall(name, callParms), "\n", NIL);
+        Printv(out, tab4 "return ", funcCall(name, callParms), "\n", NIL);
+      }
+
+      if (typed) {
+        Node *node_with_doc = find_overload_with_docstring(n);
+        String *doc = node_with_doc ? docstring(node_with_doc, AUTODOC_FUNC, tab8, true) : NULL;
+        String *ret = returnTypeAnnotation(n, false);
+        emitTypeCheckingBranches(f_dest, "", false, name, typed, ret, doc, out);
+        Delete(ret);
+        Delete(doc);
+        Delete(out);
+        Delete(typed);
       }
     }
 
@@ -6204,34 +6352,45 @@ public:
           fproxy = 0;
         } else {
           String *callParms = make_pyParmList(n, true, true, allow_kwargs);
+          String *typed = py_def ? typeCheckingParmList(n, true, allow_kwargs) : NULL;
+          DOH *out = typed ? NewStringEmpty() : shadow_code;
           if (!have_addtofunc(n)) {
             if (!fastproxy || olddefs) {
-              String *deco = dispatchDecorator(n, tab4);
-              Printv(shadow_code, "\n", tab4, deco, "def ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
+              String *deco = typed ? NewStringEmpty() : dispatchDecorator(n, tab4);
+              Printv(out, "\n", tab4, deco, "def ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
               Delete(deco);
               if (Node *node_with_doc = find_overload_with_docstring(n))
-                Printv(shadow_code, tab8, docstring(node_with_doc, AUTODOC_METHOD, tab8), "\n", NIL);
-              Printv(shadow_code, tab8, "return ", funcCall(fullname, callParms), "\n", NIL);
+                Printv(out, tab8, docstring(node_with_doc, AUTODOC_METHOD, tab8), "\n", NIL);
+              Printv(out, tab8, "return ", funcCall(fullname, callParms), "\n", NIL);
             }
           } else {
-            String *deco = dispatchDecorator(n, tab4);
-            Printv(shadow_code, "\n", tab4, deco, "def ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
+            String *deco = typed ? NewStringEmpty() : dispatchDecorator(n, tab4);
+            Printv(out, "\n", tab4, deco, "def ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
             Delete(deco);
             if (Node *node_with_doc = find_overload_with_docstring(n))
-              Printv(shadow_code, tab8, docstring(node_with_doc, AUTODOC_METHOD, tab8), "\n", NIL);
+              Printv(out, tab8, docstring(node_with_doc, AUTODOC_METHOD, tab8), "\n", NIL);
             if (have_pythonprepend(n)) {
               fproxy = 0;
-              Printv(
-                shadow_code, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
+              Printv(out, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
             }
             if (have_pythonappend(n)) {
               fproxy = 0;
-              Printv(shadow_code, tab8, "val = ", funcCall(fullname, callParms), "\n", NIL);
-              Printv(shadow_code, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
-              Printv(shadow_code, tab8, "return val\n\n", NIL);
+              Printv(out, tab8, "val = ", funcCall(fullname, callParms), "\n", NIL);
+              Printv(out, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
+              Printv(out, tab8, "return val\n\n", NIL);
             } else {
-              Printv(shadow_code, tab8, "return ", funcCall(fullname, callParms), "\n\n", NIL);
+              Printv(out, tab8, "return ", funcCall(fullname, callParms), "\n\n", NIL);
             }
+          }
+          if (typed) {
+            Node *node_with_doc = find_overload_with_docstring(n);
+            String *doc = node_with_doc ? docstring(node_with_doc, AUTODOC_METHOD, tab4 tab8) : NULL;
+            String *ret = returnTypeAnnotation(n);
+            emitTypeCheckingBranches(shadow_code, tab4, false, symname, typed, ret, doc, out);
+            Delete(ret);
+            Delete(doc);
+            Delete(out);
+            Delete(typed);
           }
         }
         if (fproxy) {
@@ -6338,20 +6497,32 @@ public:
       if (!fast || olddefs) {
         String *parms = make_pyParmList(n, false, false, kw);
         String *callParms = make_pyParmList(n, false, true, kw);
-        String *deco = dispatchDecorator(n, tab4);
-        Printv(shadow_code, "\n", tab4, "@staticmethod", NIL);
-        Printv(shadow_code, "\n", tab4, deco, "def ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
+        String *typed = typeCheckingParmList(n, false, kw);
+        DOH *out = typed ? NewStringEmpty() : shadow_code;
+        String *deco = typed ? NewStringEmpty() : dispatchDecorator(n, tab4);
+        Printv(out, "\n", tab4, "@staticmethod", NIL);
+        Printv(out, "\n", tab4, deco, "def ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
         Delete(deco);
         if (Node *node_with_doc = find_overload_with_docstring(n))
-          Printv(shadow_code, tab8, docstring(node_with_doc, AUTODOC_STATICFUNC, tab8), "\n", NIL);
+          Printv(out, tab8, docstring(node_with_doc, AUTODOC_STATICFUNC, tab8), "\n", NIL);
         if (have_pythonprepend(n))
-          Printv(shadow_code, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
+          Printv(out, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
         if (have_pythonappend(n)) {
-          Printv(shadow_code, tab8, "val = ", funcCall(Swig_name_member(NSPACE_TODO, class_name, symname), callParms), "\n", NIL);
-          Printv(shadow_code, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
-          Printv(shadow_code, tab8, "return val\n", NIL);
+          Printv(out, tab8, "val = ", funcCall(Swig_name_member(NSPACE_TODO, class_name, symname), callParms), "\n", NIL);
+          Printv(out, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
+          Printv(out, tab8, "return val\n", NIL);
         } else {
-          Printv(shadow_code, tab8, "return ", funcCall(Swig_name_member(NSPACE_TODO, class_name, symname), callParms), "\n", NIL);
+          Printv(out, tab8, "return ", funcCall(Swig_name_member(NSPACE_TODO, class_name, symname), callParms), "\n", NIL);
+        }
+        if (typed) {
+          Node *node_with_doc = find_overload_with_docstring(n);
+          String *doc = node_with_doc ? docstring(node_with_doc, AUTODOC_STATICFUNC, tab4 tab8) : NULL;
+          String *ret = returnTypeAnnotation(n);
+          emitTypeCheckingBranches(shadow_code, tab4, true, symname, typed, ret, doc, out);
+          Delete(ret);
+          Delete(doc);
+          Delete(out);
+          Delete(typed);
         }
       }
 
@@ -6457,21 +6628,29 @@ public:
                 Printv(pass_self, tab8, tab4, "_self = None\n", tab8, "else:\n", tab8, tab4, "_self = self\n", NIL);
               }
 
-              String *deco = dispatchDecorator(n, tab4);
+              String *typed = typeCheckingParmList(n, true, allow_kwargs);
+              DOH *out = typed ? NewStringEmpty() : shadow_code;
+              String *deco = typed ? NewStringEmpty() : dispatchDecorator(n, tab4);
               String *initret = initReturnAnnotation(n);
-              Printv(shadow_code, "\n", tab4, deco, "def __init__(", parms, ")", initret, ":\n", NIL);
-              Delete(initret);
+              Printv(out, "\n", tab4, deco, "def __init__(", parms, ")", initret, ":\n", NIL);
               Delete(deco);
               if (Node *node_with_doc = find_overload_with_docstring(n))
-                Printv(shadow_code, tab8, docstring(node_with_doc, AUTODOC_CTOR, tab8), "\n", NIL);
+                Printv(out, tab8, docstring(node_with_doc, AUTODOC_CTOR, tab8), "\n", NIL);
               if (have_pythonprepend(n))
-                Printv(
-                  shadow_code, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
-              Printv(shadow_code, pass_self, NIL);
-              Printv(shadow_code, tab8, module, ".", class_name, "_swiginit(self, ", funcCall(subfunc, callParms), ")\n", NIL);
+                Printv(out, indent_pythoncode(pythonprepend(n), tab8, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
+              Printv(out, pass_self, NIL);
+              Printv(out, tab8, module, ".", class_name, "_swiginit(self, ", funcCall(subfunc, callParms), ")\n", NIL);
               if (have_pythonappend(n))
-                Printv(
-                  shadow_code, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n\n", NIL);
+                Printv(out, indent_pythoncode(pythonappend(n), tab8, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n\n", NIL);
+              if (typed) {
+                Node *node_with_doc = find_overload_with_docstring(n);
+                String *doc = node_with_doc ? docstring(node_with_doc, AUTODOC_CTOR, tab4 tab8) : NULL;
+                emitTypeCheckingBranches(shadow_code, tab4, false, "__init__", typed, initret, doc, out);
+                Delete(doc);
+                Delete(out);
+                Delete(typed);
+              }
+              Delete(initret);
               Delete(pass_self);
             }
             have_constructor = 1;
@@ -6490,18 +6669,28 @@ public:
             } else {
               String *parms = make_pyParmList(n, false, false, allow_kwargs);
               String *callParms = make_pyParmList(n, false, true, allow_kwargs);
+              String *typed = typeCheckingParmList(n, false, allow_kwargs);
+              DOH *out = typed ? NewStringEmpty() : shadow_stubs;
 
-              Printv(shadow_stubs, "\ndef ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
+              Printv(out, "\ndef ", symname, "(", parms, ")", returnTypeAnnotation(n), ":\n", NIL);
               if (Node *node_with_doc = find_overload_with_docstring(n))
-                Printv(shadow_stubs, tab4, docstring(node_with_doc, AUTODOC_CTOR, tab4), "\n", NIL);
+                Printv(out, tab4, docstring(node_with_doc, AUTODOC_CTOR, tab4), "\n", NIL);
               if (have_pythonprepend(n))
-                Printv(
-                  shadow_stubs, indent_pythoncode(pythonprepend(n), tab4, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
-              Printv(shadow_stubs, tab4, "val = ", funcCall(subfunc, callParms), "\n", NIL);
+                Printv(out, indent_pythoncode(pythonprepend(n), tab4, Getfile(n), Getline(n), "%pythonprepend or %feature(\"pythonprepend\")"), "\n", NIL);
+              Printv(out, tab4, "val = ", funcCall(subfunc, callParms), "\n", NIL);
               if (have_pythonappend(n))
-                Printv(
-                  shadow_stubs, indent_pythoncode(pythonappend(n), tab4, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
-              Printv(shadow_stubs, tab4, "return val\n", NIL);
+                Printv(out, indent_pythoncode(pythonappend(n), tab4, Getfile(n), Getline(n), "%pythonappend or %feature(\"pythonappend\")"), "\n", NIL);
+              Printv(out, tab4, "return val\n", NIL);
+              if (typed) {
+                Node *node_with_doc = find_overload_with_docstring(n);
+                String *doc = node_with_doc ? docstring(node_with_doc, AUTODOC_CTOR, tab8) : NULL;
+                String *ret = returnTypeAnnotation(n);
+                emitTypeCheckingBranches(shadow_stubs, "", false, symname, typed, ret, doc, out);
+                Delete(ret);
+                Delete(doc);
+                Delete(out);
+                Delete(typed);
+              }
             }
           }
           /* The renamed constructor is a module scope function, with -builtin too, so declare it
