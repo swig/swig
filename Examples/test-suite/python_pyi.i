@@ -33,15 +33,21 @@ import collections.abc
 // Overload declarations are positional-only, unless python:annotations:nomarkers turns the parameter markers off
 %feature("python:annotations:nomarkers") overloaded_nomarkers;
 
-// python:stub:skip leaves out the automatic stub declaration, so that %pythonstubcode can replace it
-%feature("python:stub:skip") skip_hidden;
-%feature("python:stub:skip") skip_visible;
-%feature("python:stub:skip", "0") skip_visible;
-%feature("python:stub:skip") skip_replaced;
-%feature("python:stub:skip") SkipWidget::SkipWidget;
-%feature("python:stub:skip") SkipWidget::call;
-%feature("python:stub:skip") SkipWidget::twice;
-%feature("python:stub:skip") SkipWidget::internal;
+// python:stub replaces the generated stub declaration, or leaves it out if empty
+%feature("python:stub") stub_hidden "";
+%feature("python:stub") stub_visible "def stub_visible(text: str) -> str: ...";
+%feature("python:stub", "") stub_visible;
+%feature("python:stub") stub_replaced "def stub_replaced(value: int) -> int: ...";
+%feature("python:stub") StubWidget::StubWidget "def __init__(self, value: int) -> None: ...";
+%feature("python:stub") StubWidget::call %{
+  def call(self, value: int, extra: int = ...) -> int: ...
+%}
+%feature("python:stub") StubWidget::twice %{
+  @staticmethod
+  def twice(value: int) -> int: ...
+%}
+%feature("python:stub") StubWidget::internal %{
+%}
 
 %warnfilter(SWIGWARN_PARSE_PRIVATE_INHERIT) PrivateWidget;
 
@@ -122,13 +128,13 @@ short renamed_parameters(long b) { return (short)(b + 1); }
 short overloaded_nomarkers(short a) { return a; }
 short overloaded_nomarkers(short a, short b) { return a + b; }
 
-int skip_hidden(int n) { return n + 1; }
-int skip_replaced(int n) { return n * 2; }
-int skip_visible(int n) { return n; }
+int stub_hidden(int n) { return n + 1; }
+int stub_replaced(int n) { return n * 2; }
+int stub_visible(int n) { return n; }
 
-class SkipWidget {
+class StubWidget {
 public:
-  SkipWidget(int n) : value(n) {}
+  StubWidget(int n) : value(n) {}
   int call(int n) { return value + n; }
   int call(int n, int extra) { return value + n + extra; }
   static int twice(int n) { return 2 * n; }
@@ -139,16 +145,3 @@ public:
 
 Unwrapped *make_unwrapped() { return 0; }
 %}
-
-%pythonstubcode %{
-def skip_replaced(value: int) -> int: ...
-%}
-
-%extend SkipWidget {
-  %pythonstubcode %{
-    def __init__(self, value: int) -> None: ...
-    def call(self, __value: int, __extra: int = ...) -> int: ...
-    @staticmethod
-    def twice(value: int) -> int: ...
-  %}
-}

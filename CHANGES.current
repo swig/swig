@@ -124,11 +124,15 @@ Version 4.6.0 (in progress)
 
             Before, the elements could only be accessed by index with get().
 
-2026-12-16: jgillis
-            [Python] Add python:stub:skip to suppress automatic .pyi declarations
-            for selected functions, methods and constructors while retaining their
-            runtime wrappers. Custom declarations supplied with %pythonstubcode
-            are preserved.
+2026-12-16: jgillis, wsfulton
+            [Python] #3570 Add the python:stub feature, which replaces the declaration
+            generated in the .pyi stub file for a function, method or constructor with
+            the code given, or leaves it out if the code is empty. For example:
+
+              %feature("python:stub") Widget::call %{
+                def call(self, value: int, extra: int = ...) -> int: ...
+              %}
+              %feature("python:stub") Widget::internal "";
 
 2026-12-16: wsfulton
             [C] Add the %proxycode directive for adding C++ code to a C++ wrapper class, such as:
@@ -4826,7 +4830,6 @@ Version 4.6.0 (in progress)
             disagreeing meant a typemap written for one of them did not apply to
             the other.  Wide string constants defined with #define and %constant
             are of the const type now as well.
-
 
 2026-09-20: wsfulton
             A 'decltype(auto)' variable initialised by a string literal is now

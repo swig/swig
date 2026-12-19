@@ -145,9 +145,7 @@
 <li><a href="#Python_annotations_typehints">Type hints for the whole interface</a>
 <li><a href="#Python_annotations_typehints_declarations">Function declarations and parameter markers</a>
 <li><a href="#Python_annotations_pyi">Generating .pyi stub files</a>
-<ul>
-<li><a href="#Python_annotations_pyi_skip">Replacing automatically generated declarations</a>
-</ul>
+<li><a href="#Python_annotations_pyi_replace">Replacing generated stub declarations</a>
 <li><a href="#Python_annotations_lowlevel_pyi">The low-level module stub file</a>
 </ul>
 <li><a href="#Python_nn75">Buffer interface</a>
@@ -8238,43 +8236,47 @@ This lets type checkers reject assignments that the wrapper would reject at runt
 Writable instance members are declared as annotated variables.
 </p>
 
-<H5 id="Python_annotations_pyi_skip">35.12.1.6.1 Replacing automatically generated declarations</H5>
+<H4 id="Python_annotations_pyi_replace">35.12.1.7 Replacing generated stub declarations</H4>
 
 
 <p>
-Use <tt>%feature("python:stub:skip")</tt> to suppress the automatic stub
-declaration for a function, method, static method or constructor. The wrapped
-function remains available at runtime. This is useful when custom Python code
-changes the calling convention and its declaration is supplied separately with
-<tt>%pythonstubcode</tt>:
+The <tt>python:stub</tt> feature replaces the declaration generated in the stub file for a
+function, method, static method or constructor with the code given as its value. This is useful
+when the generated declaration is not good enough for a type checker, for example when custom
+Python code changes how the function is called. The wrapped function itself is unchanged:
 </p>
 
 <div class="code"><pre>
-%feature("python:stub:skip") Widget::call;
+%feature("python:stub") Widget::call %{
+  def call(self, value: int, extra: int = ...) -&gt; int: ...
+%}
+%feature("python:stub") Widget::internal "";
 
 class Widget {
 public:
   int call(int value);
   int call(int value, int extra);
+  int internal(int value);
 };
-
-%extend Widget {
-  %pythonstubcode %{
-    def call(self, __value: int, __extra: int = ...) -&gt; int: ...
-  %}
-}
 </pre></div>
 
 <p>
-Only automatic declarations in the high-level <tt>.pyi</tt> file are suppressed.
-The feature leaves <tt>%pythonstubcode</tt> insertions and generated runtime
-wrappers unchanged. Apply it to the callable's name to suppress the declaration
-of an overloaded function as a whole. Use
-<tt>%feature("python:stub:skip", "0")</tt> to re-enable automatic generation.
-The feature has no effect when a stub file is not being generated.
+The code is indented to suit where the declaration goes, so it can be indented in any way in the
+interface file, as for <tt>%pythonstubcode</tt>. It replaces all the declarations of an overloaded
+function when given for the function's name. An empty value, as given for <tt>internal</tt> above,
+leaves the declaration out of the stub file altogether. The empty value must be given after the
+name, as <tt>%feature("python:stub", "") Widget::internal;</tt> clears the feature instead, see
+<a href="Customization.html#Customization_clearing_features">Clearing features</a>, so that the
+generated declaration is used again.
 </p>
 
-<H4 id="Python_annotations_lowlevel_pyi">35.12.1.7 The low-level module stub file</H4>
+<p>
+Only the declarations in the stub file of the proxy module are replaced, not those in the stub file
+of the low-level module nor any in the <tt>.py</tt> file. The feature has no effect when a stub file
+is not being generated. Use <tt>%pythonstubcode</tt> to add other code, such as imports, to the stub file.
+</p>
+
+<H4 id="Python_annotations_lowlevel_pyi">35.12.1.8 The low-level module stub file</H4>
 
 
 <p>

@@ -3721,6 +3721,43 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * emitStubFeature()
+   *
+   * The python:stub feature gives the .pyi declaration of a function,
+   * method or constructor to use in place of the generated one. Writes
+   * its value to dest, indented for the class body if dest is the stub
+   * of the class being generated. A value that is empty or only white
+   * space leaves the declaration out. Returns true if the feature is set.
+   * ------------------------------------------------------------ */
+
+  bool emitStubFeature(Node *n, String *dest) {
+    String *code = Getattr(n, "feature:python:stub");
+    if (!code)
+      return false;
+    const char *c = Char(code);
+    while (*c && isspace((unsigned char)*c))
+      c++;
+    if (*c) {
+      const char *indent = (dest == stub && stub_indent) ? Char(stub_indent) : "";
+      String *pycode = indent_pythoncode(code, indent, Getfile(n), Getline(n), "python:stub feature");
+      /* Leave out blank lines at the start and end, so it is spaced like a generated declaration */
+      const char *start = Char(pycode);
+      for (const char *p = start;; p++) {
+        if (*p == '\n')
+          start = p + 1;
+        else if (*p != ' ' && *p != '\t')
+          break;
+      }
+      String *trimmed = NewString(start);
+      Chop(trimmed);
+      Printv(dest, "\n", trimmed, "\n", NIL);
+      Delete(trimmed);
+      Delete(pycode);
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------
    * emitFunctionStubHelper()
    *
    * Write a .pyi stub declaration (header plus a '...' body) for a
@@ -3728,7 +3765,7 @@ public:
    * ------------------------------------------------------------ */
 
   void emitFunctionStubHelper(Node *n, File *f_dest, String *name, int kw) {
-    if (GetFlag(n, "feature:python:stub:skip"))
+    if (emitStubFeature(n, f_dest))
       return;
     if (emitTypingOverloadDeclarations(n, f_dest))
       return;
@@ -3746,7 +3783,7 @@ public:
    * ------------------------------------------------------------ */
 
   void emitStaticMethodStubHelper(Node *n, String *symname, int kw) {
-    if (GetFlag(n, "feature:python:stub:skip"))
+    if (emitStubFeature(n, stub))
       return;
     String *parms = make_pyParmList(n, false, false, kw, false, false, true);
     addCFunctionMarker(parms, n, kw, false);
@@ -3844,9 +3881,9 @@ public:
     if (!is_real_overloaded(n, true))
       return false;
 
-    /* python:stub:skip leaves the declarations out of the .pyi only */
-    if ((dest == stub || dest == stub_globals) && GetFlag(n, "feature:python:stub:skip"))
-      return false;
+    /* python:stub only replaces the declarations in the .pyi */
+    if ((dest == stub || dest == stub_globals) && emitStubFeature(n, dest))
+      return true;
 
     /* The warnings Swig_overload_rank() gives were already given when the dispatcher was generated */
     Swig_error_silent(1);
@@ -6462,7 +6499,7 @@ public:
         Delete(fullname);
       }
 
-      if (pyi_stub && !any_overload && !GetFlag(n, "feature:python:stub:skip")) {
+      if (pyi_stub && !any_overload && !emitStubFeature(n, stub)) {
         String *stub_parms = make_pyParmList(n, true, false, allow_kwargs, false, false, true);
         addCFunctionMarker(stub_parms, n, allow_kwargs, true);
         Printv(stub, "\n", tab4, "def ", symname, "(", stub_parms, ")", returnTypeAnnotationForStubFile(n, false), ":\n", NIL);
@@ -6763,7 +6800,7 @@ public:
         Delete(subfunc);
       }
 
-      if (pyi_stub && add_init && !any_overload && !GetFlag(n, "feature:python:stub:skip")) {
+      if (pyi_stub && add_init && !any_overload && !emitStubFeature(n, stub)) {
         String *parms = make_pyParmList(n, true, false, allow_kwargs, false, false, true);
         addCFunctionMarker(parms, n, allow_kwargs, true);
         String *initret = initReturnAnnotationForStubFile(n);
