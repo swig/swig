@@ -174,8 +174,9 @@ def check_annotations(obj, expected):
 # Annotations are only generated with -typehints, hence checking that there are some at all first.
 if get_annotations(li_std_string_extra.string.substr):
     # Returned by value, so converted to a str. The default values cannot be written in Python, so the
-    # function takes *args and the stub declares the parameters with '...' as the default values.
-    substr_parameters = {"__pos": "int", "__n": "int"} if swig_annotations_in_stub() else {}
+    # function takes *args, annotated as typing.Any, and the stub declares the parameters with '...' as the
+    # default values.
+    substr_parameters = {"__pos": "int", "__n": "int"} if swig_annotations_in_stub() else {"args": "typing.Any"}
     check_annotations(li_std_string_extra.string.substr, dict(substr_parameters, **{"return": "str"}))
     check_annotations(li_std_string_extra.string.__str__, {"return": "str"})
 

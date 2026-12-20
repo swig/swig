@@ -7,6 +7,13 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-20: wsfulton
+            [Python] #3529 The PEP 484 type hints now annotate the catch all *args and **kwargs
+            parameters of a function as typing.Any, so that type checkers such as mypy --strict
+            no longer report them as missing annotations, for example:
+
+              def value(*args: "typing.Any"):
+
 2026-12-19: wsfulton
             [Python] #3529 With -fastproxy and -builtin, the declarations in the .pyi stub file of the
             functions and methods that are the C functions in Python now end with the '/'

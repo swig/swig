@@ -2791,12 +2791,15 @@ public:
       return dispatcherParmList(n, in_class, kw, !for_overload);
 
     if (is_pyargs_dispatcher(n, for_overload)) {
+      // The catch all parameters are annotated as typing.Any where the other parameters would be annotated
+      bool typed = !is_calling && getTypeAnnotationMode(n) == TYPE_ANNOTATION_TYPING && (for_stub || for_overload || !pyi_stub);
+      const char *any = typed ? ": \"typing.Any\"" : "";
       String *parms = NewString("");
       if (in_class)
         Printf(parms, "self, ");
-      Printf(parms, "*args");
+      Printf(parms, "*args%s", any);
       if (kw || (for_stub && getTypeAnnotationMode(n) == TYPE_ANNOTATION_TYPING))
-        Printf(parms, ", **kwargs");
+        Printf(parms, ", **kwargs%s", any);
       return parms;
     }
 

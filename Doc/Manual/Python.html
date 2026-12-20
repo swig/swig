@@ -7137,7 +7137,7 @@ if typing.TYPE_CHECKING:
     def scale(x: "int", factor: "int"=2, /) -&gt; "int":
         ...
 else:
-    def scale(*args) -&gt; "int":
+    def scale(*args: "typing.Any") -&gt; "int":
         return _example.scale(*args)
 </pre></div>
 
@@ -7161,7 +7161,7 @@ if typing.TYPE_CHECKING:
     def move(x: "int", offset: "typing.Any"=..., /) -&gt; "None":
         ...
 else:
-    def move(*args) -&gt; "None":
+    def move(*args: "typing.Any") -&gt; "None":
         return _example.move(*args)
 </pre></div>
 
@@ -7335,7 +7335,7 @@ def value(i: "int", /) -&gt; "int":
 def value(d: "float", /) -&gt; "float":
     ...
 @_swig_dispatch
-def value(*args):
+def value(*args: "typing.Any"):
     return _example.value(*args)
 </pre></div>
 
@@ -7350,7 +7350,8 @@ has only the function taking <tt>*args</tt>.
 </p>
 
 <p>
-The function taking <tt>*args</tt> is decorated with <tt>_swig_dispatch</tt>, which is generated near the top of the module:
+The function taking <tt>*args</tt> annotates it as <tt>typing.Any</tt>, as for every <tt>*args</tt> and
+<tt>**kwargs</tt> parameter in the type hints, and is decorated with <tt>_swig_dispatch</tt>, which is generated near the top of the module:
 </p>
 
 <div class="targetlang"><pre>

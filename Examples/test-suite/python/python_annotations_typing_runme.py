@@ -20,14 +20,14 @@ annotations_supported = swig_annotations_in_stub() or not(is_python_builtin() or
 def get_annotations(obj):
     return swig_get_annotations(obj, "python_annotations_typing", is_python_fastproxy())
 
-def check_overloads(fn, expected, implementation={}):
+def check_overloads(fn, expected, implementation={"args": "typing.Any"}):
     if len(expected) > 0:
         if swig_annotations_in_stub():
             # Ensure that there's no declaration without @typing.overload.
             # mypy doesn't like that: "An implementation for an overloaded function is not allowed in a stub file".
             swig_check(get_annotations(fn), None)
         else:
-            # There are some overloads, ensure that the actual function has no parameter annotations.
+            # There are some overloads, ensure that the actual function only has its catch all parameters annotated.
             swig_check(get_annotations(fn), implementation)
 
     # Without a stub file the declarations can only be read with Python 3.11 and later
@@ -416,7 +416,7 @@ if annotations_supported:
             {"arg2": "typing.Optional[SWIGTYPE_p_void]", "return": "None"},
             {"arg2": "int", "return": "None"},
         ],
-        {"return": "None"},
+        {"args": "typing.Any", "return": "None"},
     )
 
     check_overloads(
@@ -443,7 +443,7 @@ if annotations_supported:
     # Only default parameters, but this has a default parameter that can't be expressed in the function signature,
     # so the function takes *args. It is declared with '...' as the default value for type checkers, see below.
     if not swig_annotations_in_stub():
-        swig_check(get_annotations(Overloader.withDefaults2), {"return": "None"})
+        swig_check(get_annotations(Overloader.withDefaults2), {"args": "typing.Any", "return": "None"})
     check_overloads(Overloader.withDefaults2, [])
 
     # This has default parameters in overloads. It should have one @typing.overload per C++ overload.
@@ -544,7 +544,7 @@ if annotations_supported:
     if not swig_annotations_in_stub():
         import inspect
         source = inspect.getsource(python_annotations_typing)
-        swig_assert("@_swig_dispatch\ndef overloaded_order(*args)" in source, "overloaded dispatcher not decorated")
+        swig_assert("@_swig_dispatch\ndef overloaded_order(*args: \"typing.Any\")" in source, "overloaded dispatcher not decorated")
         swig_assert("@_swig_dispatch\ndef compact_defaults(" not in source, "compactdefaultargs dispatcher decorated")
 
     # A class-typed %constant is annotated at module level.
