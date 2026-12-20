@@ -1,5 +1,5 @@
 from li_std_set import *
-from swig_test_utils import swig_assert_raises
+from swig_test_utils import swig_assert, swig_assert_raises, swig_check
 
 s = set_string()
 
@@ -125,6 +125,17 @@ try:
     raise RuntimeError
 except StopIteration as e:
     pass
+swig_check(b.thisown, True)
+
+# The in-place operators return the iterator they were called on, which keeps its ownership if they fail
+b = s.iterator()
+old = b
+b += 1
+swig_assert(b is old, "+= did not return the same iterator")
+swig_check(b.thisown, True)
+with swig_assert_raises(TypeError):
+    b -= s.iterator()
+swig_check(b.thisown, True)
 
 b = s.begin() # open iterator
 b += 3

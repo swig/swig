@@ -8,6 +8,14 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-20: wsfulton
+            [Python] Fix a memory leak when the += or -= operator of an STL container iterator
+            fails, such as 'it += 10' raising StopIteration at the end of the container or
+            'it += "x"' raising TypeError. The iterator lost ownership of the C++ iterator
+            before the operator was called, so the C++ iterator was never deleted. The
+            operators now return the iterator they were called on, as Python's own in-place
+            operators do, so 'it += 1' no longer replaces 'it' with a new Python object.
+
+2026-12-20: wsfulton
             [Python] Fix a memory leak when adding an int to an STL container iterator, or
             subtracting one from it, raises StopIteration because the result would be beyond
             the end, as in 'v.end() + 1'.

@@ -390,14 +390,19 @@ namespace swig
   $result = SWIG_NewPointerObj(SWIG_as_voidptr($1), $descriptor, $owner);
 }
 
+// For the += and -= operators, which return *this, return the Python object they were called on, as
+// Python's own in-place operators do. Disowning it would leak the iterator if the operator then fails.
 %typemap(out, noblock=1) SwigPyIterator & {
   if (PyErr_Occurred()) SWIG_fail;
-  $result = SWIG_NewPointerObj(SWIG_as_voidptr($1), $descriptor, $owner);
+  $result = $self;
+  SWIG_Py_INCREF($result);
 }
 
-  /* 
-     Mark methods that return new objects
-  */
+  // Do not disown the first parameter (this), as the typemap above returns it
+  %nodelobject SwigPyIterator::operator += (ptrdiff_t n);
+  %nodelobject SwigPyIterator::operator -= (ptrdiff_t n);
+
+  // Mark methods that return new objects
   %newobject SwigPyIterator::copy;
   %newobject SwigPyIterator::operator + (ptrdiff_t n) const;
   %newobject SwigPyIterator::operator - (ptrdiff_t n) const;
