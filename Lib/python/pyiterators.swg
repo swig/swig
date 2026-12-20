@@ -22,6 +22,17 @@ namespace swig {
   private:
     SwigPtr_PyObject _seq;
 
+    // A copy of this iterator advanced by n, or NULL with StopIteration set
+    SwigPyIterator *copy_advance(ptrdiff_t n) const
+    {
+      SwigPyIterator *iter = copy();
+      if (!iter->advance(n)) {
+        delete iter;
+        return NULL;
+      }
+      return iter;
+    }
+
   protected:
     SwigPyIterator(PyObject *seq) : _seq(seq)
     {
@@ -113,12 +124,12 @@ namespace swig {
       
     SwigPyIterator* operator + (ptrdiff_t n) const
     {
-      return copy()->advance(n);
+      return copy_advance(n);
     }
 
     SwigPyIterator* operator - (ptrdiff_t n) const
     {
-      return copy()->advance(-n);
+      return copy_advance(-n);
     }
       
     static swig_type_info* descriptor() {

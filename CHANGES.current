@@ -8,6 +8,11 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-20: wsfulton
+            [Python] Fix a memory leak when adding an int to an STL container iterator, or
+            subtracting one from it, raises StopIteration because the result would be beyond
+            the end, as in 'v.end() + 1'.
+
+2026-12-20: wsfulton
             [Python] #3529 Subtracting one STL container iterator from another is no longer
             supported, as the distance() method gives the same result. For example, given:
 
