@@ -1,4 +1,5 @@
 from li_std_set import *
+from swig_test_utils import swig_assert_raises
 
 s = set_string()
 
@@ -77,8 +78,10 @@ if sum != "ac":
 
 b = s.begin()
 e = s.end()
-if e - b != 2:
+if b.distance(e) != 2:
     raise RuntimeError
+with swig_assert_raises(TypeError):
+    e - b
 
 m = b + 1
 if m.value() != "c":

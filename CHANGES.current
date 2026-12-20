@@ -8,6 +8,26 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-20: wsfulton
+            [Python] #3529 Subtracting one STL container iterator from another is no longer
+            supported, as the distance() method gives the same result. For example, given:
+
+              v = VectorInt([1, 2, 3])
+              b = v.begin()
+              e = v.end()
+
+            'e - b' gave 3 and now raises TypeError, so use 'b.distance(e)' instead. Unlike
+            the other iterator operators, '-' took either an int or an iterator while '-='
+            took only an int, so a type checker such as mypy reported the type hints for
+            the iterator class as incompatible in every module using an STL container.
+            To add the operator back, add the following before the STL container templates:
+
+              %extend swig::SwigPyIterator {
+                ptrdiff_t operator-(const SwigPyIterator &x) const { return x.distance(*$self); }
+              }
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
+2026-12-20: wsfulton
             [Python] #3529 The PEP 484 type hints now annotate the catch all *args and **kwargs
             parameters of a function as typing.Any, so that type checkers such as mypy --strict
             no longer report them as missing annotations, for example:

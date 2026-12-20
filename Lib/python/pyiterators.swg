@@ -121,11 +121,6 @@ namespace swig {
       return copy()->advance(-n);
     }
       
-    ptrdiff_t operator - (const SwigPyIterator& x) const
-    {
-      return x.distance(*this);
-    }
-      
     static swig_type_info* descriptor() {
       static swig_type_info* desc = SWIG_TypeQuery("swig::" SWIG_STRINGIFY(SwigPyIterator) " *");
       return desc;
@@ -457,7 +452,6 @@ namespace swig
     SwigPyIterator& operator -= (ptrdiff_t n);
     SwigPyIterator* operator + (ptrdiff_t n) const;
     SwigPyIterator* operator - (ptrdiff_t n) const;
-    ptrdiff_t operator - (const SwigPyIterator& x) const;
   };
 }
 
