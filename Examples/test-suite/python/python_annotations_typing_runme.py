@@ -843,6 +843,121 @@ if annotations_supported:
     if anno != {"refInOut": "int", "return": "int"}:
         raise RuntimeError("annotations mismatch: {}".format(anno))
 
+    # std::vector annotations: Iterable on input, Tuple on output (value and const ref),
+    # and the proxy class for non-const ref and pointer forms.
+    swig_check(
+        get_annotations(identity_vector),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(isinstance(identity_vector([1, 2]), tuple))
+
+    swig_check(
+        get_annotations(identity_vector_cref),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(isinstance(identity_vector_cref([1, 2]), tuple))
+
+    swig_check(
+        get_annotations(identity_nest_vector),
+        {
+            "return": "typing.Tuple[typing.Tuple[int, ...], ...]",
+            "v": "collections.abc.Iterable[collections.abc.Iterable[int]]",
+        },
+    )
+    res = identity_nest_vector([[1, 2], [3, 4]])
+    swig_assert(isinstance(res, tuple) and isinstance(res[0], tuple))
+
+    swig_check(
+        get_annotations(identity_nest_vector_cref),
+        {
+            "return": "typing.Tuple[typing.Tuple[int, ...], ...]",
+            "v": "collections.abc.Iterable[collections.abc.Iterable[int]]",
+        },
+    )
+    res = identity_nest_vector_cref([[1, 2], [3, 4]])
+    swig_assert(isinstance(res, tuple) and isinstance(res[0], tuple))
+
+    swig_check(
+        get_annotations(identity_vector_ref),
+        {"return": "IntVector", "v": "IntVector"},
+    )
+    swig_check(
+        get_annotations(identity_vector_ptr),
+        {"return": "typing.Optional[IntVector]", "v": "typing.Optional[IntVector]"},
+    )
+    swig_check(
+        get_annotations(identity_vector_cptr),
+        {"return": "typing.Optional[IntVector]", "v": "typing.Optional[IntVector]"},
+    )
+
+    # Template specializations: bool, pointer, const pointer, struct, pointer to vector, asymmetric out type
+    swig_check(
+        get_annotations(identity_bool_vector),
+        {"return": "typing.Tuple[bool, ...]", "v": "collections.abc.Iterable[bool]"},
+    )
+    swig_assert(isinstance(identity_bool_vector([True, False]), tuple))
+
+    swig_check(
+        get_annotations(identity_int_ptr_vector),
+        {
+            "return": "typing.Tuple[typing.Optional[SWIGTYPE_p_int], ...]",
+            "v": "collections.abc.Iterable[typing.Optional[SWIGTYPE_p_int]]",
+        },
+    )
+    swig_check(
+        get_annotations(identity_const_int_ptr_vector),
+        {
+            "return": "typing.Tuple[typing.Optional[SWIGTYPE_p_int], ...]",
+            "v": "collections.abc.Iterable[typing.Optional[SWIGTYPE_p_int]]",
+        },
+    )
+    swig_check(
+        get_annotations(identity_struct_vector),
+        {
+            "return": "typing.Tuple[MyStruct, ...]",
+            "v": "collections.abc.Iterable[MyStruct]",
+        },
+    )
+    swig_check(
+        get_annotations(identity_struct_ptr_vector),
+        {
+            "return": "typing.Tuple[typing.Optional[MyStruct], ...]",
+            "v": "collections.abc.Iterable[typing.Optional[MyStruct]]",
+        },
+    )
+    swig_check(
+        get_annotations(identity_const_struct_ptr_vector),
+        {
+            "return": "typing.Tuple[typing.Optional[MyStruct], ...]",
+            "v": "collections.abc.Iterable[typing.Optional[MyStruct]]",
+        },
+    )
+    swig_check(
+        get_annotations(identity_vector_ptr_vector),
+        {
+            "return": "typing.Tuple[typing.Optional[IntVector], ...]",
+            "v": "collections.abc.Iterable[typing.Optional[IntVector]]",
+        },
+    )
+    swig_check(
+        get_annotations(identity_mytype_vector),
+        {
+            "return": "typing.Tuple[int, ...]",
+            "v": "collections.abc.Iterable[typing.Union[int, float]]",
+        },
+    )
+
+    # collections.abc is imported for type checkers: under typing.TYPE_CHECKING in .py, top-level in .pyi
+    if swig_annotations_in_stub():
+        with open("python_annotations_typing.pyi") as stub_f:
+            stub_source = stub_f.read()
+        swig_assert("\nimport collections.abc\n" in stub_source, "collections.abc missing from .pyi")
+        swig_assert("TYPE_CHECKING" not in stub_source, ".pyi should not use TYPE_CHECKING")
+    else:
+        with open(python_annotations_typing.__file__) as py_f:
+            py_source = py_f.read()
+        swig_assert("if typing.TYPE_CHECKING:\n    import collections.abc\n" in py_source, "collections.abc missing from .py")
+
 # The annotations above describe what the typemaps really accept and return
 swig_check(twoInputs(None, None), True)
 swig_check(inout(1, None), None)

@@ -88,6 +88,7 @@ static bool have_builtin_static_member_method_callback = false;
 static bool have_fast_proxy_static_member_method_callback = false;
 static bool have_annotated_membervariable = false;
 static bool have_dispatcher_decorator = false;
+static bool have_collections_abc = false;
 static String *real_classname;
 
 /* Thread Support */
@@ -970,6 +971,10 @@ public:
         Printv(f_shadow_py, "\n", shadow_begin, "\n", NIL);
 
       Printv(f_shadow_py, "\nimport typing\n", NULL);
+      if (have_collections_abc && !pyi_stub) {
+        Printv(f_shadow_py, "if typing.TYPE_CHECKING:\n", NULL);
+        Printv(f_shadow_py, tab4, "import collections.abc\n", NULL);
+      }
 
       if (Len(shadow_after_begin) > 0)
         Printv(f_shadow_py, shadow_after_begin, "\n", NIL);
@@ -1026,6 +1031,8 @@ public:
         Printv(f_stub_pyi, "\n", stub_begin, "\n", NIL);
 
       Printv(f_stub_pyi, "import typing\n", NULL);
+      if (have_collections_abc)
+        Printv(f_stub_pyi, "import collections.abc\n", NULL);
       /* Need builtins to qualify names like str that a class member might hide, as in the .py file */
       Printv(f_stub_pyi, "import builtins as __builtin__\n", NULL);
       if (Len(stub_imports) > 0)
@@ -3280,6 +3287,8 @@ public:
       /* Either the argout typemaps disagree on the container, which emit_output_summary() reports as "unknown", or they agree
          on one that has no typing equivalent. The type of the values returned cannot be worked out either way. */
       String *catchall_type = Getattr(n, "feature:python:annotations:catchall");
+      if (catchall_type && Strstr(catchall_type, "collections.abc."))
+        have_collections_abc = true;
       return catchall_type ? Copy(catchall_type) : NewString("typing.Any");
     } else if (num_results == 1) {
       ret = NewString("typing.List[");
@@ -3500,6 +3509,8 @@ public:
     SwigType *pt = Getattr(n, "type");
     if (tm && pt)
       substitutePytypingVars(pt, tm);
+    if (tm && Strstr(tm, "collections.abc."))
+      have_collections_abc = true;
     return tm;
   }
 

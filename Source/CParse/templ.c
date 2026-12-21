@@ -480,7 +480,8 @@ static void cparse_template_expand(Node *templnode, Node *n, String *tname, Stri
     Append(typelist, Getattr(n, "type"));
     Append(typelist, Getattr(n, "decl"));
     expand_parms(n, "parms", unexpanded_variadic_parm, expanded_variadic_parms, patchlist, typelist, 0);
-    expand_parms(n, "kwargs", unexpanded_variadic_parm, expanded_variadic_parms, patchlist, typelist, 0);
+    /* Typemap attribute values are code strings like 'code' above, so substitute C++ type strings rather than SwigTypes. */
+    expand_parms(n, "kwargs", unexpanded_variadic_parm, expanded_variadic_parms, Equal(nodeType, "typemap") ? cpatchlist : patchlist, typelist, 0);
     expand_parms(n, "pattern", unexpanded_variadic_parm, expanded_variadic_parms, patchlist, typelist, 1);
     expand_parms(n, "throws", unexpanded_variadic_parm, expanded_variadic_parms, patchlist, typelist, 0);
     cn = firstChild(n);

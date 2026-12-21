@@ -389,6 +389,7 @@ namespace swig
   if (!$1) SWIG_fail;
   $result = SWIG_NewPointerObj(SWIG_as_voidptr($1), $descriptor, $owner);
 }
+%typemap(pytyping) SwigPyIterator * "$pytypename"
 
 // For the += and -= operators, which return *this, return the Python object they were called on, as
 // Python's own in-place operators do. Disowning it would leak the iterator if the operator then fails.
@@ -428,6 +429,11 @@ namespace swig
     return self%}
   }
 #endif
+  %extend SwigPyIterator {
+  // FIXME: This should use a type variable for the value type.
+  %pythonstubcode %{def __iter__(self) -> "typing.Any":
+    ...%}
+  }
 
   %catches(std::invalid_argument) SwigPyIterator::distance(const SwigPyIterator &x) const;
   %catches(std::invalid_argument) SwigPyIterator::equal (const SwigPyIterator &x) const;

@@ -50,6 +50,7 @@ if annotations_supported:
 
     # The slice object is annotated as a slice
     check(get_annotations(IntVector.get_slice), {"slice": "slice", "return": "typing.Any"})
+    check(get_annotations(double_values), {"v": "collections.abc.Iterable[int]", "return": "typing.Tuple[int, ...]"})
 
     # %feature("python:annotations", "0") overrides -typehints for a single function
     check(get_annotations(no_typehints), {})
@@ -76,3 +77,5 @@ if join("a", "b") != "ab":
     raise RuntimeError("join is not a str")
 if list(IntVector([1, 2, 3]).get_slice(slice(1, 3))) != [2, 3]:
     raise RuntimeError("get_slice does not return the slice")
+if double_values([1, 2, 3]) != (2, 4, 6):
+    raise RuntimeError("double_values did not return the doubled tuple")
