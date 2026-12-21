@@ -65,6 +65,15 @@ Colour next_colour(Colour c) { return c; }
 %rename(get_slice) std::vector<int>::__getitem__(SWIGPY_SLICEOBJECT *);
 %template(IntVector) std::vector<int>;
 
+%inline %{
+std::vector<int> double_values(const std::vector<int> &v) {
+  std::vector<int> res;
+  for (size_t i = 0; i < v.size(); ++i)
+    res.push_back(v[i] * 2);
+  return res;
+}
+%}
+
 %constant int A_CONSTANT = 10;
 %constant int A_CONSTANT_NOVAR = 20;
 

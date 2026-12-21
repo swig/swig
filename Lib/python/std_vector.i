@@ -31,4 +31,10 @@
 #define %swig_vector_methods(Type...) %swig_sequence_methods(Type)
 #define %swig_vector_methods_val(Type...) %swig_sequence_methods_val(Type);
 
+%define %swig_vector_typing(ElemType, VectorType...)
+  %typemap(pytyping, out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, ElemType), ...]")
+    VectorType, VectorType const &
+    "collections.abc.Iterable[$typemap(pytyping, ElemType)]"
+%enddef
+
 %include <std/std_vector.i>
