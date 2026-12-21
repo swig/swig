@@ -3,6 +3,7 @@
 %include <std_string.i>
 %include <std_wstring.i>
 %include <std_complex.i>
+%include <std_vector.i>
 
 // Tests the typing annotations
 %feature("python:annotations", "typing");
@@ -822,4 +823,34 @@ void refInput(int &refIn) {}
 void refOutput(int &refOut) {}
 void refInout(int &refInOut) {}
 
+%}
+
+%template(IntVector) std::vector<int>;
+%template(IntNestVector) std::vector< std::vector<int> >;
+%template(BoolVector) std::vector<bool>;
+%template(IntPtrVector) std::vector<int *>;
+%template(ConstIntPtrVector) std::vector<int const *>;
+%template(MyStructVector) std::vector<MyStruct>;
+%template(MyStructPtrVector) std::vector<MyStruct *>;
+%template(ConstMyStructPtrVector) std::vector<MyStruct const *>;
+%template(IntVectorPtrVector) std::vector< std::vector<int> * >;
+%template(MyTypeVector) std::vector<MyType>;
+
+%inline %{
+std::vector<int> identity_vector(std::vector<int> v) { return v; }
+std::vector<std::vector<int> > identity_nest_vector(std::vector<std::vector<int> > v) { return v; }
+std::vector<int> const& identity_vector_cref(std::vector<int> const& v) { return v; }
+std::vector<std::vector<int> > const& identity_nest_vector_cref(std::vector<std::vector<int> > const& v) { return v; }
+std::vector<int> & identity_vector_ref(std::vector<int> & v) { return v; }
+std::vector<int> * identity_vector_ptr(std::vector<int> * v) { return v; }
+std::vector<int> const * identity_vector_cptr(std::vector<int> const * v) { return v; }
+
+std::vector<bool> identity_bool_vector(std::vector<bool> v) { return v; }
+std::vector<int *> identity_int_ptr_vector(std::vector<int *> v) { return v; }
+std::vector<int const *> identity_const_int_ptr_vector(std::vector<int const *> v) { return v; }
+std::vector<MyStruct> identity_struct_vector(std::vector<MyStruct> v) { return v; }
+std::vector<MyStruct *> identity_struct_ptr_vector(std::vector<MyStruct *> v) { return v; }
+std::vector<MyStruct const *> identity_const_struct_ptr_vector(std::vector<MyStruct const *> v) { return v; }
+std::vector<std::vector<int> *> identity_vector_ptr_vector(std::vector<std::vector<int> *> v) { return v; }
+std::vector<MyType> identity_mytype_vector(std::vector<MyType> v) { return v; }
 %}

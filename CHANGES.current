@@ -7,6 +7,12 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-21: Nerixyz
+            [Python] #3520 Add PEP 484 type hints for std::vector. A std::vector<T> or
+            const std::vector<T> & is now annotated as collections.abc.Iterable[T] for input and
+            typing.Tuple[T, ...] for output, and collections.abc is imported when needed
+            (guarded by typing.TYPE_CHECKING in .py files, and directly in .pyi stub files).
+
 2026-12-20: wsfulton
             [Python] Fix a memory leak when the += or -= operator of an STL container iterator
             fails, such as 'it += 10' raising StopIteration at the end of the container or
