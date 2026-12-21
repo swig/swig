@@ -2229,6 +2229,10 @@ SWIG_Python_ConvertPtrAndOwn(PyObject *obj, void **ptr, swig_type_info *ty, int 
   SwigPyObject *sobj;
   int implicit_conv = (flags & SWIG_POINTER_IMPLICIT_CONV) != 0;
 
+  /* Set before any return: callers, such as director return value conversion,
+     read 'own' after a successful conversion, including the None case below. */
+  if (own)
+    *own = 0;
   if (!obj)
     return SWIG_ERROR;
   if (obj == Py_None && !implicit_conv) {
@@ -2246,8 +2250,6 @@ SWIG_Python_ConvertPtrAndOwn(PyObject *obj, void **ptr, swig_type_info *ty, int 
     sthis = SWIG_Python_GetSwigThis(obj);
     sobj = sthis;
   }
-  if (own)
-    *own = 0;
   while (sobj) {
     void *vptr = sobj->ptr;
     if (ty) {

@@ -54,6 +54,14 @@ Version 4.6.0 (in progress)
 
             *** POTENTIAL INCOMPATIBILITY ***
 
+2026-12-23: HarryWeppner
+            [Python] #3279 Fix a director method returning None for a pointer type raising
+            Swig::DirectorTypeMismatchException when the wrapper is compiled with optimization
+            by clang with libc++, the default on macOS. SWIG_Python_ConvertPtrAndOwn() did not
+            set its 'own' output parameter for None, and the director code then read it, which
+            is undefined behaviour that clang could exploit by removing the None check.
+            Reported with wrappers from SWIG 4.4 and 4.5.
+
 2026-12-22: wsfulton
             [Python] Fix calling the __init__ method of an object many times being slow with
             -builtin, as each call took longer than the one before.
