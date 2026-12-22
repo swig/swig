@@ -2489,6 +2489,7 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
      initialized after the class data is released at the end of the interpreter, such as by a __del__ method */
   if ((clientdata && clientdata->pytype) || ((flags & SWIG_BUILTIN_TP_INIT) && !((SwigPyObject *)self)->ptr)) {
     SwigPyObject *newobj;
+    PyObject *next = 0;
     int track = 0;
     if (flags & SWIG_BUILTIN_TP_INIT) {
       newobj = (SwigPyObject*) self;
@@ -2501,8 +2502,9 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
         PyObject *next_self = alloc(clientdata->pytype, 0);
         if (!next_self)
           return SWIG_Py_Void();
-        while (newobj->next)
-	  newobj = (SwigPyObject *) newobj->next;
+        /* Chained straight after self, as SwigPyObject_append() does, as finding the end of a long chain is slow */
+        /* TODO: make thread-safe for free-threaded Python, as another thread can follow the chain before the members are set */
+        next = newobj->next;
         newobj->next = next_self;
         newobj = (SwigPyObject *)next_self;
         newobj->swigdict = 0;
@@ -2523,7 +2525,7 @@ SWIG_Python_NewPointerObj(PyObject *self, void *ptr, swig_type_info *type, int f
       newobj->ptr = ptr;
       newobj->ty = type;
       newobj->own = own;
-      newobj->next = 0;
+      newobj->next = next;
       if (track)
         PyObject_GC_Track(newobj);
       return (PyObject*) newobj;

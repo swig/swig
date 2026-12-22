@@ -183,6 +183,21 @@ for i in range(long_chain_count):
 swig_check(repr(c.this).count("Swig Object of type"), long_chain_count + 1)
 del c
 swig_check(cvar.ChainedDestroyedCount, long_chain_count + 1)
+# Calling __init__() many times is not slowed down by the length of the chain
+cvar.ChainedDestroyedCount = 0
+c = Chained()
+for i in range(long_chain_count):
+  c.__init__()
+del c
+swig_check(cvar.ChainedDestroyedCount, long_chain_count + 1)
+# The last object added to the chain is the one used, with and without -builtin
+class ChainedValue(Chained, ValueStruct):
+  def __init__(self):
+    Chained.__init__(self)
+    ValueStruct.__init__(self, 1)
+    ValueStruct.__init__(self, 2)
+cv = ChainedValue()
+swig_check(ValueStruct.inout(cv).value, 2)
 
 # Test 10 the garbage collector sees the reference a class holds on its heap metaclass
 Py_TPFLAGS_HEAPTYPE = 1 << 9

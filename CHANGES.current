@@ -8,6 +8,15 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-22: wsfulton
+            [Python] Fix calling the __init__ method of an object many times being slow with
+            -builtin, as each call took longer than the one before.
+
+            As a result, when a Python class derives from more than one wrapped class and
+            calls the __init__ method of a second or later base class more than once, the
+            C++ object from the last call is now used for that base class instead of the one
+            from the first call. This is the same as without -builtin.
+
+2026-12-22: wsfulton
             [Python] Fix a segfault without -builtin when an object is deleted after its
             __init__ method was called a very large number of times, over a hundred thousand
             times with a typical stack size. Calling repr() on such an object could also
