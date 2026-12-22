@@ -1352,17 +1352,13 @@ SwigPyObject_repr(SwigPyObject *v)
 {
   const char *name = SWIG_TypePrettyName(v->ty);
   PyObject *repr = PyUnicode_FromFormat("<Swig Object of type '%s' at %p>", (name ? name : "unknown"), (void *)v);
-  if (repr && v->next) {
-    PyObject *nrep = SwigPyObject_repr((SwigPyObject *)v->next);
-    if (nrep) {
-      PyObject *joined = PyUnicode_Concat(repr, nrep);
-      SWIG_Py_DECREF(repr);
-      SWIG_Py_DECREF(nrep);
-      repr = joined;
-    } else {
-      SWIG_Py_DECREF(repr);
-      repr = NULL;
-    }
+  /* PyUnicode_Append() sets repr to NULL on failure. The chain is not followed recursively as it can be long. */
+  for (v = (SwigPyObject *)v->next; repr && v; v = (SwigPyObject *)v->next) {
+    PyObject *nrep;
+    name = SWIG_TypePrettyName(v->ty);
+    nrep = PyUnicode_FromFormat("<Swig Object of type '%s' at %p>", (name ? name : "unknown"), (void *)v);
+    PyUnicode_Append(&repr, nrep);
+    SWIG_Py_XDECREF(nrep);
   }
   return repr;
 }
@@ -1585,6 +1581,23 @@ SWIG_Python_SetMemoryLeakError(PyTypeObject *type, swig_type_info *ty) {
   }
 }
 
+/* Release the reference held on the chained objects of an object being deallocated. Each object is unlinked before it is
+   freed, as freeing the rest of a long chain from its own deallocation would recurse and overflow the C stack. An object
+   also referenced from elsewhere stays alive and keeps the rest of the chain. */
+SWIGRUNTIME void
+SwigPyObject_ReleaseChain(PyObject *next)
+{
+  while (next) {
+    PyObject *obj = next;
+    next = 0;
+    if (Py_REFCNT(obj) == 1) {
+      next = ((SwigPyObject *)obj)->next;
+      ((SwigPyObject *)obj)->next = 0;
+    }
+    SWIG_Py_DECREF(obj);
+  }
+}
+
 SWIGRUNTIME void
 SwigPyObject_dealloc(PyObject *v)
 {
@@ -1654,7 +1667,7 @@ SwigPyObject_dealloc(PyObject *v)
     }
 #endif
   }
-  SWIG_Py_XDECREF(next);
+  SwigPyObject_ReleaseChain(next);
   SWIG_Py_XDECREF(sobj->swigdict);
   if (PyType_IS_GC(tp)) {
     PyObject_GC_Del(v);

@@ -174,6 +174,15 @@ swig_check(sys.getrefcount(appended.this), refs)
 swig_check(cvar.ChainedDestroyedCount, 3)
 del appended
 swig_check(cvar.ChainedDestroyedCount, 4)
+# A long chain is freed and shown by repr() without overflowing the C stack
+cvar.ChainedDestroyedCount = 0
+c = Chained()
+long_chain_count = 200000
+for i in range(long_chain_count):
+  c.this.append(Chained().this)
+swig_check(repr(c.this).count("Swig Object of type"), long_chain_count + 1)
+del c
+swig_check(cvar.ChainedDestroyedCount, long_chain_count + 1)
 
 # Test 10 the garbage collector sees the reference a class holds on its heap metaclass
 Py_TPFLAGS_HEAPTYPE = 1 << 9

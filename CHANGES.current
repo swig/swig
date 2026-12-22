@@ -7,6 +7,12 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-22: wsfulton
+            [Python] Fix a segfault without -builtin when an object is deleted after its
+            __init__ method was called a very large number of times, over a hundred thousand
+            times with a typical stack size. Calling repr() on such an object could also
+            segfault, with or without -builtin.
+
 2026-12-20: wsfulton
             [Python] Fix a memory leak when the += or -= operator of an STL container iterator
             fails, such as 'it += 10' raising StopIteration at the end of the container or
