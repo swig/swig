@@ -56,7 +56,7 @@ jobs:
   # This action build using MSYS2 environment
   # We use two compilers C/C++:
   # - Microsoft Visual Studio compiler.
-  # - MinGW-w64 GCC compiler with MSVCRT or UCRT C standard library.
+  # - MinGW-w64 GCC compiler with UCRT C standard library.
   # We use 2 package managers
   # - NuGet packages are compatible with Visual Studio compiler.
   # - MSYS2 pacman with MSYS2 packages and MING-w64 packages.
@@ -97,8 +97,6 @@ jobs:
         - SWIGLANG: csharp
           INSTALL: 'true'
           COMPILER: gcc
-        - SWIGLANG: csharp
-          COMPILER: gcc
           MSYS2_ENV: ucrt64
         - SWIGLANG: java
           VER: 8
@@ -107,16 +105,6 @@ jobs:
         - SWIGLANG: java
           VER: 21
         - SWIGLANG: java
-          VER: 25
-        - SWIGLANG: java
-          COMPILER: gcc
-          CSTD: gnu99
-          VER: 8
-        - SWIGLANG: java
-          COMPILER: gcc
-          VER: 11
-        - SWIGLANG: java
-          COMPILER: gcc
           VER: 25
         - SWIGLANG: java
           COMPILER: gcc
@@ -145,10 +133,6 @@ jobs:
           COMPILER: gcc
           MSYS2_ENV: ucrt64
         - SWIGLANG: go
-          VER: '1.25'
-          COMPILER: gcc
-          CSTD: gnu11
-        - SWIGLANG: go
           COMPILER: gcc
           CSTD: gnu11
           MSYS2_ENV: ucrt64
@@ -164,7 +148,7 @@ jobs:
       SWIGLANG: ${{ matrix.SWIGLANG }}
       VER: ${{ matrix.VER }}
       SWIG_FEATURES: ${{ matrix.SWIG_FEATURES }}
-      MSYS2_ENV: ${{ matrix.MSYS2_ENV || 'mingw64' }}
+      MSYS2_ENV: ${{ matrix.MSYS2_ENV || 'ucrt64' }}
       CSTD: ${{ matrix.CSTD }}
       CPPSTD: ${{ matrix.CPPSTD }}
       COMPILER: ${{ matrix.COMPILER }}
@@ -227,11 +211,7 @@ jobs:
             # Change MSYS2 active environment
             echo "MSYSTEM=$MSYSTEM" >> $GITHUB_ENV
             case "$MSYSTEM" in
-            MINGW64) # Use MinGW-w64 with old Microsoft Visual C++ Runtime
-              # The matched MSYS2 packages prefix
-              mingw_variant=mingw-w64-x86_64-
-              ;;
-            UCRT64) # Use MinGW-w64 with new Microsoft Universal C Runtime
+            UCRT64) # Use MinGW-w64 with Microsoft Universal C Runtime
               # The matched MSYS2 packages prefix
               mingw_variant=mingw-w64-ucrt-x86_64-
               ;;
