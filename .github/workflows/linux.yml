@@ -563,6 +563,14 @@ jobs:
           CPPSTD: c++20
           VER: '9.0'
           os: ubuntu-26.04
+        - SWIGLANG: julia
+          VER: '1.10.14' # LTS
+          CPPSTD: c++11
+          continue-on-error: true
+        - SWIGLANG: julia
+          VER: '1.13.4'
+          CPPSTD: c++11
+          continue-on-error: true
       # Run all of them, as opposed to aborting when one fails
       fail-fast: false
 
