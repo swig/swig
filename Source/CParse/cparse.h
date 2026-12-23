@@ -45,6 +45,7 @@ extern int skip_balanced(int startchar, int endchar);
 extern struct BracketDepth bracket_depth_outside(int startchar);
 extern int skip_to_bracket_depth(int startchar, int endchar, struct BracketDepth depth);
 extern String *get_raw_text_balanced(int startchar, int endchar);
+extern String *get_raw_text_balanced_no_error(int startchar, int endchar);
 extern String *get_raw_text_to_semicolon(void);
 extern String *skip_to_initializer_end(int after_token);
 extern int promote_type(int t);

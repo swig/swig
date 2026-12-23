@@ -239,6 +239,21 @@ String *get_raw_text_balanced(int startchar, int endchar) {
 }
 
 /* -----------------------------------------------------------------------------
+ * get_raw_text_balanced_no_error()
+ *
+ * Same as get_raw_text_balanced(), but does not report an error when the
+ * closing bracket is missing, just returns NULL.  Used for speculative
+ * lookahead where the caller handles the missing-bracket case itself
+ * (e.g. template argument error recovery for issue #2228, where a missing
+ * '>' must propagate to the outer error rules so speculative parsing via
+ * Swig_cparse_type() can fail gracefully).
+ * ----------------------------------------------------------------------------- */
+
+String *get_raw_text_balanced_no_error(int startchar, int endchar) {
+  return Scanner_get_raw_text_balanced(scan, startchar, endchar);
+}
+
+/* -----------------------------------------------------------------------------
  * get_raw_text_to_semicolon()
  *
  * Returns the raw text up to, but not including, the semicolon ending the current declaration
