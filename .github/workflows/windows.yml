@@ -164,7 +164,7 @@ jobs:
       SWIGLANG: ${{ matrix.SWIGLANG }}
       VER: ${{ matrix.VER }}
       SWIG_FEATURES: ${{ matrix.SWIG_FEATURES }}
-      MSYS2_ENV: ${{ matrix.MSYS2_ENV || 'mingw64' }}
+      MSYS2_ENV: ${{ matrix.MSYS2_ENV || 'ucrt64' }}
       CSTD: ${{ matrix.CSTD }}
       CPPSTD: ${{ matrix.CPPSTD }}
       COMPILER: ${{ matrix.COMPILER }}
