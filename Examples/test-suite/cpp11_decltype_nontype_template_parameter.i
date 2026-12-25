@@ -10,7 +10,12 @@ template<int N> struct IntParm {
   int twice(decltype(N) x) const { return 2 * x; }
   auto successor() const -> decltype(N + 1) { return N + 1; }
   auto doubled() const -> decltype(N * 2L) { return N * 2L; }
+#ifndef _MSC_VER
   auto parenthesised() const -> decltype((N)) { return N; }
+#else
+  // MSVC bug: double parentheses yield C4172 warning
+  auto parenthesised() const -> decltype(N) { return N; }
+#endif
   static constexpr auto incremented = N + 1;
 };
 
