@@ -1410,6 +1410,10 @@ R_SCRIPT=$(SRCDIR)$(RUNME).R
 SHLIB_STDERR_FILTER = grep -v -E '^using (C|C\+\+) compiler:|^using C\+\+[0-9]|^using SDK:'
 # CMD SHLIB on Windows uses this exports file instead of writing tmp.def, which parallel builds share. It lists nothing, as SWIGEXPORT exports what R needs.
 R_EXPORTS_DEF = $(LIBPREFIX)$(TARGET)-win.def
+# CMD SHLIB runs its own make, which inherits MAKEFLAGS. The jobserver in there for -j can't be reached through R.exe on Windows, so that make warns about it.
+# MAKEOVERRIDES is the part of MAKEFLAGS with the variables set on the make command line. Pass just these on, so that CFLAGS etc still replace R's own flags.
+# This leaves out -j and the jobserver, which one compile and one link don't need. The test-suite itself still runs in parallel.
+R_MAKEFLAGS = MAKEFLAGS='$(MAKEOVERRIDES)'
 
 # ----------------------------------------------------------------
 # Build a R dynamically loadable module (C)
@@ -1420,7 +1424,7 @@ r: $(SRCDIR_SRCS)
 ifneq ($(SRCDIR_SRCS),)
 	$(CC) -g -c $(CPPFLAGS) $(CFLAGS) $(R_CFLAGS) $(SRCDIR_SRCS) $(INCLUDES)
 endif
-	+( echo EXPORTS > $(R_EXPORTS_DEF) ; PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CFLAGS="$(CFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(SO) $(ISRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
+	( echo EXPORTS > $(R_EXPORTS_DEF) ; $(R_MAKEFLAGS) PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CFLAGS="$(CFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(SO) $(ISRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
 
 # ----------------------------------------------------------------
 # Build a R dynamically loadable module (C++)
@@ -1430,7 +1434,7 @@ r_cpp: $(SRCDIR_CXXSRCS)
 ifneq ($(SRCDIR_CXXSRCS),)
 	$(CXX) -g -c $(CPPFLAGS) $(CXXFLAGS) $(R_CFLAGS) $(SRCDIR_CXXSRCS) $(INCLUDES)
 endif
-	+( echo EXPORTS > $(R_EXPORTS_DEF) ; PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CXXFLAGS="$(CXXFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(SO) $(RCXXSRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
+	( echo EXPORTS > $(R_EXPORTS_DEF) ; $(R_MAKEFLAGS) PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CXXFLAGS="$(CXXFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(SO) $(RCXXSRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
 
 # -----------------------------------------------------------------
 # Run R example
