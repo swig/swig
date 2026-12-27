@@ -94,6 +94,7 @@ maintainers have to wait for them before merging anything else. Please:
 Regular contributors who want every push tested in full can ask the maintainers to add them to the list of users whose
 runs are never cancelled, at the top of each workflow file in `.github/workflows`. If a test fails only in the Linux CI,
 `Tools/ci-repro` can reproduce the CI environment in a container, see `.agents/skills/swig-ci-repro/SKILL.md`.
+For a problem with a newer compiler on Fedora, see `.agents/skills/swig-fedora-repro/SKILL.md`.
 
 ## Commit messages
 

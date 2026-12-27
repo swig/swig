@@ -45,6 +45,7 @@ A number of short `SKILL.md` files under `.agents/skills/` are the canonical ref
   code rules, adding or retiring a warning number, hyphenation and `CHANGES.current` entries. Read before writing or
   editing `Source/` or `Lib/` code or comments.
 - **`.agents/skills/swig-ci-repro/SKILL.md`** — reproducing a GitHub Actions Linux CI failure locally when it does not happen on your machine: a podman/docker image (`Tools/ci-repro/`) that mirrors the `ubuntu-22.04` runner by reusing the real `Tools/CI-linux-*.sh` install scripts, the `Tools/ci-repro/run.sh` helper, the `act` fallback, and a worked Ruby 3.3 example. Read before chasing a failure that only shows up in CI.
+- **`.agents/skills/swig-fedora-repro/SKILL.md`** — reproducing a problem reported on the latest Fedora (ELN, Rawhide or a release), usually from a GCC or target language version newer than CI has: the `Tools/ci-repro/fedora.sh` helper (podman, docker or bwrap, no root needed) and choosing the release. Read before chasing a failure reported on Fedora or with an unreleased GCC.
 
 `.agents/skills/` is the shared skills location that many AI tools read. `.claude/skills/` (Claude Code) and
 `.github/skills/` (GitHub Copilot) hold tracked symlinks to the same directories for tools that look there, so
