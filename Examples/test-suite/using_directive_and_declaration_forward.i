@@ -139,13 +139,7 @@ namespace Outer7 {
   }
 }
 using namespace Outer7::Space7;
-namespace Outer7 {
-  namespace Space7 {
-    namespace Middle7 {
-      class Thing7 {};
-    }
-  }
-}
+class Middle7::Thing7 {};
 using Middle7::Thing7;
 void useit7(Thing7 t) {}
 void useit7a(Outer7::Space7::Middle7::Thing7 t) {}
