@@ -203,6 +203,12 @@ jobs:
       with:
         arch: x64
 
+    # Rtools is the MinGW-w64 gcc toolchain (UCRT) that R itself is built with and R users compile packages with. R does not support Visual C++.
+    # This installs the current R release and the matching Rtools, which 'R CMD SHLIB' looks for in C:\rtools45, and puts the Rtools gcc in the PATH.
+    - name: Install R and Rtools
+      if: ${{ env.SWIGLANG == 'r' }}
+      uses: r-lib/actions/setup-r@v2
+
     - name: Prepare Environment
       shell: bash
       run: |
@@ -323,6 +329,11 @@ jobs:
 
           echo 'C:\msys64\usr\bin' >> $GITHUB_PATH
 
+          if [[ "$SWIGLANG" = "r" ]]; then
+            # The Rtools gcc runs the first 'as' and 'ld' in the PATH, so its directory must be before the MSYS2 ones, which have their own binutils
+            cygpath -w "$(dirname "$(which gcc)")" >> $GITHUB_PATH
+          fi
+
     - name: Install MSYS2 Packages
       shell: cmd
       run: |
@@ -367,6 +378,8 @@ jobs:
           r)
             which R.exe
             R --version 2>&1 | head -n1
+            # Fail if gcc is not from Rtools
+            which gcc | grep -i rtools
             ;;
           esac
           echo "WITHLANG=$WITHLANG" >> $GITHUB_ENV
