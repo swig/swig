@@ -78,6 +78,7 @@ def get_cxxflags(language, std, compiler):
     }
     if compiler == "clang":
         cxxflags["guile"] += " -Wno-attributes" # -Wno-attributes is for clang LLVM 3.5 and bdw-gc < 7.5 used by guile
+        cxxflags["r"] += " -Wno-return-type-c-linkage" # The function pointer callbacks are extern "C" and can return C++ types
 
     if language not in cxxflags:
         raise RuntimeError("{} is not a supported language".format(language))

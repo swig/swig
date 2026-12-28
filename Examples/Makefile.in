@@ -1397,6 +1397,7 @@ python_clean:
 ##################################################################
 
 R = R
+R_SO = @R_SO@
 RCXXSRCS = $(INTERFACE:.i=_wrap.cpp) #Need to use _wrap.cpp for R build system as it does not understand _wrap.cxx
 RRSRC = $(INTERFACE:.i=.R)
 R_CFLAGS=-fPIC
@@ -1424,7 +1425,7 @@ r: $(SRCDIR_SRCS)
 ifneq ($(SRCDIR_SRCS),)
 	$(CC) -g -c $(CPPFLAGS) $(CFLAGS) $(R_CFLAGS) $(SRCDIR_SRCS) $(INCLUDES)
 endif
-	( echo EXPORTS > $(R_EXPORTS_DEF) ; $(R_MAKEFLAGS) PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CFLAGS="$(CFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(SO) $(ISRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
+	( echo EXPORTS > $(R_EXPORTS_DEF) ; $(R_MAKEFLAGS) PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CFLAGS="$(CFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(R_SO) $(ISRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
 
 # ----------------------------------------------------------------
 # Build a R dynamically loadable module (C++)
@@ -1434,7 +1435,7 @@ r_cpp: $(SRCDIR_CXXSRCS)
 ifneq ($(SRCDIR_CXXSRCS),)
 	$(CXX) -g -c $(CPPFLAGS) $(CXXFLAGS) $(R_CFLAGS) $(SRCDIR_CXXSRCS) $(INCLUDES)
 endif
-	( echo EXPORTS > $(R_EXPORTS_DEF) ; $(R_MAKEFLAGS) PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CXXFLAGS="$(CXXFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(SO) $(RCXXSRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
+	( echo EXPORTS > $(R_EXPORTS_DEF) ; $(R_MAKEFLAGS) PKG_CPPFLAGS="$(CPPFLAGS) $(INCLUDES)" PKG_CXXFLAGS="$(CXXFLAGS)" $(COMPILETOOL) $(R) CMD SHLIB -o $(LIBPREFIX)$(TARGET)$(R_SO) $(RCXXSRCS) $(OBJS) > /dev/null 2> $(TARGET)_shlib.stderr ; status=$$? ; $(SHLIB_STDERR_FILTER) $(TARGET)_shlib.stderr >&2 || true ; rm -f $(TARGET)_shlib.stderr $(R_EXPORTS_DEF) ; exit $$status )
 
 # -----------------------------------------------------------------
 # Run R example
@@ -1457,7 +1458,7 @@ r_version:
 r_clean:
 	rm -f *_wrap* *~ .~*
 	rm -f core @EXTRA_CLEAN@
-	rm -f *.@OBJEXT@ *@SO@ NAMESPACE
+	rm -f *.@OBJEXT@ *$(R_SO) NAMESPACE
 	rm -f $(RRSRC) $(RUNME).Rout .RData
 
 ##################################################################

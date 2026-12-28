@@ -556,6 +556,12 @@ case $host in
    *) LUA_SO=$SO;;
 esac
 
+AC_SUBST(R_SO)
+case $host in
+   *-*-darwin*) R_SO=.so;;
+   *) R_SO=$SO;;
+esac
+
 # Check for specific libraries.   Used for SWIG examples
 AC_CHECK_LIB(dl, dlopen)	# Dynamic linking for SunOS/Solaris and SYSV
 AC_CHECK_LIB(dld, shl_load)	# Dynamic linking for HP-UX

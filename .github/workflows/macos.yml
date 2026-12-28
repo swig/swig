@@ -119,6 +119,7 @@ jobs:
           CSTD: gnu99
         - SWIGLANG: python
           os: macos-15
+        - SWIGLANG: r
         - SWIGLANG: ruby
           VER: '3.2'
           os: macos-15
@@ -189,6 +190,9 @@ jobs:
           brew_pkgs=(boost bison automake)
           if test "$SWIGLANG" = "lua"; then
             brew_pkgs+=(lua)
+          fi
+          if test "$SWIGLANG" = "r"; then
+            brew_pkgs+=(r)
           fi
           # See Homebrew site: https://brew.sh/
           brew install ${brew_pkgs[@]}
