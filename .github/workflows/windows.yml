@@ -462,8 +462,13 @@ jobs:
           ./swig.exe -version
           make check-$SWIGLANG-version
           make check-$SWIGLANG-enabled
-          make -k check-$SWIGLANG-examples $SWIGJOBS $CHECK_OPTIONS
-          make -k check-$SWIGLANG-test-suite $SWIGJOBS $CHECK_OPTIONS
+          # Not CFLAGS and CXXFLAGS as they replace the -std and Boost flags from configure. cccl converts -Werror to /WX.
+          # R's own flags contain -Wall, which results in too many additional warnings in the wrappers to deal with.
+          if [[ "$SWIGLANG" != "r" ]]; then
+            CHECK_OPTIONS+=" EXTRA_CFLAGS=-Werror EXTRA_CXXFLAGS=-Werror"
+          fi
+          make check-$SWIGLANG-examples $SWIGJOBS $CHECK_OPTIONS
+          make check-$SWIGLANG-test-suite $SWIGJOBS $CHECK_OPTIONS
 
     - name: Install
       if: ${{ env.INSTALL == 'true' }}
