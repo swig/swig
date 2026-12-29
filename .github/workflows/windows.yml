@@ -131,7 +131,7 @@ jobs:
           CPPSTD: c++11
           MSYS2_ENV: ucrt64
         - SWIGLANG: ruby
-          VER: '3.3'
+          VER: '4.0'
           COMPILER: gcc
           MSYS2_ENV: ucrt64
         - SWIGLANG: go
