@@ -327,6 +327,11 @@ SWIG_Ruby_ConvertPtrAndOwn(VALUE obj, void **ptr, swig_type_info *ty, int flags,
      handling below can run unchanged with any write to it harmlessly discarded. */
   struct swig_ruby_wrapped_object detached = {0, 0, 0};
 
+  if (own) {
+    own->datafree = 0;
+    own->own = 0;
+  }
+
   /* Grab the pointer */
   if (NIL_P(obj)) {
     if (ptr)
@@ -345,10 +350,8 @@ SWIG_Ruby_ConvertPtrAndOwn(VALUE obj, void **ptr, swig_type_info *ty, int flags,
     return SWIG_ERROR;
   }
 
-  if (own) {
+  if (own)
     own->datafree = wrobj->dfree;
-    own->own = 0;
-  }
 
   if (((flags & SWIG_POINTER_RELEASE) == SWIG_POINTER_RELEASE)) {
     if (!wrobj->dfree)

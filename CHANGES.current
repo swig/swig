@@ -13,6 +13,10 @@ Version 4.6.0 (in progress)
             about each one that went unused, such as SWIG_JavaArrayInDouble, which broke -Werror builds.
 
 2026-12-30: wsfulton
+            [Octave, Ruby] #3279 Fix undefined behaviour when a director method returns a null
+            matrix or nil for a pointer type. The generated code read an uninitialized variable.
+
+2026-12-30: wsfulton
             [R] A pointer to a number, such as 'int *', 'const double *' or 'size_t *', now takes a
             pointer returned by a wrapped function, as in the other target languages, and no longer
             takes an R vector. Passing a vector now gives a SWIG TypeError. An array of unknown size,
