@@ -115,9 +115,9 @@ jobs:
           VER: '3.11'
           SWIG_FEATURES: -builtin
         - SWIGLANG: python
-          VER: '3.13'
-        - SWIGLANG: python
           VER: '3.14'
+        - SWIGLANG: python
+          VER: '3.15'
         - SWIGLANG: python
           COMPILER: gcc
           MSYS2_ENV: ucrt64
