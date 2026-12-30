@@ -50,6 +50,12 @@ see bottom for a set of possible tests
 %rename(MinusMinusPostfix) operator--(int);
 #endif
 
+%rename(AndEqual) operator &=;
+%rename(OrEqual) operator |=;
+%rename(XorEqual) operator ^=;
+%rename(LeftShiftEqual) operator <<=;
+%rename(RightShiftEqual) operator >>=;
+
 %rename(IndexInto) *::operator[](unsigned idx); // some languages have a %rename *::operator[] already in place, which seems to takes precedence over the above %rename operator[].
 
 #ifdef SWIGCSHARP
@@ -131,6 +137,11 @@ see bottom for a set of possible tests
 %rename(IntCast) operator int();
 %rename(DoubleCast) operator double();
 
+%{
+// Number of Op, OpVoid and OpUnusual objects that have not been destroyed
+static int alive_count = 0;
+%}
+
 %inline %{
 #include <stdio.h>
 
@@ -138,15 +149,17 @@ see bottom for a set of possible tests
   #include <iso646.h> /* for named logical operator, eg 'operator or' */
 #endif
 
+int get_alive_count() { return alive_count; }
+
 class Op {
 public:
   int i;
   Op(int a=0) : i(a)
-  {}
+  { ++alive_count; }
   Op(const Op& o) : i(o.i)
-  {}
+  { ++alive_count; }
   virtual ~Op()
-  {}
+  { --alive_count; }
 
   friend Op operator &&(const Op& a,const Op& b){return Op(a.i&&b.i);}
   friend Op operator or(const Op& a,const Op& b){return Op(a.i||b.i);}
@@ -161,6 +174,11 @@ public:
   Op &operator*=(const Op& o){ i*=o.i; return *this; }
   Op &operator/=(const Op& o){ i/=o.i; return *this; }
   Op &operator%=(const Op& o){ i%=o.i; return *this; }
+  Op &operator&=(const Op& o){ i&=o.i; return *this; }
+  Op &operator|=(const Op& o){ i|=o.i; return *this; }
+  Op &operator^=(const Op& o){ i^=o.i; return *this; }
+  Op &operator<<=(const Op& o){ i<<=o.i; return *this; }
+  Op &operator>>=(const Op& o){ i>>=o.i; return *this; }
   // the +,-,*,... are friends
   // (just to make life harder)
   friend Op operator+(const Op& a,const Op& b){return Op(a.i+b.i);}
@@ -193,7 +211,7 @@ public:
   Op& operator--() {--i; return *this;} // prefix --
   Op operator--(int) {Op o = *this; --(*this); return o;} // postfix --
 
-  // TODO: <<,<<=
+  // TODO: <<,>>
 
   // cast operators
   operator double() { return i; }
@@ -287,6 +305,56 @@ public:
   // overloaded
   virtual operator int() { return i*2; }
 };
+
+// Operators returning void
+class OpVoid {
+public:
+  int i;
+  OpVoid(int a=0) : i(a)
+  { ++alive_count; }
+  OpVoid(const OpVoid& o) : i(o.i)
+  { ++alive_count; }
+  ~OpVoid()
+  { --alive_count; }
+  void operator+=(const OpVoid& o){ i+=o.i; }
+  void operator-=(const OpVoid& o){ i-=o.i; }
+  void operator*=(const OpVoid& o){ i*=o.i; }
+  void operator/=(const OpVoid& o){ i/=o.i; }
+  void operator%=(const OpVoid& o){ i%=o.i; }
+  void operator&=(const OpVoid& o){ i&=o.i; }
+  void operator|=(const OpVoid& o){ i|=o.i; }
+  void operator^=(const OpVoid& o){ i^=o.i; }
+  void operator<<=(const OpVoid& o){ i<<=o.i; }
+  void operator>>=(const OpVoid& o){ i>>=o.i; }
+};
+
+class OpVoidDerived : public OpVoid {
+public:
+  OpVoidDerived(int a=0) : OpVoid(a)
+  {}
+};
+
+// Operators returning something other than *this
+class OpUnusual {
+public:
+  int i;
+  OpUnusual(int a=0) : i(a)
+  { ++alive_count; }
+  OpUnusual(const OpUnusual& o) : i(o.i)
+  { ++alive_count; }
+  ~OpUnusual()
+  { --alive_count; }
+  OpUnusual &operator=(const OpUnusual& o){ i=o.i; return *this; }
+  OpUnusual operator+=(const OpUnusual& o) const { return OpUnusual(i+o.i); }
+  OpUnusual &operator-=(OpUnusual& o) { return o; }
+};
+
+// Returns a reference to an object that the target language does not own
+class OpHolder {
+  Op op;
+public:
+  Op &getOp() { return op; }
+};
 %}
 
 
@@ -330,6 +398,16 @@ void Op::sanity_check()
 	ASSERT(e==d);
 	e%=c;
 	ASSERT(e==d);
+	e|=b;
+	ASSERT(e==Op(7));
+	e&=b;
+	ASSERT(e==b);
+	e^=d;
+	ASSERT(e==Op(7));
+	e<<=d;
+	ASSERT(e==Op(28));
+	e>>=d;
+	ASSERT(e==Op(7));
 
 	// test +
 	Op f(1),g(1);

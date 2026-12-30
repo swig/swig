@@ -154,6 +154,16 @@
   SWIG_SHARED_PTR_QNAMESPACE::shared_ptr< CONST TYPE > *smartresult = new SWIG_SHARED_PTR_QNAMESPACE::shared_ptr< CONST TYPE >($1 SWIG_NO_NULL_DELETER_$owner);
   %set_output(SWIG_NewPointerObj(%as_voidptr(smartresult), $descriptor(SWIG_SHARED_PTR_QNAMESPACE::shared_ptr< TYPE > *), SWIG_POINTER_OWN));
 }
+// The operators returning *this return the Python object they were called on, see pyopers.swg
+%typemap(out, fragment="SWIG_null_deleter_python") %pyinplacereturns(CONST TYPE &) {
+  if (!($owner) && (void *)$1 == (void *)arg1) {
+    $result = $self;
+    SWIG_Py_INCREF($result);
+  } else {
+    SWIG_SHARED_PTR_QNAMESPACE::shared_ptr< CONST TYPE > *smartresult = new SWIG_SHARED_PTR_QNAMESPACE::shared_ptr< CONST TYPE >($1 SWIG_NO_NULL_DELETER_$owner);
+    %set_output(SWIG_NewPointerObj(%as_voidptr(smartresult), $descriptor(SWIG_SHARED_PTR_QNAMESPACE::shared_ptr< TYPE > *), SWIG_POINTER_OWN));
+  }
+}
 
 %typemap(varin) CONST TYPE & {
   void *argp = 0;

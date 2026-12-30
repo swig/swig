@@ -71,6 +71,26 @@ e.PercentEqual(c);
 if (!e.EqualEqual(d)) {
   throw new Error("e==d");
 }
+e.OrEqual(b);
+if (!e.EqualEqual(new Op(7))) {
+  throw new Error("e.EqualEqual(new Op(7))");
+}
+e.AndEqual(b);
+if (!e.EqualEqual(new Op(5))) {
+  throw new Error("e.EqualEqual(new Op(5))");
+}
+e.XorEqual(d);
+if (!e.EqualEqual(new Op(7))) {
+  throw new Error("e.EqualEqual(new Op(7))");
+}
+e.LeftShiftEqual(d);
+if (!e.EqualEqual(new Op(28))) {
+  throw new Error("e.EqualEqual(new Op(28))");
+}
+e.RightShiftEqual(d);
+if (!e.EqualEqual(new Op(7))) {
+  throw new Error("e.EqualEqual(new Op(7))");
+}
 
 // test +
 f = new Op(1);

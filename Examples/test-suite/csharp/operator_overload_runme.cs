@@ -32,6 +32,21 @@ public class runme
       if (opNew.i != 99) throw new Exception("operator-- prefix failed (opNew)");
     }
 
+    // compound assignment operators
+    {
+      Op op = new Op(2);
+      op.OrEqual(new Op(5));
+      if (op.i != 7) throw new Exception("operator|= failed");
+      op.AndEqual(new Op(5));
+      if (op.i != 5) throw new Exception("operator&= failed");
+      op.XorEqual(new Op(2));
+      if (op.i != 7) throw new Exception("operator^= failed");
+      op.LeftShiftEqual(new Op(2));
+      if (op.i != 28) throw new Exception("operator<<= failed");
+      op.RightShiftEqual(new Op(2));
+      if (op.i != 7) throw new Exception("operator>>= failed");
+    }
+
     // overloaded operator class
     Op k = new OpDerived(3);
     int check_k = k.IntCast();

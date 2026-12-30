@@ -1,6 +1,6 @@
 #!/usr/bin/perl -w
 use strict;
-use Test::More tests => 39;
+use Test::More tests => 44;
 
 use operator_overload;
 
@@ -85,6 +85,21 @@ $op->{i} = 8;
 $op2->{i} = 3;
 $op3 = $op % $op2;
 is($op3->{i}, 2, "operator modulus");
+
+# bitwise and shift assignment operators
+$op->{i} = 2;
+$op2->{i} = 5;
+$op->OrEqual($op2);
+is($op->{i}, 7, "operator or assignment");
+$op->AndEqual($op2);
+is($op->{i}, 5, "operator and assignment");
+$op2->{i} = 2;
+$op->XorEqual($op2);
+is($op->{i}, 7, "operator xor assignment");
+$op->LeftShiftEqual($op2);
+is($op->{i}, 28, "operator left shift assignment");
+$op->RightShiftEqual($op2);
+is($op->{i}, 7, "operator right shift assignment");
 
 # greater than operator
 $op->{i} = 8;

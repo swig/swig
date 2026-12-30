@@ -39,6 +39,16 @@ void main() {
   assert(e == d);
   e %= c;
   assert(e == d);
+  e |= b;
+  assert(e == new Op(7));
+  e &= b;
+  assert(e == new Op(5));
+  e ^= d;
+  assert(e == new Op(7));
+  e <<= d;
+  assert(e == new Op(28));
+  e >>= d;
+  assert(e == new Op(7));
   
   // test +
   auto f = new Op(1);

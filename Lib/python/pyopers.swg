@@ -157,52 +157,20 @@ def __truediv__(self, *args):
 /*
   Inplace operator declarations.
 
-  They translate the inplace C++ operators (+=, -=, ...)  into the
-  corresponding python equivalents(__iadd__,__isub__), etc,
-  disabling the ownership of the input 'this' pointer, and assigning
-  it to the returning object:  
+  They translate the inplace C++ operators (+=, -=, ...) into the corresponding Python equivalents (__iadd__, __isub__, ...).
 
-     %feature("del") *::Operator; // disables ownership by generating SWIG_POINTER_DISOWN
-     %feature("new") *::Operator; // claims ownership by generating SWIG_POINTER_OWN
-  
-  This makes the most common case safe, ie:
+  Python binds the variable on the left of 'a += b' to the object that __iadd__ returns. The C++ operators usually return *this:
 
-     A&  A::operator+=(int i) { ...; return *this; }
-    ^^^^                                    ^^^^^^
+    A &A::operator+=(int i) { ...; return *this; }
 
-  will work fine, even when the resulting python object shares the
-  'this' pointer with the input one. The input object is usually
-  deleted after the operation, including the shared 'this' pointer,
-  producing 'strange' seg faults, as reported by Lucriz
-  (lucriz@sitilandia.it).
-
-  If you have an interface that already takes care of that, ie, you
-  already are using inplace operators and you are not getting
-  seg. faults, with the new scheme you could end with 'free' elements
-  that never get deleted (maybe, not sure, it depends). But if that is
-  the case, you could recover the old behaviour using
-
-     %feature("del","0") A::operator+=;
-     %feature("new","0") A::operator+=;
-
-  which recovers the old behaviour for the class 'A', or if you are
-  100% sure your entire system works fine in the old way, use:
-
-    %feature("del","") *::operator+=;
-    %feature("new","") *::operator+=;
-
-  The default behaviour assumes that the 'this' pointer's memory is
-  already owned by the SWIG object; it relinquishes ownership then
-  takes it back. This may not be the case though as the SWIG object
-  might be owned by memory managed elsewhere, eg after calling a
-  function that returns a C++ reference. In such case you will need
-  to use the features above to recover the old behaviour too.
+  The 'out' typemaps below then return the Python object that the operator was called on, as Python's own inplace operators do, so
+  there is only ever one Python object owning the C++ object. A reference to any other object is returned as usual.
 */
 
 #if defined(SWIGPYTHON_BUILTIN)
-#define %pyinplaceoper(SwigPyOper, Oper, functp, slt) %delobject Oper; %newobject Oper; %feature("python:slot", #slt, functype=#functp) Oper; %rename(SwigPyOper) Oper
+#define %pyinplaceoper(SwigPyOper, Oper, functp, slt) %feature("python:slot", #slt, functype=#functp) Oper; %rename(SwigPyOper) Oper
 #else
-#define %pyinplaceoper(SwigPyOper, Oper, functp, slt) %delobject Oper; %newobject Oper; %rename(SwigPyOper) Oper
+#define %pyinplaceoper(SwigPyOper, Oper, functp, slt) %rename(SwigPyOper) Oper
 #endif
 
 %pyinplaceoper(__iadd__   , *::operator +=,	binaryfunc, nb_inplace_add);
@@ -219,8 +187,6 @@ def __truediv__(self, *args):
 #if defined(SWIGPYTHON_BUILTIN)
 %pyinplaceoper(__itruediv__   , *::operator /=,	binaryfunc, nb_inplace_divide);
 #else
-%delobject *::operator /=;
-%newobject *::operator /=;
 %feature("shadow")      *::operator /= %{
 def __itruediv__(self, *args):
     return $action(self, *args)
@@ -228,6 +194,26 @@ __idiv__ = __itruediv__
 %};
 %rename(__itruediv__)    *::operator /=;
 #endif
+
+/* The inplace operators returning Type, as in 'Type operator+=', for use in a typemap */
+#define %pyinplacereturns(Type...) Type operator +=, Type operator -=, Type operator *=, Type operator /=, Type operator %=, Type operator &=, Type operator |=, Type operator ^=, Type operator <<=, Type operator >>=
+
+/* $owner is set if %newobject moves the ownership to a new Python object, which must then be created even for *this */
+%typemap(out, noblock=1) %pyinplacereturns(SWIGTYPE &) {
+  if (!($owner) && (void *)$1 == (void *)arg1) {
+    $result = $self;
+    SWIG_Py_INCREF($result);
+  } else {
+    $result = SWIG_NewPointerObj(%as_voidptr($1), $descriptor, $owner | %newpointer_flags);
+  }
+}
+
+/* A void operator has no other object to return */
+%typemap(out, noblock=1) %pyinplacereturns(void) {
+  $result = $self;
+  SWIG_Py_INCREF($result);
+}
+%typemap(pytyping) %pyinplacereturns(void) "typing.Any"
 
 /* Finally, in python we need to mark the binary operations to fail as
  'maybecall' methods */

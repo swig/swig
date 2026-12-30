@@ -46,6 +46,16 @@ public class operator_overload_runme {
     Assert(e.EqualEqual(d));
     e.PercentEqual(c);
     Assert(e.EqualEqual(d));
+    e.OrEqual(b);
+    Assert(e.EqualEqual(new Op(7)));
+    e.AndEqual(b);
+    Assert(e.EqualEqual(new Op(5)));
+    e.XorEqual(d);
+    Assert(e.EqualEqual(new Op(7)));
+    e.LeftShiftEqual(d);
+    Assert(e.EqualEqual(new Op(28)));
+    e.RightShiftEqual(d);
+    Assert(e.EqualEqual(new Op(7)));
 
     // test +
     Op f = new Op(1);

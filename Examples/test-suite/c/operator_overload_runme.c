@@ -17,6 +17,9 @@ int main() {
   assert(operator_overload_Op_LessThan(op1, op2) && operator_overload_Op_LessThan(op2, op3));
   assert(3 == *operator_overload_Op_IndexInto(op3, operator_overload_Op_IndexIntoConst(op2, operator_overload_Op_Functor(op1))));
   assert(5 == operator_overload_Op_Functor_i(op3, 2));
+  operator_overload_Op_LeftShiftEqual(op3, op2);
+  operator_overload_Op_OrEqual(op3, op1);
+  assert(13 == operator_overload_Op_Functor(op3));
   
   operator_overload_Op_delete(op1);
   operator_overload_Op_delete(op2);

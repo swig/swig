@@ -13,6 +13,32 @@ Version 4.6.0 (in progress)
             about each one that went unused, such as SWIG_JavaArrayInDouble, which broke -Werror builds.
 
 2026-12-30: wsfulton
+            [Python] #3309 #2634 Fix crashes with the C++ inplace operators, such as operator+=
+            and operator*=. The Python object lost ownership of the C++ object to a new Python
+            object returned by the operator, so the C++ object was deleted too early when the
+            original Python object was still in use, such as when calling this twice:
+
+              def add(a, b):
+                  a += b
+
+            An operator returning *this now returns the Python object it was called on, as Python's
+            own inplace operators do. This also fixes:
+            - A crash with any use of these operators on a class wrapped with %shared_ptr.
+            - A crash with these operators on an object that Python does not own, such as one
+              returned by reference.
+            - 'a += b' changing the type of 'a' to the base class for an operator inherited from it.
+            - A memory leak when the operator fails or returns a new object by value.
+            - 'a += b' setting 'a' to None when the return type of the operator is void.
+
+            The operators no longer use %delobject and %newobject. An 'out' typemap for a specific
+            type, such as 'Foo &', takes precedence over the new typemaps, so an interface file with
+            one must also provide it for the operators, for example:
+
+              %typemap(out) Foo &operator+= "$result = $self; Py_INCREF($result);"
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
+2026-12-30: wsfulton
             [Octave, Ruby] #3279 Fix undefined behaviour when a director method returns a null
             matrix or nil for a pointer type. The generated code read an uninitialized variable.
 
