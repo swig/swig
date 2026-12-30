@@ -21,6 +21,10 @@
 <li><a href="#R_class_examples">Examples</a>
 </ul>
 <li><a href="#R_nn7">Enumerations</a>
+<li><a href="#R_number_pointers">Pointers to numbers and arrays of numbers</a>
+<ul>
+<li><a href="#R_number_pointers_vectors">Passing a vector for a pointer to numbers</a>
+</ul>
 <li><a href="#R_null">NULL and empty vectors</a>
 <ul>
 <li><a href="#R_null_parameters">Passing NULL and empty vectors</a>
@@ -377,7 +381,178 @@ leaving no way of accessing the value of anonymous enumerations from R
 code.
 </p>
 
-<H2 id="R_null">36.8 NULL and empty vectors</H2>
+<H2 id="R_number_pointers">36.8 Pointers to numbers and arrays of numbers</H2>
+
+
+<p>
+A pointer to a number and an array of numbers of unknown size are the same type in a C/C++ parameter, but are wrapped
+differently, as only an array says that more than one value is expected:
+</p>
+
+<table BORDER summary="R pointers to numbers and arrays of numbers">
+<tr><th>C/C++ parameter</th><th>Pointer from a wrapped function</th><th>R vector, such as <tt>c(1, 2)</tt></th></tr>
+<tr><td>Pointer, <tt>int *</tt>, <tt>const double *</tt></td><td>Passed as is</td><td>SWIG:TypeError</td></tr>
+<tr><td>Array, <tt>int[]</tt>, <tt>const double[]</tt></td><td>Passed as is</td><td>Passed as a temporary copy</td></tr>
+</table>
+
+<p>
+This applies to all the integer and floating point types, including <tt>size_t</tt>, <tt>signed char</tt> and
+<tt>unsigned char</tt>.
+A pointer is handled in the same way as in the other target languages.
+Use the <a href="Library.html#Library_nn4">cpointer.i</a> library to create a pointer to a single number, such as for a
+function that returns a value in a parameter, and the <a href="Library.html#Library_carrays">carrays.i</a> library to
+create an array of numbers:
+</p>
+
+<div class="code">
+<pre>
+%module example
+%include &lt;cpointer.i&gt;
+%include &lt;carrays.i&gt;
+%pointer_functions(int, intp);
+%array_functions(double, doubleArray);
+
+%inline %{
+void add(int x, int y, int *sum) {
+  *sum = x + y;
+}
+
+double average(const double *values, int count) {
+  double sum = 0;
+  int i;
+  for (i = 0; i &lt; count; i++)
+    sum += values[i];
+  return sum / count;
+}
+%}
+</pre>
+</div>
+
+<p>
+The <tt>sum</tt> parameter of <tt>add</tt> takes a pointer from <tt>new_intp</tt>:
+</p>
+
+<div class="targetlang">
+<pre>
+p &lt;- new_intp()
+add(3, 4, p)
+intp_value(p)                         # 7
+delete_intp(p)
+</pre>
+</div>
+
+<p>
+The <tt>values</tt> parameter of <tt>average</tt> takes a pointer from <tt>new_doubleArray</tt>, which points to the
+first element of the array.
+The elements are numbered from zero, as in C/C++:
+</p>
+
+<div class="targetlang">
+<pre>
+values &lt;- new_doubleArray(3)
+doubleArray_setitem(values, 0, 1.5)
+doubleArray_setitem(values, 1, 2.5)
+doubleArray_setitem(values, 2, 5)
+average(values, 3)                    # 3
+delete_doubleArray(values)
+</pre>
+</div>
+
+<p>
+An R vector is not a pointer, so gives an error:
+</p>
+
+<div class="targetlang">
+<pre>
+&gt; average(c(1.5, 2.5, 5), 3)
+Error in average(c(1.5, 2.5, 5), 3) :
+  SWIG:TypeError in method 'average', argument 1 of type 'double const *'
+</pre>
+</div>
+
+<p>
+If <tt>average</tt> is declared with an array, <tt>const double values[]</tt>, it takes the vector as well as the pointer.
+The next section shows how to do the same without changing the declaration.
+</p>
+
+<H3 id="R_number_pointers_vectors">36.8.1 Passing a vector for a pointer to numbers</H3>
+
+
+<p>
+Use <tt>%apply</tt> to make a pointer parameter take a vector.
+It applies the typemaps for an array to the pointer, and must come before the declaration of the function:
+</p>
+
+<div class="code">
+<pre>
+%apply double[] { const double *values };
+
+double average(const double *values, int count);
+</pre>
+</div>
+
+<div class="targetlang">
+<pre>
+&gt; average(c(1.5, 2.5, 5), 3)
+[1] 3
+</pre>
+</div>
+
+<p>
+This affects the parameters with the given type and name in all the declarations that follow.
+Use the array of the parameter's own type, or <tt>int[]</tt> for any integer type and <tt>double[]</tt> for any floating
+point type.
+Leaving out the name, as in the following, affects every parameter of the type:
+</p>
+
+<div class="code">
+<pre>
+%apply double[] { double * };
+</pre>
+</div>
+
+<p>
+The parameter then takes either a vector or a pointer.
+The values of a vector are copied into a temporary C/C++ array, which is freed after the call, so:
+</p>
+
+<ul>
+<li>Any changes the function makes to the values are not copied back to the R vector.
+<li>The function must not free the array or keep a pointer to it, as this can crash R.
+    Do not use <tt>%apply</tt> for such a parameter, nor for a pointer that is a member or a global variable.
+</ul>
+
+<p>
+<b>Compatibility note:</b> SWIG-4.6.0 is the first version in which a pointer to a number takes a pointer and not a
+vector.
+Earlier versions took only a vector and refused a pointer.
+To restore vectors for every pointer to a number, add the following to the interface file, before the declarations to
+be wrapped:
+</p>
+
+<div class="code">
+<pre>
+%apply int[] {
+  signed char *, unsigned char *,
+  short *, signed short *, unsigned short *,
+  int *, signed int *, unsigned int *,
+  long *, signed long *, unsigned long *,
+  long long *, signed long long *, unsigned long long *,
+  size_t *, std::size_t *, ptrdiff_t *, std::ptrdiff_t *
+};
+%apply double[] { float *, double * };
+</pre>
+</div>
+
+<p>
+Put it after any use of the macros in the <tt>cpointer.i</tt>, <tt>carrays.i</tt> and <tt>cmalloc.i</tt> libraries, such
+as <tt>%pointer_functions</tt>, as they wrap functions that free a pointer.
+Naming only the parameters that need a vector is safer, for the reasons above.
+Either form can also be used with earlier versions of SWIG, where it changes nothing, so the same interface file works
+with both.
+</p>
+
+<H2 id="R_null">36.9 NULL and empty vectors</H2>
 
 
 <p>
@@ -397,7 +572,7 @@ vector that may be empty is built up to pass to C/C++, start with an empty vecto
 <tt>integer(0)</tt>, rather than <tt>c()</tt>.
 </p>
 
-<H3 id="R_null_parameters">36.8.1 Passing NULL and empty vectors</H3>
+<H3 id="R_null_parameters">36.9.1 Passing NULL and empty vectors</H3>
 
 
 <p>
@@ -419,7 +594,9 @@ The errors are described in <a href="#R_null_errors">Handling NULL errors</a>.
     <td>SWIG:TypeError</td><td>SWIG:TypeError</td></tr>
 <tr><td>Non-const reference to a number or library type, <tt>int &amp;</tt>, <tt>int &amp;INPUT</tt>,
     <tt>std::vector&lt;int&gt; &amp;</tt></td><td>SWIG:NullReferenceError</td><td>SWIG:TypeError</td></tr>
-<tr><td>Pointer to numbers, <tt>int *</tt>, <tt>double[]</tt></td><td>NULL pointer</td>
+<tr><td>Pointer to a number, <tt>int *</tt>, <tt>const double *</tt></td><td>NULL pointer</td>
+    <td>SWIG:TypeError</td></tr>
+<tr><td>Array of numbers of unknown size, <tt>int[]</tt>, <tt>double[]</tt></td><td>NULL pointer</td>
     <td>Pointer to an array holding a single 0</td></tr>
 <tr><td>Fixed size array of numbers or enums, <tt>int[3]</tt></td><td>NULL pointer</td><td>Array of zeros</td></tr>
 <tr><td>Array of a class, <tt>Shape[3]</tt></td><td>NULL pointer</td><td>SWIG:TypeError</td></tr>
@@ -431,9 +608,8 @@ The errors are described in <a href="#R_null_errors">Handling NULL errors</a>.
 </table>
 
 <p>
-A pointer to numbers, such as <tt>int *</tt>, or an array of numbers of unknown size, such as <tt>double[]</tt>,
-takes an R vector, whose values are copied into a temporary C/C++ array for the call.
-C/C++ receives a pointer to the copy, so any changes it makes to the values are not copied back to the R vector.
+An array of numbers of unknown size, such as <tt>double[]</tt>, takes an R vector, whose values are copied, as described
+in <a href="#R_number_pointers">Pointers to numbers and arrays of numbers</a>.
 An empty vector is copied to an array holding a single 0, so that the pointer is not NULL, although there are no
 values to read.
 </p>
@@ -459,7 +635,7 @@ for an <tt>int</tt> or <tt>c("ab", "cd")</tt> for a <tt>char *</tt>, gives SWIG:
 <tt>int[3]</tt> or <tt>char *[3]</tt>, takes a vector of up to that many values.
 </p>
 
-<H3 id="R_null_examples">36.8.2 NULL examples</H3>
+<H3 id="R_null_examples">36.9.2 NULL examples</H3>
 
 
 <p>
@@ -548,7 +724,7 @@ Error in first_of_three(1:4) :
 </pre>
 </div>
 
-<H3 id="R_null_errors">36.8.3 Handling NULL errors</H3>
+<H3 id="R_null_errors">36.9.3 Handling NULL errors</H3>
 
 
 <p>
@@ -574,7 +750,7 @@ It is usually simpler to test for <tt>NULL</tt> before the call, for example wit
 <tt>if (is.null(shape)) NA else shape_size(shape)</tt>.
 </p>
 
-<H3 id="R_null_typemaps">36.8.4 Typemaps that accept NULL</H3>
+<H3 id="R_null_typemaps">36.9.4 Typemaps that accept NULL</H3>
 
 
 <p>

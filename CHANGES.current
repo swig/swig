@@ -7,6 +7,48 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-30: wsfulton
+            [R] A pointer to a number, such as 'int *', 'const double *' or 'size_t *', now takes a
+            pointer returned by a wrapped function, as in the other target languages, and no longer
+            takes an R vector. Passing a vector now gives a SWIG TypeError. An array of unknown size,
+            such as 'int []' or 'double []', still takes a vector and now also takes a pointer.
+
+            To pass a vector for a pointer parameter as before, use %apply before the function is
+            declared, naming the parameter:
+
+              %apply double[] { const double *values };
+              double average(const double *values, int count);
+
+            so that average(c(1.5, 2.5), 2) works again. To restore vectors for every pointer to a
+            number, add the following to the interface file, after any use of the macros in cpointer.i,
+            carrays.i and cmalloc.i and before the declarations to be wrapped:
+
+              %apply int[] {
+                signed char *, unsigned char *,
+                short *, signed short *, unsigned short *,
+                int *, signed int *, unsigned int *,
+                long *, signed long *, unsigned long *,
+                long long *, signed long long *, unsigned long long *,
+                size_t *, std::size_t *, ptrdiff_t *, std::ptrdiff_t *
+              };
+              %apply double[] { float *, double * };
+
+            Both forms also work with earlier versions of SWIG. See the new "Pointers to numbers and
+            arrays of numbers" section in the R chapter.
+
+            This fixes:
+            - A crash when a function that frees its parameter was passed a vector, such as
+              delete_intp(1L) for the delete function from %pointer_functions.
+            - The functions from the macros in cpointer.i, carrays.i and cmalloc.i, which could create
+              a pointer, but then gave an error when it was used or freed.
+            - A member or global variable of a pointer type set from a vector, which was left pointing
+              at freed memory.
+
+            A returned 'float *' or 'double *' is now an object of class _p_float or _p_double, in the
+            same way as other pointers, rather than a plain external pointer.
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2026-12-22: wsfulton
             [Python] Fix calling the __init__ method of an object many times being slow with
             -builtin, as each call took longer than the one before.

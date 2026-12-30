@@ -4,10 +4,10 @@
  */
 
 %typemap("rtype") bool, bool *, bool &, const bool & "logical"
-%typemap("rtype") int, int *, int & "integer"
-%typemap("rtype") long, long *, long & "integer"
-%typemap("rtype") float, float*, float & "numeric"
-%typemap("rtype") double, double*, double & "numeric"
+%typemap("rtype") int, int [], int & "integer"
+%typemap("rtype") long, long [], long & "integer"
+%typemap("rtype") float, float [], float & "numeric"
+%typemap("rtype") double, double [], double & "numeric"
 %typemap("rtype") char *, char ** "character"
 %typemap("rtype") char "character"
 %typemap("rtype") string, string *, string & "character"
@@ -27,12 +27,16 @@
 
 %typemap("rtypecheck") int, int &, long, long &
   %{ (is.integer($arg) || is.numeric($arg)) && length($arg) == 1 %}
-%typemap("rtypecheck") int *, long *
+%typemap("rtypecheck") int [], long []
+  %{ is.integer($arg) || is.numeric($arg) || is.null($arg) || extends($argtype, '$R_class') %}
+%typemap("rtypecheck") int [ANY], long [ANY]
   %{ is.integer($arg) || is.numeric($arg) || is.null($arg) %}
 
 %typemap("rtypecheck") float, float &, double, double &
   %{ is.numeric($arg) && length($arg) == 1 %}
-%typemap("rtypecheck") float *, double *
+%typemap("rtypecheck") float [], double []
+  %{ is.numeric($arg) || is.null($arg) || extends($argtype, '$R_class') %}
+%typemap("rtypecheck") float [ANY], double [ANY]
   %{ is.numeric($arg) || is.null($arg) %}
 
 %typemap("rtypecheck") bool, bool &
@@ -87,9 +91,9 @@
 %typecheck(SWIG_TYPECHECK_DOUBLE) double {}
 
 %typecheck(SWIG_TYPECHECK_BOOL_PTR) bool * {}
-%typecheck(SWIG_TYPECHECK_INT32_PTR) int * {}
-%typecheck(SWIG_TYPECHECK_FLOAT_PTR) float * {}
-%typecheck(SWIG_TYPECHECK_DOUBLE_PTR) double * {}
+%typecheck(SWIG_TYPECHECK_INT32_PTR) int *, int [] {}
+%typecheck(SWIG_TYPECHECK_FLOAT_PTR) float *, float [] {}
+%typecheck(SWIG_TYPECHECK_DOUBLE_PTR) double *, double [] {}
 %typecheck(SWIG_TYPECHECK_CHAR_PTR) char * {}
 
 %typecheck(SWIG_TYPECHECK_INT32_ARRAY) int[ANY] {}
@@ -105,12 +109,11 @@
    numeric, which means that you can't directly call a function with an 
    integer using an R numercal literal */
 
-%typemap(scoercein) int, int *, int &
+%typemap(scoercein) int, int &
   %{  if (!is.null($input)) $input = as.integer($input);     %}
-%typemap(scoercein) long, long *, long &
+%typemap(scoercein) long, long &
   %{  if (!is.null($input)) $input = as.integer($input);     %}
-%typemap(scoercein) float, float*, float &,
-  double, double *, double &
+%typemap(scoercein) float, float &, double, double &
   %{ %}
 %typemap(scoercein) char, char *, char &
   %{  if (!is.null($input)) $input = as($input, "character");     %}
@@ -171,12 +174,19 @@
 %typemap(scoercein) bool, bool *, bool & 
 		    "if (!is.null($input)) $input = as.logical($input);";
 %typemap(scoercein) int, 
-                    int *, 
+                    int [ANY],
 		    int &,
 		    long,
-		    long *,
+		    long [ANY],
 		    long &
   "if (!is.null($input)) $input = as.integer($input);";
+%typemap(scoercein) int [], long []
+  %{  if (inherits($input, "ExternalReference")) $input = slot($input,"ref")
+  else if (!is.null($input)) $input = as.integer($input); %}
+%typemap(scoercein) float [], double []
+  %{  if (inherits($input, "ExternalReference")) $input = slot($input,"ref"); %}
+%typemap(scoercein) float [ANY], double [ANY]
+  %{ %}
 
 %typemap(scoercein) char *, string, std::string,
 string &, std::string &
@@ -234,8 +244,6 @@ string &, std::string &
 		     const char *&,
                      float,
 		     double,
-		     float*,
-		     double*,
 		     float &,
 		     double &,
                      int,
@@ -311,7 +319,7 @@ unsigned short,
 signed char,
 unsigned char}
 
-%apply int* {size_t[],
+%apply int[] {size_t[],
 std::size_t[],
 ptrdiff_t[],
 std::ptrdiff_t[],
@@ -322,7 +330,7 @@ unsigned short[],
 signed char[],
 unsigned char[]}
 
-%apply int* {size_t[ANY],
+%apply int[ANY] {size_t[ANY],
 std::size_t[ANY],
 ptrdiff_t[ANY],
 std::ptrdiff_t[ANY],
@@ -333,17 +341,6 @@ unsigned short[ANY],
 signed char[ANY],
 unsigned char[ANY]}
 
-%apply int* {size_t*,
-std::size_t*,
-ptrdiff_t*,
-std::ptrdiff_t*,
-signed int*,
-unsigned int*,
-short*,
-unsigned short*,
-signed char*,
-unsigned char*}
-
 %apply long {
        long long,
        signed long long,
@@ -351,31 +348,19 @@ unsigned char*}
        signed long,
        unsigned long}
 
-%apply long* {
-       long long*,
-       signed long long*,
-       unsigned long long*,
-       signed long*,
-       unsigned long*,
+%apply long[] {
        long long[],
        signed long long[],
        unsigned long long[],
        signed long[],
-       unsigned long[],
+       unsigned long[]}
+
+%apply long[ANY] {
        long long[ANY],
        signed long long[ANY],
        unsigned long long[ANY],
        signed long[ANY],
        unsigned long[ANY]}
-
-%apply float* {
-       float[],
-       float[ANY]
-}
-%apply double * {
-       double[],
-       double[ANY]
-}
 
 %apply bool* {
        bool[],

@@ -58,60 +58,6 @@ SWIG_InitializeModule(0);
 
 %typemap(out) void ""
 
-%typemap(in) int *,
-	     signed int *,
-	     unsigned int *,
-             short *,
-             signed short *,
-             unsigned short *,
-             long *,
-             signed long *,
-             unsigned long *,
-             long long *,
-             signed long long *,
-             unsigned long long *
-             
-{
-{ int _rswigi;
-  int _rswiglen = Rf_length($input);
-  $1 = Rf_isNull($input) ? 0 : %static_cast(calloc(sizeof($1_basetype), _rswiglen ? _rswiglen : 1), $1_ltype);
-  for (_rswigi=0; _rswigi< _rswiglen; _rswigi++) {
-     $1[_rswigi] = INTEGER($input)[_rswigi];
-  }
-}
-} 
-
-%typemap(in) float *,
-             double *
-             
-{
-{  int _rswigi;
-  int _rswiglen = Rf_length($input);
-  $1 = Rf_isNull($input) ? 0 : %static_cast(calloc(sizeof($1_basetype), _rswiglen ? _rswiglen : 1), $1_ltype);
-  for (_rswigi=0; _rswigi<_rswiglen; _rswigi++) {
-     $1[_rswigi] = REAL($input)[_rswigi];
-  }
-}
-}
-
-%typemap(freearg,noblock=1,match="in") int *,
-	     signed int *,
-	     unsigned int *,
-             short *,
-             signed short *,
-             unsigned short *,
-             long *,
-             signed long *,
-             unsigned long *,
-             long long *,
-             signed long long *,
-             unsigned long long *,
-             float *,
-             double *
-%{             
-  free($1);
-%}
-
 %typemap(freearg, noblock=1) int *OUTPUT,
 signed int *OUTPUT,
 unsigned int *OUTPUT,
@@ -170,6 +116,50 @@ std::ptrdiff_t *INOUT
 %include <rfragments.swg>
 %include <ropers.swg>
 %include <typemaps/swigtypemaps.swg>
+
+/* An array of numbers of unknown size takes a vector, which is copied and the copy freed after the call, or a pointer
+   returned by a wrapped function, which is passed as is. A pointer to a number, such as 'int *', only takes a pointer,
+   from the SWIGTYPE * typemaps, unless these typemaps are applied to it */
+%define %r_number_array(TYPE, ELEMENT)
+%typemap(in,noblock=1) TYPE [] ($1_ltype copy = 0, void *argp = 0, int res = 0, int i, int len) {
+  if (TYPEOF($input) == EXTPTRSXP) {
+    res = SWIG_ConvertPtr($input, &argp, $descriptor, 0);
+    if (!SWIG_IsOK(res)) {
+      %argument_fail(res, "$type", $symname, $argnum);
+    }
+    $1 = %reinterpret_cast(argp, $1_ltype);
+  } else if (!Rf_isNull($input)) {
+    len = Rf_length($input);
+    copy = %static_cast(calloc(len ? len : 1, sizeof($*1_ltype)), $1_ltype);
+    if (!copy) {
+      %argument_fail(SWIG_MemoryError, "$type", $symname, $argnum);
+    }
+    for (i = 0; i < len; i++) {
+      copy[i] = ($*1_ltype)ELEMENT($input)[i];
+    }
+    $1 = copy;
+  }
+}
+%typemap(freearg,noblock=1,match="in") TYPE [] {
+  free(copy$argnum);
+}
+%enddef
+
+%r_number_array(int, INTEGER)
+%r_number_array(signed int, INTEGER)
+%r_number_array(unsigned int, INTEGER)
+%r_number_array(short, INTEGER)
+%r_number_array(signed short, INTEGER)
+%r_number_array(unsigned short, INTEGER)
+%r_number_array(long, INTEGER)
+%r_number_array(signed long, INTEGER)
+%r_number_array(unsigned long, INTEGER)
+%r_number_array(long long, INTEGER)
+%r_number_array(signed long long, INTEGER)
+%r_number_array(unsigned long long, INTEGER)
+%r_number_array(float, REAL)
+%r_number_array(double, REAL)
+
 %include <rtype.swg>
 
 /* A fixed size array is copied from a vector of up to that many elements, any after a shorter vector being 0. It is
