@@ -131,6 +131,19 @@ echo "Note : None of the following packages are required for users to compile an
 echo ""
 
 AC_CHECK_PROGS([BISON], [bison], [$MISSING bison])
+BISON_WARNINGS="-Wall -Werror"
+# Bison exits with 63 if it is too old for the %require in parser.y, which automake's 'missing' script explains when running make.
+# The warning options are then left out, as a very old bison stops at these before reading the %require.
+AC_MSG_CHECKING([whether bison works with parser.y])
+(eval "$BISON -o conftest.c '$srcdir/Source/CParse/parser.y'") >/dev/null 2>&1
+AS_CASE([$?],
+  [0], [AC_MSG_RESULT([yes])],
+  [63], [AC_MSG_RESULT([no, bison is too old])
+    BISON="$MISSING $BISON"
+    BISON_WARNINGS=],
+  [AC_MSG_RESULT([no])])
+rm -f conftest.*
+AC_SUBST(BISON_WARNINGS)
 
 #----------------------------------------------------------------
 # clang-format
