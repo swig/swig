@@ -409,7 +409,7 @@ struct SizeofMember {
   char c[3];
 };
 static SizeofMember sizeof_member_object;
-static SizeofMember *sizeof_member_pointer = &sizeof_member_object;
+SizeofMember *sizeof_member_pointer = &sizeof_member_object;
 %}
 %inline %{
 // sizeof applied to a member access of a parenthesised operand, as in 'sizeof ((x).m)'
@@ -431,7 +431,7 @@ struct SizeofChainOuter {
   SizeofChainMiddle *pmiddle;
 };
 static SizeofChainOuter sizeof_chain_object;
-static SizeofChainOuter *sizeof_chain_pointer = &sizeof_chain_object;
+SizeofChainOuter *sizeof_chain_pointer = &sizeof_chain_object;
 %}
 %inline %{
 // sizeof applied to any number of '.' or '->' member accesses of a parenthesised operand
