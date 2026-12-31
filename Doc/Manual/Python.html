@@ -7483,6 +7483,29 @@ class Foo(object):
 </pre></div>
 
 <p>
+A <tt>std::vector</tt> passed by value or by const reference can be any iterable and is returned as a tuple, so the types
+differ for a class template instantiated with <tt>%template</tt>:
+</p>
+
+<div class="code"><pre>
+%include &lt;std_vector.i&gt;
+%template(IntVector) std::vector&lt;int&gt;;
+
+std::vector&lt;int&gt; reversed_values(const std::vector&lt;int&gt; &amp;values);
+</pre></div>
+
+<div class="targetlang"><pre>
+def reversed_values(values: "collections.abc.Iterable[int]") -&gt; "typing.Tuple[int, ...]":
+    return _example.reversed_values(values)
+</pre></div>
+
+<p>
+The <tt>collections.abc</tt> module is imported when an annotation uses it. In the .py file it is only imported for type
+checkers, within <tt>if typing.TYPE_CHECKING:</tt>, so <tt>typing.get_type_hints()</tt> cannot evaluate these annotations
+at runtime unless it is given the module.
+</p>
+
+<p>
 If the out (return) type differs to an in type (parameter input), you can overwrite it with the <tt>out</tt> attribute:
 </p>
 
