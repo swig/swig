@@ -82,6 +82,16 @@ line 3
 %feature("docstring") docstringY "one line docs trailing whitespace\t  "
 %feature("docstring") docstringZ "\tone line docs whitespace  \t"
 
+// Backslashes and the triple quotes that delimit a Python docstring
+%feature("docstring") docstringBackslashQuotes1 %{one \""" two%}
+%feature("docstring") docstringBackslashQuotes2 %{one \\""" two%}
+%feature("docstring") docstringBackslashQuotes3 %{one \''' two"%}
+%feature("docstring") docstringBackslashQuotes4 %{one """ C:\new \x%}
+%feature("docstring") docstringBackslashQuotes5 %{one C:\new\%}
+%feature("docstring") docstringBackslashQuotes6 %{one \"""
+two \""" C:\new
+three%}
+
 %inline %{
 struct DocStrings {
   void docstring1() {}
@@ -98,5 +108,11 @@ struct DocStrings {
   void docstringX() {}
   void docstringY() {}
   void docstringZ() {}
+  void docstringBackslashQuotes1() {}
+  void docstringBackslashQuotes2() {}
+  void docstringBackslashQuotes3() {}
+  void docstringBackslashQuotes4() {}
+  void docstringBackslashQuotes5() {}
+  void docstringBackslashQuotes6() {}
 };
 %}

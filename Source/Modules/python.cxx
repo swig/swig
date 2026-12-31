@@ -1838,6 +1838,33 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * is_raw_docstring()
+   *
+   * Check if docstring() can use raw strings delimited by the triple quotes in delimiter for the text in docstr. A backslash
+   * just before the delimiter escapes it in a raw string too. The text after the first delimiter in docstr is not in a raw
+   * string, as docstring() only puts the prefix on the first string literal, so it cannot have any backslashes.
+   * ------------------------------------------------------------ */
+
+  static bool is_raw_docstring(const String *docstr, const char *delimiter) {
+    const size_t delimiter_len = strlen(delimiter);
+    bool raw = true;
+    const char *c = Char(docstr);
+    while (*c) {
+      if (*c == '\\') {
+        if (!raw || !c[1] || strncmp(c + 1, delimiter, delimiter_len) == 0)
+          return false;
+        c += 2;
+      } else if (strncmp(c, delimiter, delimiter_len) == 0) {
+        raw = false;
+        c += delimiter_len;
+      } else {
+        c++;
+      }
+    }
+    return true;
+  }
+
+  /* ------------------------------------------------------------
    * docstring()
    *
    * Get the docstring text, stripping off {} if necessary,
@@ -1872,6 +1899,16 @@ public:
     // Note: we use double quotes by default, i.e. if there is no reason to
     // prefer using single ones, for consistency with the older SWIG versions.
     const bool useSingleQuotes = (Char(docstr))[len - 1] == '"';
+
+    // A raw string cannot hold every docstring, so escape the few that need it in an ordinary string.
+    const char *delimiter = useSingleQuotes ? "'''" : "\"\"\"";
+    if (!is_raw_docstring(docstr, delimiter)) {
+      Replaceall(docstr, "\\", "\\\\");
+      Replaceall(docstr, delimiter, useSingleQuotes ? "\\'\\'\\'" : "\\\"\\\"\\\"");
+      Printv(doc, delimiter, docstr, delimiter, NIL);
+      Delete(docstr);
+      return doc;
+    }
 
     Append(doc, useSingleQuotes ? "r'''" : "r\"\"\"");
 

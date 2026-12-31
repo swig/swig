@@ -8,6 +8,15 @@ Version 4.6.0 (in progress)
 ===========================
 
 2026-12-31: wsfulton
+            [Python] Fix a syntax error in the generated .py file for a docstring with a backslash
+            before three double quotes or at the end, such as:
+
+              %feature("docstring") directory "The default is C:\\temp\\";
+
+            Backslashes after three double quotes in a docstring are also now kept. They were
+            treated as escape sequences.
+
+2026-12-31: wsfulton
             #3640 Fix $typemap in a typemap attribute when it is used with a template parameter
             that is set to a template type, such as T in the 'out' attribute here:
 

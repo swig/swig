@@ -105,3 +105,11 @@ check(inspect.getdoc(DocStrings.docstringY),
 check(inspect.getdoc(DocStrings.docstringZ),
     "one line docs whitespace"
     )
+
+# Backslashes and triple quotes
+check(inspect.getdoc(DocStrings.docstringBackslashQuotes1), 'one \\""" two')
+check(inspect.getdoc(DocStrings.docstringBackslashQuotes2), 'one \\\\""" two')
+check(inspect.getdoc(DocStrings.docstringBackslashQuotes3), "one \\''' two\"")
+check(inspect.getdoc(DocStrings.docstringBackslashQuotes4), 'one """ C:\\new \\x')
+check(inspect.getdoc(DocStrings.docstringBackslashQuotes5), 'one C:\\new\\')
+check(inspect.getdoc(DocStrings.docstringBackslashQuotes6), 'one \\"""\ntwo \\""" C:\\new\nthree')
