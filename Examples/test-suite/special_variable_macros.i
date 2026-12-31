@@ -204,6 +204,28 @@ namespace Space {
 %template(PairIntBool) Space::Pair<int, bool>;
 
 //////////////////////////////////////////////////////////////////////////////////////
+// $typemap() in a typemap attribute with a template parameter that is set to a template type
+
+%{
+template <typename T> struct Box {
+  T content;
+  T *asArray() { return &content; }
+};
+%}
+template <typename T> struct Box {
+#if defined(SWIGCSHARP)
+  %typemap(cstype, out="$typemap(cstype, T)[]") T *asArray "$typemap(cstype, T)"
+  %typemap(csout, excode=SWIGEXCODE) T *asArray {
+    $typemap(cstype, T) ret = new $typemap(cstype, T)($imcall, false);$excode
+    return new $typemap(cstype, T)[] { ret };
+  }
+#endif
+  T content;
+  T *asArray();
+};
+%template(BoxPairIntBool) Box< Space::Pair<int, bool> >;
+
+//////////////////////////////////////////////////////////////////////////////////////
 // A real use case for $typemap()
 
 #if defined(SWIGCSHARP)

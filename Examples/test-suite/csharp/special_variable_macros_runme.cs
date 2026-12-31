@@ -24,6 +24,11 @@ public class runme {
       throw new Exception("test failed");
     if (special_variable_macros.testJohn(new PairIntBool(10, false)) != 123)
       throw new Exception("test failed");
+    BoxPairIntBool box = new BoxPairIntBool();
+    box.content = new PairIntBool(10, false);
+    PairIntBool[] contents = box.asArray();
+    if (contents.Length != 1 || contents[0].first != 10)
+      throw new Exception("test failed");
     NewName newName = NewName.factory("factoryname");
     name = newName.getStoredName();
     if (special_variable_macros.makeStringInt("stringint", 999) != "stringint")

@@ -7,6 +7,19 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2026-12-31: wsfulton
+            #3640 Fix $typemap in a typemap attribute when it is used with a template parameter
+            that is set to a template type, such as T in the 'out' attribute here:
+
+              template<typename T> struct Box {
+                %typemap(cstype, out="IList<$typemap(cstype, T)>") Box<T> & "Box<T>"
+                ...
+              };
+              %template(BoxVector) Box<std::vector<int> >;
+
+            The wrong type was used for T, or there was a syntax error if it had more than one
+            template argument, such as std::pair<int, bool>.
+
 2026-12-31: davidcl
             [Java] #3638 No longer warn about the array conversion helpers that an interface does not
             use. Including arrays_java.i emits the helpers for every primitive type, and gcc warned
