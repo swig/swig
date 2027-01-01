@@ -8,6 +8,16 @@ Version 4.6.0 (in progress)
 ===========================
 
 2027-01-01: wsfulton
+            [Python] Add the 'import' attribute to the python:abc feature for naming the Python
+            module of the abstract base class, which is then imported in the generated .py and
+            .pyi files. For example:
+
+              %feature("python:abc", "numbers.Number", import="numbers") MyNumber;
+
+            pyabc.i uses it, so collections.abc is now only imported if a class with an abstract
+            base class is wrapped.
+
+2027-01-01: wsfulton
             [Python] #3640 Add the 'import' attribute to the pytyping typemap for naming the
             Python module that a type hint needs. The module is imported for type checkers in
             the generated .py and .pyi files if the typemap is used. For example:

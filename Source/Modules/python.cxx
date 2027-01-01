@@ -70,6 +70,7 @@ static File *f_lowlevel_pyi = 0;
 /* Mapping of mangled type names ("SWIGTYPE{mangled}") to their type */
 static Hash *unknown_types_hash = 0;
 static List *pytyping_imports = 0;
+static List *abc_imports = 0;
 
 static String *methods;
 static String *methods_proxydocs;
@@ -630,6 +631,7 @@ public:
     varlinks = NewString("");
     unknown_types_hash = NewHash();
     pytyping_imports = NewList();
+    abc_imports = NewList();
 
     if (builtin) {
       f_builtins = NewString("");
@@ -972,6 +974,9 @@ public:
         Printv(f_shadow_py, "\n", shadow_begin, "\n", NIL);
 
       Printv(f_shadow_py, "\nimport typing\n", NULL);
+      /* The base classes are needed at runtime, but -builtin does not generate the proxy classes that use them */
+      if (!builtin)
+        emitImports(f_shadow_py, abc_imports, "");
       if (Len(pytyping_imports) > 0 && !pyi_stub) {
         Printv(f_shadow_py, "if typing.TYPE_CHECKING:\n", NULL);
         emitImports(f_shadow_py, pytyping_imports, tab4);
@@ -1032,7 +1037,9 @@ public:
         Printv(f_stub_pyi, "\n", stub_begin, "\n", NIL);
 
       Printv(f_stub_pyi, "import typing\n", NULL);
-      emitImports(f_stub_pyi, pytyping_imports, "");
+      for (Iterator it = First(pytyping_imports); it.item; it = Next(it))
+        addImport(abc_imports, it.item);
+      emitImports(f_stub_pyi, abc_imports, "");
       /* Need builtins to qualify names like str that a class member might hide, as in the .py file */
       Printv(f_stub_pyi, "import builtins as __builtin__\n", NULL);
       if (Len(stub_imports) > 0)
@@ -1098,6 +1105,7 @@ public:
     Delete(varlinks);
     Delete(unknown_types_hash);
     Delete(pytyping_imports);
+    Delete(abc_imports);
 
     return SWIG_OK;
   }
@@ -7274,6 +7282,7 @@ public:
       if (Len(base_class) > 0)
         Printv(base_class, ", ", NIL);
       Printv(base_class, abcs, NIL);
+      addImport(abc_imports, Getattr(n, "feature:python:abc:import"));
     }
 
     /* A class deriving from a nondynamic class inherits its metaclass, which must not be given explicitly: each module defines its own

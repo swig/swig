@@ -12,12 +12,9 @@
 struct Unwrapped;
 %typemap(pytyping) Unwrapped * "$pytypename"
 
-%feature("python:abc", "collections.abc.Sized") SizedCollection;
-%pythoncode %{
-import collections.abc
-%}
+%feature("python:abc", "collections.abc.Sized", import="collections.abc") SizedCollection;
 %pythonstubcode %{
-import collections.abc
+STUB_ONLY: int
 %}
 
 %pythonstubbegin %{

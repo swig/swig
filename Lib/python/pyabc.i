@@ -1,12 +1,6 @@
 %define %pythonabc(Type, Abc)
-  %feature("python:abc", Abc) Type;
+  %feature("python:abc", Abc, import="collections.abc") Type;
 %enddef
-%pythoncode %{
-import collections.abc
-%}
-%pythonstubcode %{
-import collections.abc
-%}
 %pythonabc(std::vector, "collections.abc.MutableSequence");
 %pythonabc(std::list, "collections.abc.MutableSequence");
 %pythonabc(std::map, "collections.abc.MutableMapping");

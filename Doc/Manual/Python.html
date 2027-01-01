@@ -3759,10 +3759,9 @@ just after the SWIG banner (comment) and before any real code.  For example:
 %}
 
 %pythonstubcode %{
-import collections.abc
+# The type of Bag.items, which is set in Python code
+Items = typing.List[int]
 %}
-
-%feature("python:abc", "collections.abc.Sized") Bag;
 
 class Bag {
 public:
@@ -3784,9 +3783,10 @@ generates the following <tt>example.pyi</tt>:
 
 import typing
 
-import collections.abc
+# The type of Bag.items, which is set in Python code
+Items = typing.List[int]
 
-class Bag(collections.abc.Sized):
+class Bag(object):
 
     def __init__(self):
         ...
@@ -3797,11 +3797,9 @@ class Bag(collections.abc.Sized):
 </div>
 
 <p>
-Without the <tt>%pythonstubcode</tt> block above, the <tt>collections.abc.Sized</tt> base class
-would be an unresolved name in the stub file.  This is exactly how the
-<a href="#Python_nn76">pyabc.i</a> library file makes the abstract base classes
-it adds with <tt>%pythonabc</tt> resolvable, alongside the <tt>%pythoncode</tt> block it uses to
-import <tt>collections.abc</tt> into the <tt>.py</tt> file.
+An import is not usually needed for a type hint or an abstract base class. Use the <tt>import</tt> attribute of the
+<a href="#Python_annotations_pytyping_import"><tt>pytyping</tt> typemap</a> or the
+<a href="#Python_nn76"><tt>python:abc</tt> feature</a> instead, which add it to both files.
 </p>
 
 <p>When using <tt>%pythoncode</tt>, <tt>%pythonbegin</tt>, <tt>%pythonstubcode</tt> and
@@ -8577,7 +8575,17 @@ used to define an abstract base class for your own C++ class:
 </p>
 
 <div class="code"><pre>
-%pythonabc(MySet, collections.abc.MutableSet);
+%pythonabc(MySet, "collections.abc.MutableSet");
+</pre></div>
+
+<p>
+The macro uses the <tt>python:abc</tt> feature, which can be used directly for an abstract base class from any module.
+The <tt>import</tt> attribute names the module to import into the generated .py file and the
+<a href="#Python_annotations_pyi">.pyi stub file</a>:
+</p>
+
+<div class="code"><pre>
+%feature("python:abc", "numbers.Number", import="numbers") MyNumber;
 </pre></div>
 
 <p>
