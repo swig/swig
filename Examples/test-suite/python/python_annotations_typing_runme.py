@@ -947,16 +947,32 @@ if annotations_supported:
         },
     )
 
-    # collections.abc is imported for type checkers: under typing.TYPE_CHECKING in .py, top-level in .pyi
+    swig_check(
+        get_annotations(identity_price_vector),
+        {
+            "return": "typing.Tuple[decimal.Decimal, ...]",
+            "v": "collections.abc.Iterable[decimal.Decimal]",
+        },
+    )
+    swig_check(get_annotations(identity_date), {"return": "datetime.date", "d": "typing.Union[datetime.date, str]"})
+
+    # The modules in the import attributes are imported once each, for type checkers only in the .py file
+    modules = ["collections.abc", "decimal", "datetime"]
     if swig_annotations_in_stub():
         with open("python_annotations_typing.pyi") as stub_f:
             stub_source = stub_f.read()
-        swig_assert("\nimport collections.abc\n" in stub_source, "collections.abc missing from .pyi")
+        imports = "import typing\n" + "".join("import " + m + "\n" for m in modules)
+        swig_assert(imports in stub_source, "imports missing from .pyi")
+        for m in modules:
+            swig_check(stub_source.count("import " + m + "\n"), 1)
         swig_assert("TYPE_CHECKING" not in stub_source, ".pyi should not use TYPE_CHECKING")
     else:
         with open(python_annotations_typing.__file__) as py_f:
             py_source = py_f.read()
-        swig_assert("if typing.TYPE_CHECKING:\n    import collections.abc\n" in py_source, "collections.abc missing from .py")
+        imports = "if typing.TYPE_CHECKING:\n" + "".join("    import " + m + "\n" for m in modules)
+        swig_assert(imports in py_source, "imports missing from .py")
+        for m in modules:
+            swig_check(py_source.count("import " + m + "\n"), 1)
 
 # The annotations above describe what the typemaps really accept and return
 swig_check(twoInputs(None, None), True)

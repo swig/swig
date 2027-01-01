@@ -7,6 +7,13 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2027-01-01: wsfulton
+            [Python] #3640 Add the 'import' attribute to the pytyping typemap for naming the
+            Python module that a type hint needs. The module is imported for type checkers in
+            the generated .py and .pyi files if the typemap is used. For example:
+
+              %typemap(pytyping, import="decimal") Price "decimal.Decimal"
+
 2026-12-31: wsfulton
             [Python] Fix a syntax error in the generated .py file for a docstring with a backslash
             before three double quotes or at the end, such as:

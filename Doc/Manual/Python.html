@@ -141,6 +141,7 @@
 <ul>
 <li><a href="#Python_annotations_c">C/C++ annotation types</a>
 <li><a href="#Python_annotations_pytyping">PEP 484 annotation types</a>
+<li><a href="#Python_annotations_pytyping_import">Importing modules for annotations</a>
 <li><a href="#Python_annotations_argout">Annotations for argout typemaps</a>
 <li><a href="#Python_annotations_typehints">Type hints for the whole interface</a>
 <li><a href="#Python_annotations_typehints_declarations">Function declarations and parameter markers</a>
@@ -7500,9 +7501,7 @@ def reversed_values(values: "collections.abc.Iterable[int]") -&gt; "typing.Tuple
 </pre></div>
 
 <p>
-The <tt>collections.abc</tt> module is imported when an annotation uses it. In the .py file it is only imported for type
-checkers, within <tt>if typing.TYPE_CHECKING:</tt>, so <tt>typing.get_type_hints()</tt> cannot evaluate these annotations
-at runtime unless it is given the module.
+The <tt>collections.abc</tt> module is imported as described in <a href="#Python_annotations_pytyping_import">Importing modules for annotations</a>.
 </p>
 
 <p>
@@ -7612,7 +7611,41 @@ if typing.TYPE_CHECKING:
 <b>Compatibility Note:</b> SWIG-4.5.0 added support for PEP 484 annotation types.
 </p>
 
-<H4 id="Python_annotations_argout">35.12.1.3 Annotations for argout typemaps</H4>
+<H4 id="Python_annotations_pytyping_import">35.12.1.3 Importing modules for annotations</H4>
+
+
+<p>
+If an annotation uses a type from another Python module, name the module in the <tt>import</tt> attribute.
+For example, if a C++ class <tt>Price</tt> is converted to and from a Python <tt>decimal.Decimal</tt>:
+</p>
+
+<div class="code"><pre>
+%typemap(pytyping, import="decimal") Price "decimal.Decimal"
+
+Price discount(Price p);
+</pre></div>
+
+<p>
+The module is imported once, however many annotations need it, and only if a generated annotation uses the typemap.
+It is imported when the typemap is used within another one by <tt>$typemap</tt> too, such as for a
+<tt>std::vector&lt;Price&gt;</tt>:
+</p>
+
+<div class="targetlang"><pre>
+import typing
+if typing.TYPE_CHECKING:
+    import decimal
+...
+def discount(p: "decimal.Decimal") -&gt; "decimal.Decimal":
+    return _example.discount(p)
+</pre></div>
+
+<p>
+In the .py file the module is only imported for type checkers, as shown, so <tt>typing.get_type_hints()</tt> cannot evaluate
+these annotations at runtime unless it is given the module.
+</p>
+
+<H4 id="Python_annotations_argout">35.12.1.4 Annotations for argout typemaps</H4>
 
 
 <p>
@@ -7937,7 +7970,7 @@ def get_value() -&gt; "int":
 </pre>
 </div>
 
-<H4 id="Python_annotations_typehints">35.12.1.4 Type hints for the whole interface</H4>
+<H4 id="Python_annotations_typehints">35.12.1.5 Type hints for the whole interface</H4>
 
 
 <p>
@@ -8019,7 +8052,7 @@ file instead, see <a href="#Python_annotations_pyi">Generating .pyi stub files</
 <b>Compatibility Note:</b> SWIG-4.5.0 added the <tt>-typehints</tt> command line option.
 </p>
 
-<H4 id="Python_annotations_typehints_declarations">35.12.1.5 Function declarations and parameter markers</H4>
+<H4 id="Python_annotations_typehints_declarations">35.12.1.6 Function declarations and parameter markers</H4>
 
 
 <p>
@@ -8142,7 +8175,7 @@ Parameter markers are only supported from Python 3.8, which matters only if they
     </tr>
 </table>
 
-<H4 id="Python_annotations_pyi">35.12.1.6 Generating .pyi stub files</H4>
+<H4 id="Python_annotations_pyi">35.12.1.7 Generating .pyi stub files</H4>
 
 
 <p>
@@ -8261,7 +8294,7 @@ This lets type checkers reject assignments that the wrapper would reject at runt
 Writable instance members are declared as annotated variables.
 </p>
 
-<H4 id="Python_annotations_pyi_replace">35.12.1.7 Replacing generated stub declarations</H4>
+<H4 id="Python_annotations_pyi_replace">35.12.1.8 Replacing generated stub declarations</H4>
 
 
 <p>
@@ -8301,7 +8334,7 @@ of the low-level module nor any in the <tt>.py</tt> file. The feature has no eff
 is not being generated. Use <tt>%pythonstubcode</tt> to add other code, such as imports, to the stub file.
 </p>
 
-<H4 id="Python_annotations_lowlevel_pyi">35.12.1.8 The low-level module stub file</H4>
+<H4 id="Python_annotations_lowlevel_pyi">35.12.1.9 The low-level module stub file</H4>
 
 
 <p>

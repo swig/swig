@@ -854,3 +854,19 @@ std::vector<MyStruct const *> identity_const_struct_ptr_vector(std::vector<MyStr
 std::vector<std::vector<int> *> identity_vector_ptr_vector(std::vector<std::vector<int> *> v) { return v; }
 std::vector<MyType> identity_mytype_vector(std::vector<MyType> v) { return v; }
 %}
+
+// The import attribute names a module to import for the type hint, also when used within another typemap
+%typemap(pytyping, import="decimal") Price "decimal.Decimal"
+%typemap(pytyping, import="datetime", out="datetime.date") Date "typing.Union[datetime.date, str]"
+
+%inline %{
+struct Price {};
+struct Date {};
+%}
+
+%template(PriceVector) std::vector<Price>;
+
+%inline %{
+std::vector<Price> identity_price_vector(std::vector<Price> v) { return v; }
+Date identity_date(Date d) { return d; }
+%}

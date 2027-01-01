@@ -69,6 +69,7 @@ static File *f_lowlevel_pyi = 0;
 
 /* Mapping of mangled type names ("SWIGTYPE{mangled}") to their type */
 static Hash *unknown_types_hash = 0;
+static List *pytyping_imports = 0;
 
 static String *methods;
 static String *methods_proxydocs;
@@ -88,7 +89,6 @@ static bool have_builtin_static_member_method_callback = false;
 static bool have_fast_proxy_static_member_method_callback = false;
 static bool have_annotated_membervariable = false;
 static bool have_dispatcher_decorator = false;
-static bool have_collections_abc = false;
 static String *real_classname;
 
 /* Thread Support */
@@ -629,6 +629,7 @@ public:
     builtin_default_unref = NewString("delete $self;");
     varlinks = NewString("");
     unknown_types_hash = NewHash();
+    pytyping_imports = NewList();
 
     if (builtin) {
       f_builtins = NewString("");
@@ -971,9 +972,9 @@ public:
         Printv(f_shadow_py, "\n", shadow_begin, "\n", NIL);
 
       Printv(f_shadow_py, "\nimport typing\n", NULL);
-      if (have_collections_abc && !pyi_stub) {
+      if (Len(pytyping_imports) > 0 && !pyi_stub) {
         Printv(f_shadow_py, "if typing.TYPE_CHECKING:\n", NULL);
-        Printv(f_shadow_py, tab4, "import collections.abc\n", NULL);
+        emitImports(f_shadow_py, pytyping_imports, tab4);
       }
 
       if (Len(shadow_after_begin) > 0)
@@ -1031,8 +1032,7 @@ public:
         Printv(f_stub_pyi, "\n", stub_begin, "\n", NIL);
 
       Printv(f_stub_pyi, "import typing\n", NULL);
-      if (have_collections_abc)
-        Printv(f_stub_pyi, "import collections.abc\n", NULL);
+      emitImports(f_stub_pyi, pytyping_imports, "");
       /* Need builtins to qualify names like str that a class member might hide, as in the .py file */
       Printv(f_stub_pyi, "import builtins as __builtin__\n", NULL);
       if (Len(stub_imports) > 0)
@@ -1097,6 +1097,7 @@ public:
     Delete(f_begin);
     Delete(varlinks);
     Delete(unknown_types_hash);
+    Delete(pytyping_imports);
 
     return SWIG_OK;
   }
@@ -1994,7 +1995,8 @@ public:
     addMissingParameterNames(n, plist, arg_num);  // for $1_name substitutions done in Swig_typemap_attach_parms
     Swig_typemap_attach_parms("in", plist, 0);
     Swig_typemap_attach_parms("doc", plist, 0);
-    Swig_typemap_attach_parms("pytyping", plist, 0);
+    if (func_annotation == TYPE_ANNOTATION_TYPING)
+      Swig_typemap_attach_parms("pytyping", plist, 0);
     if (ellipsis_defaults)
       Swig_typemap_attach_parms("default", plist, 0);
 
@@ -3324,8 +3326,6 @@ public:
       /* Either the argout typemaps disagree on the container, which emit_output_summary() reports as "unknown", or they agree
          on one that has no typing equivalent. The type of the values returned cannot be worked out either way. */
       String *catchall_type = Getattr(n, "feature:python:annotations:catchall");
-      if (catchall_type && Strstr(catchall_type, "collections.abc."))
-        have_collections_abc = true;
       return catchall_type ? Copy(catchall_type) : NewString("typing.Any");
     } else if (num_results == 1) {
       ret = NewString("typing.List[");
@@ -3523,6 +3523,34 @@ public:
   }
 
   /* ------------------------------------------------------------
+   * addImport()
+   *
+   * Add a Python module to the list of modules to import, unless it
+   * is NULL or already there.
+   * ------------------------------------------------------------ */
+
+  void addImport(List *imports, String *module_name) {
+    if (!module_name)
+      return;
+    for (Iterator it = First(imports); it.item; it = Next(it)) {
+      if (Equal(it.item, module_name))
+        return;
+    }
+    Append(imports, module_name);
+  }
+
+  /* ------------------------------------------------------------
+   * emitImports()
+   *
+   * Write an import statement for each module in the list.
+   * ------------------------------------------------------------ */
+
+  void emitImports(File *f_dest, List *imports, const char *indent) {
+    for (Iterator it = First(imports); it.item; it = Next(it))
+      Printv(f_dest, indent, "import ", it.item, "\n", NIL);
+  }
+
+  /* ------------------------------------------------------------
    * lookupPytyping()
    *
    * Lookup the annotation string for the PEP 484 pytyping
@@ -3546,8 +3574,8 @@ public:
     SwigType *pt = Getattr(n, "type");
     if (tm && pt)
       substitutePytypingVars(pt, tm);
-    if (tm && Strstr(tm, "collections.abc."))
-      have_collections_abc = true;
+    if (tm)
+      addImport(pytyping_imports, Getattr(n, "tmap:pytyping:import"));
     return tm;
   }
 
@@ -3604,9 +3632,10 @@ public:
    *--------------------------------------------------------------------*/
 
   virtual void replaceSpecialVariables(String *method, String *tm, Parm *parm) {
-    (void)method;
     SwigType *type = Getattr(parm, "type");
     substitutePytypingVars(type, tm);
+    if (Equal(method, "pytyping") || Equal(method, "pytyping:out"))
+      addImport(pytyping_imports, Getattr(parm, "tmap:pytyping:import"));
   }
 
   /* ---------------------------------------------------------------
