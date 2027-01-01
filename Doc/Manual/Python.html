@@ -105,6 +105,7 @@
 <li><a href="#Python_nn63">Mapping sequences to C arrays</a>
 <li><a href="#Python_nn64">Pointer handling</a>
 <li><a href="#Python_memory_management_member_variables">Memory management when returning references to member variables</a>
+<li><a href="#Python_memory_management_returning_this">Memory management when returning a reference to the object itself</a>
 </ul>
 <li><a href="#Python_nn65">Docstring Features</a>
 <ul>
@@ -5982,6 +5983,73 @@ static PyObject *bike_reference() {
 }
 </pre>
 </div>
+
+<H3 id="Python_memory_management_returning_this">35.9.8 Memory management when returning a reference to the object itself</H3>
+
+
+<p>
+A C++ method can return a reference or pointer to the object it is called on, often so that calls can be chained:
+</p>
+
+<div class="code">
+<pre>
+struct Counter {
+  int count;
+  Counter() : count(0) {}
+  Counter&amp; increment() {
+    ++count;
+    return *this;
+  }
+};
+</pre>
+</div>
+
+<p>
+SWIG cannot tell from the declaration that the reference returned is to the same object. The wrapper returns a new
+Python object, which does not own the C++ object. This goes wrong if it replaces the Python object that does:
+</p>
+
+<div class="targetlang">
+<pre>
+c = Counter()
+c = c.increment()  # The original Python object is deleted and the C++ object with it
+print(c.count)     # Undefined behaviour, c refers to the deleted C++ object
+</pre>
+</div>
+
+<p>
+The solution is an <tt>out</tt> typemap that returns the Python object the method was called on. It must be before the
+class is parsed by SWIG:
+</p>
+
+<div class="code">
+<pre>
+%typemap(out) Counter&amp; increment %{
+  $result = $self;
+  Py_INCREF($result);
+%}
+</pre>
+</div>
+
+<p>
+Then <tt>c.increment()</tt> returns <tt>c</tt> itself, with and without <tt>-builtin</tt> and for a class using
+<tt>%shared_ptr</tt>. Only use this typemap if the method always returns <tt>*this</tt>. It is used for everything
+named <tt>increment</tt> that returns a <tt>Counter&amp;</tt>, and a list of names can be given for more than one method:
+</p>
+
+<div class="code">
+<pre>
+%typemap(out) Counter&amp; increment, Counter&amp; decrement %{
+  $result = $self;
+  Py_INCREF($result);
+%}
+</pre>
+</div>
+
+<p>
+The <a href="#Python_nn24">C++ operators</a> that modify an object, such as <tt>operator+=</tt>, do not need this, as SWIG
+provides typemaps for them that return the same Python object when the operator returns <tt>*this</tt>.
+</p>
 
 
 
