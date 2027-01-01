@@ -28,12 +28,20 @@
   }
 %}
 
-#define %swig_vector_methods(Type...) %swig_sequence_methods(Type)
-#define %swig_vector_methods_val(Type...) %swig_sequence_methods_val(Type);
+// Use value_type for the element type as it is also right for the partial specializations of std::vector
+%define %swig_vector_typing(VectorType...)
+  %typemap(pytyping, import="collections.abc", out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, VectorType::value_type), ...]") VectorType, VectorType const &
+    "collections.abc.Iterable[$typemap(pytyping, VectorType::value_type)]"
+%enddef
 
-%define %swig_vector_typing(ElemType, VectorType...)
-  %typemap(pytyping, import="collections.abc", out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, ElemType), ...]") VectorType, VectorType const &
-    "collections.abc.Iterable[$typemap(pytyping, ElemType)]"
+%define %swig_vector_methods(Type...)
+  %swig_vector_typing(Type)
+  %swig_sequence_methods(Type)
+%enddef
+
+%define %swig_vector_methods_val(Type...)
+  %swig_vector_typing(Type)
+  %swig_sequence_methods_val(Type);
 %enddef
 
 %include <std/std_vector.i>

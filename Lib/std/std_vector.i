@@ -86,10 +86,6 @@ namespace std {
 
     %typemap_traits_ptr(SWIG_TYPECHECK_VECTOR, std::vector< _Tp, _Alloc >);
 
-#ifdef %swig_vector_typing
-    %swig_vector_typing(_Tp, std::vector< _Tp, _Alloc >)
-#endif
-
 #ifdef %swig_vector_methods
     // Add swig/language extra methods
     %swig_vector_methods(std::vector< _Tp, _Alloc >);
@@ -131,10 +127,6 @@ namespace std {
 
     %typemap_traits_ptr(SWIG_TYPECHECK_VECTOR, std::vector< _Tp*, _Alloc >);
 
-#ifdef %swig_vector_typing
-    %swig_vector_typing(_Tp *, std::vector< _Tp*, _Alloc >)
-#endif
-
 #ifdef %swig_vector_methods_val
     // Add swig/language extra methods
     %swig_vector_methods_val(std::vector< _Tp*, _Alloc >);
@@ -174,10 +166,6 @@ namespace std {
     }
 
     %typemap_traits_ptr(SWIG_TYPECHECK_VECTOR, std::vector< _Tp const*, _Alloc >);
-
-#ifdef %swig_vector_typing
-    %swig_vector_typing(_Tp const *, std::vector< _Tp const*, _Alloc >)
-#endif
 
 #ifdef %swig_vector_methods_val
     // Add swig/language extra methods
@@ -220,9 +208,6 @@ namespace std {
 
     %typemap_traits_ptr(SWIG_TYPECHECK_VECTOR, std::vector<bool, _Alloc >);
 
-#ifdef %swig_vector_typing
-    %swig_vector_typing(bool, std::vector<bool, _Alloc >)
-#endif
 
 #ifdef %swig_vector_methods_val
     // Add swig/language extra methods

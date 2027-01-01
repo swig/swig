@@ -558,8 +558,7 @@ namespace swig {
   %pythoncode %{def __iter__(self):
     return self.iterator()%}
 #endif
-  // FIXME: This should use the correct type of SwigPyIterator.
-  // To pass type checking, the iterator needs to be generic over the value type.
+  // SwigPyIterator is used for all element types, so there is no type hint for the elements
   %pythonstubcode %{def __iter__(self) -> "typing.Any":
     ...%}
   }

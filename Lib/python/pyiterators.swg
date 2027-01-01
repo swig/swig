@@ -426,7 +426,7 @@ namespace swig
   }
 #endif
   %extend SwigPyIterator {
-  // FIXME: This should use a type variable for the value type.
+  // SwigPyIterator is used for all element types, so there is no type hint for the elements
   %pythonstubcode %{def __iter__(self) -> "typing.Any":
     ...%}
   }
