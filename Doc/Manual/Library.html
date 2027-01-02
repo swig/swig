@@ -52,6 +52,7 @@
 </ul>
 <li><a href="#Library_std_auto_ptr">auto_ptr smart pointer</a>
 <li><a href="#Library_std_function">std::function</a>
+<li><a href="#Library_std_tuple">std::tuple</a>
 </ul>
 <li><a href="#Library_nn16">Utility Libraries</a>
 <ul>
@@ -1560,6 +1561,7 @@ The following table shows which C++ classes are supported and the equivalent SWI
 <tr> <td>std::shared_ptr (C++11)</td>           <td>shared_ptr</td>             <td>std_shared_ptr.i</td> </tr>
 <tr> <td>std::string</td>           <td>string</td>             <td>std_string.i</td> </tr>
 <tr> <td>std::string_view (C++17)</td>           <td>string_view</td>             <td>std_string_view.i</td> </tr>
+<tr> <td>std::tuple (C++11)</td>           <td>tuple</td>             <td>std_tuple.i</td> </tr>
 <tr> <td>std::unordered_map (C++11)</td>           <td>unordered_map</td>             <td>std_unordered_map.i</td> </tr>
 <tr> <td>std::unordered_multimap (C++11)</td>           <td>unordered_multimap</td>             <td>std_unordered_multimap.i</td> </tr>
 <tr> <td>std::unordered_multiset (C++11)</td>           <td>unordered_multiset</td>             <td>std_unordered_multiset.i</td> </tr>
@@ -2559,6 +2561,65 @@ or
 <b>Compatibility note:</b> SWIG-4.5.0 is the first version to add
 <tt>std_function.i</tt> so that
 <tt>std::function</tt> can be usefully used.
+</p>
+
+<H3 id="Library_std_tuple">14.5.9 std::tuple</H3>
+
+
+<p>
+The <tt>std_tuple.i</tt> library provides support for the C++11 <tt>std::tuple</tt> class in the STL.
+Using this library involves the use of the <tt>%template</tt> directive. All you need to do is to
+instantiate different versions of <tt>tuple</tt> for the element types that you want to use. For example:
+</p>
+
+<div class="code">
+<pre>
+%module example
+%include "std_tuple.i"
+
+%template(IntDoubleTuple) std::tuple&lt;int, double&gt;;
+
+%inline %{
+double sum_pair_values(std::tuple&lt;int, double&gt; t) {
+  return std::get&lt;0&gt;(t) + std::get&lt;1&gt;(t);
+}
+
+std::tuple&lt;int, double&gt; make_int_double(int a, double b) {
+  return std::make_tuple(a, b);
+}
+%}
+</pre>
+</div>
+
+<p>
+In Python and Ruby, a <tt>std::tuple</tt> is converted to and from a Python tuple or a Ruby
+Array with the number of elements the tuple type has:
+</p>
+
+<div class="targetlang">
+<pre>
+x = make_int_double(3, 4.5)    # Returns a tuple (3, 4.5)
+sum_pair_values((3, 4.5))     # Pass tuple as std::tuple, returns 7.5
+</pre>
+</div>
+
+<p>
+When <a href="Python.html#Python_annotations_pytyping">PEP 484 annotations</a> are enabled,
+a <tt>std::tuple</tt> is annotated as <tt>typing.Tuple[typing.Any, ...]</tt> for both input and
+output, as the elements of a tuple can have different types.
+</p>
+
+<p>
+In other target languages the instantiated tuple type is wrapped as a proxy class that can be
+passed to and returned from wrapped functions. The elements of a wrapped tuple cannot be
+accessed from the target language, unlike <tt>std::pair</tt> where the <tt>first</tt> and
+<tt>second</tt> fields are available.
+</p>
+
+<p>
+<b>Compatibility note:</b> SWIG-4.6.0 is the first version to add
+<tt>std_tuple.i</tt> so that
+<tt>std::tuple</tt> can be usefully used.
 </p>
 
 <H2 id="Library_nn16">14.6 Utility Libraries</H2>
