@@ -1,6 +1,8 @@
 from cpp11_std_array import *
 import sys
 
+from swig_test_utils import swig_get_annotations
+
 
 def failed(a, b, msg):
     raise RuntimeError(msg + " " + str(list(a)) + " " + str(list(b)))
@@ -196,3 +198,14 @@ ai = ArrayInt6()
 ai[::] = iter(range(6))
 compare_containers(ai, [0, 1, 2, 3, 4, 5])
 setslice_exception(ai, iter(range(5)))
+
+# PEP 484 annotations are only generated with -typehints (or in a -pyi stub):
+# a std::array is annotated as an iterable on input and a tuple on output
+for func, expected in [
+    (arrayInVal, {"myarray": "collections.abc.Iterable[int]", "return": "typing.Tuple[int, ...]"}),
+    (arrayInConstRef, {"myarray": "collections.abc.Iterable[int]", "return": "typing.Tuple[int, ...]"}),
+    (arrayOutVal, {"return": "typing.Tuple[int, ...]"}),
+]:
+    anno = swig_get_annotations(func, "cpp11_std_array")
+    if anno and anno != expected:
+        raise RuntimeError("annotations mismatch: {} (expected {})".format(anno, expected))

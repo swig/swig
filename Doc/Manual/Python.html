@@ -7567,6 +7567,57 @@ def reversed_values(values: "collections.abc.Iterable[int]") -&gt; "typing.Tuple
 </pre></div>
 
 <p>
+A <tt>std::list</tt>, <tt>std::deque</tt>, <tt>std::array</tt>, <tt>std::set</tt> or an unordered
+set type passed by value or by const reference can likewise be any iterable and is returned as a tuple.
+For <tt>std::array</tt> the iterable must have exactly the number of elements of the array type.
+A <tt>std::pair</tt> is converted to and from a tuple with the two element types.
+For a class template instantiated with <tt>%template</tt> these are annotated as follows:
+</p>
+
+<div class="code"><pre>
+%include &lt;std_pair.i&gt;
+%include &lt;std_set.i&gt;
+%template(IntPair) std::pair&lt;int, int&gt;;
+%template(IntSet) std::set&lt;int&gt;;
+
+std::pair&lt;int, int&gt; swap_pair(std::pair&lt;int, int&gt; p);
+std::set&lt;int&gt; reversed_set(const std::set&lt;int&gt; &amp;values);
+</pre></div>
+
+<div class="targetlang"><pre>
+def swap_pair(p: "typing.Tuple[int, int]") -&gt; "typing.Tuple[int, int]":
+    return _example.swap_pair(p)
+
+def reversed_set(values: "collections.abc.Iterable[int]") -&gt; "typing.Tuple[int, ...]":
+    return _example.reversed_set(values)
+</pre></div>
+
+<p>
+A <tt>std::map</tt> or <tt>std::unordered_map</tt> passed by value or by const reference is
+passed as a dict.
+When the map type is instantiated with <tt>%template</tt> it is returned as the wrapped map class,
+otherwise it is returned as a dict:
+</p>
+
+<div class="code"><pre>
+%include &lt;std_map.i&gt;
+%template(IntStringMap) std::map&lt;int, std::string&gt;;
+
+std::map&lt;int, std::string&gt; reversed_map(const std::map&lt;int, std::string&gt; &amp;values);
+</pre></div>
+
+<div class="targetlang"><pre>
+def reversed_map(values: "typing.Dict[int, str]") -&gt; "IntStringMap":
+    return _example.reversed_map(values)
+</pre></div>
+
+<p>
+A <tt>std::string_view</tt> is annotated as <tt>str</tt>, like <tt>std::string</tt>.
+A <tt>std::filesystem::path</tt> is annotated as <tt>typing.Union[str, pathlib.Path]</tt> for input
+and <tt>pathlib.Path</tt> for output.
+</p>
+
+<p>
 The <tt>collections.abc</tt> module is imported as described in <a href="#Python_annotations_pytyping_import">Importing modules for annotations</a>.
 </p>
 

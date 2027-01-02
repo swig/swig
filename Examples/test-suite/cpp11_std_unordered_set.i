@@ -5,3 +5,7 @@
 
 %template(UnorderedSetInt) std::unordered_set<int>;
 %template(UnorderedSetString) std::unordered_set<std::string>;
+
+%inline %{
+std::unordered_set<int> identity_unordered_set(std::unordered_set<int> v) { return v; }
+%}

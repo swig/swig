@@ -263,6 +263,8 @@
 %enddef
 
 %define %swig_unordered_map_methods(Map...)
+  %typemap(pytyping, out="$pytypename") Map, Map const &
+    "typing.Dict[$typemap(pytyping, Map::key_type), $typemap(pytyping, Map::mapped_type)]"
   %swig_unordered_map_common(Map)
 
 #if defined(SWIGPYTHON_BUILTIN)

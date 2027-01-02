@@ -21,7 +21,13 @@
   }
 %}
 
-#define %swig_deque_methods(Type...) %swig_sequence_methods(Type)
-#define %swig_deque_methods_val(Type...) %swig_sequence_methods_val(Type);
+%define %swig_deque_methods(Type...)
+  %swig_sequence_typing(Type)
+  %swig_sequence_methods(Type)
+%enddef
+%define %swig_deque_methods_val(Type...)
+  %swig_sequence_typing(Type)
+  %swig_sequence_methods_val(Type);
+%enddef
 
 %include <std/std_deque.i>

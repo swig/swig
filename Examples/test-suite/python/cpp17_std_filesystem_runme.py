@@ -2,7 +2,7 @@ import os
 import pathlib
 
 from cpp17_std_filesystem import *
-from swig_test_utils import swig_assert, swig_assert_raises, swig_check
+from swig_test_utils import swig_assert, swig_assert_raises, swig_check, swig_get_annotations
 
 
 def check_flag(flag):
@@ -122,3 +122,14 @@ for fn in (pathOrInt, pathConstRefOrInt):
 swig_check(pathOrString("foo"), "string")
 swig_check(pathOrString(pathlib.Path("foo")), "path")
 swig_check(pathOrString(makePathPtr("foo")), "path")
+
+# PEP 484 annotations are only generated with -typehints (or in a -pyi stub):
+# a std::filesystem::path takes a str or a pathlib.Path and returns a pathlib.Path
+for func, expected in [
+    (pathToStr, {"p": "typing.Union[str, pathlib.Path]", "return": "str"}),
+    (makePath, {"s": "str", "return": "pathlib.Path"}),
+    (roundTrip, {"p": "typing.Union[str, pathlib.Path]", "return": "pathlib.Path"}),
+]:
+    anno = swig_get_annotations(func, "cpp17_std_filesystem")
+    if anno:
+        swig_check(anno, expected)

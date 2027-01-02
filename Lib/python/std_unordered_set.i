@@ -32,6 +32,8 @@
 %ignore std::unordered_set<swig::SwigPtr_PyObject>::__contains__(PyObject *);
 
 %define %swig_unordered_set_methods(unordered_set...)
+  %typemap(pytyping, import="collections.abc", out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, unordered_set::value_type), ...]") unordered_set, unordered_set const &
+    "collections.abc.Iterable[$typemap(pytyping, unordered_set::value_type)]"
   %swig_sequence_forward_iterator(unordered_set);
   %swig_container_methods(unordered_set);
 

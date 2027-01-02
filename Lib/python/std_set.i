@@ -25,6 +25,8 @@
 %ignore std::set<swig::SwigPtr_PyObject>::__contains__(PyObject *);
 
 %define %swig_set_methods(set...)
+  %typemap(pytyping, import="collections.abc", out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, set::value_type), ...]") set, set const &
+    "collections.abc.Iterable[$typemap(pytyping, set::value_type)]"
   %swig_sequence_iterator(set);
   %swig_container_methods(set);
 
