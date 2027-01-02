@@ -7,6 +7,28 @@ the issue number to the end of the URL: https://github.com/swig/swig/issues/
 Version 4.6.0 (in progress)
 ===========================
 
+2027-01-02: Nerixyz
+            [Javascript] #3591 #3593 Align SWIG_AppendOutput with the other target languages.
+            Functions returning a single OUTPUT or INOUT value (with a void return or an 'out'
+            typemap with 'numoutputs=0') now return that value directly instead of a one element
+            array. Also fix an 'undefined' first output being dropped when another output follows,
+            and an array return value or first output being merged with subsequent outputs.
+
+            The runtime append helper signatures are now:
+
+              SWIGJSC_AppendOutput(JSContextRef context, JSValueRef value, JSValueRef obj, int isvoid, int *state);
+              SWIGV8_AppendOutput(SWIGV8_VALUE result, SWIGV8_VALUE obj, int isvoid, int *state);
+              SWIG_NAPI_AppendOutput(Napi::Env env, Napi::Value result, Napi::Value obj, int isvoid, int *state);
+
+            The last two parameters are new: '$isvoidresult' and a pointer to an 'int' state
+            variable initialized to 0 per wrapper call. Consider replacing direct calls with:
+
+              SWIG_AppendOutput(result, obj)
+
+            or '%append_output(obj)', which pass both parameters automatically.
+
+            *** POTENTIAL INCOMPATIBILITY ***
+
 2027-01-01: wsfulton
             [Python] Add the 'import' attribute to the python:abc feature for naming the Python
             module of the abstract base class, which is then imported in the generated .py and

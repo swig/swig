@@ -16,7 +16,7 @@ if (r != 6) {
     throw new Error("Test divide_v remainder");
 }
 
-var [q, r] = multivalue.divide_l(91, 13);
+var [q, r] = multivalue.divide_mv(91, 13);
 if (q != 7) {
     throw new Error("Test divide_mv quotient");
 }

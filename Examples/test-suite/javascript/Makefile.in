@@ -28,6 +28,7 @@ CPP_TEST_CASES += \
 	iadd \
 	inplaceadd \
 	input \
+	javascript_append_output \
 	javascript_lib_arrays \
 	li_cdata_carrays_cpp \
 	li_factory \
@@ -37,6 +38,7 @@ CPP_TEST_CASES += \
 C_TEST_CASES += \
 	javascript_uint8array_fragment \
 	li_cdata_carrays \
+	multivalue \
 
 # napi fails
 FAILING_CPP_TESTS += \

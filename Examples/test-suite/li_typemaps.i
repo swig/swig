@@ -113,6 +113,10 @@ int in_int_multi(int *INPUT, int *INPUT2) { return *INPUT + *INPUT2; }
 void out_int_multi(int x, int y, int *OUTPUT, int *OUTPUT2) { *OUTPUT = x; *OUTPUT2 = y; }
 void inout_int_multi(int *INOUT, int *INOUT2) { *INOUT *= 2; *INOUT2 *= 3; }
 
+// Pointer INPUT and INOUT typemaps accepting a NULL pointer
+bool in_int_null(int *INPUT) { return INPUT == 0; }
+void inout_int_null(int *INOUT) { if (INOUT) *INOUT += 1; }
+
 %}
 
 // R gives size_t and ptrdiff_t the int typemaps, so they need the OUTPUT and INOUT freearg typemaps too

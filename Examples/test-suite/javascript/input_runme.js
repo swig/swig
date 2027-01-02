@@ -17,6 +17,10 @@ if (input.sfoo("Hello") != "Hello world") {
     throw new Error;
 }
 
+if (input.sfoo(null) != null) {
+    throw new Error;
+}
+
 if (input.sfoo() != null) {
     throw new Error;
 }

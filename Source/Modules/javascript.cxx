@@ -1116,6 +1116,8 @@ int JSEmitter::emitGetter(Node *n, bool is_member, bool is_static) {
 
   emitCleanupCode(n, wrapper, params);
 
+  emit_isvoid_special_variables(n, wrapper->code, false);
+
   t_getter.replace("$jsmangledname", state.clazz(NAME_MANGLED))
     .replace("$jswrapper", wrap_name)
     .replace("$jslocals", wrapper->locals)
@@ -1437,6 +1439,24 @@ void JSEmitter::marshalOutput(Node *n, ParmList *params, Wrapper *wrapper, Strin
     Swig_warning(WARN_TYPEMAP_OUT_UNDEF, input_file, line_number, "Unable to use return type %s in function %s.\n", SwigType_str(type, 0), Getattr(n, "name"));
   }
 
+  /* An out typemap declaring numoutputs=0 for a non void return does not return the function return
+     value and so need not set $result at all. Provide the undefined value that is returned when no
+     argout typemap appends anything. A void return always has an out typemap that sets $result. */
+  if (checkAttribute(n, "tmap:out:numoutputs", "0") && Cmp(type, "void") != 0) {
+    switch (engine) {
+    case JavascriptCore:
+      Append(wrapper->code, "if (!jsresult) jsresult = JSValueMakeUndefined(context);\n");
+      break;
+    case V8:
+    case NodeJS:
+      Append(wrapper->code, "if (jsresult.IsEmpty()) jsresult = SWIGV8_UNDEFINED();\n");
+      break;
+    case NAPI:
+      Append(wrapper->code, "if (jsresult.IsEmpty()) jsresult = env.Undefined();\n");
+      break;
+    }
+  }
+
   if (params) {
     for (p = params; p;) {
       if ((tm = Getattr(p, "tmap:argout"))) {
@@ -1450,6 +1470,10 @@ void JSEmitter::marshalOutput(Node *n, ParmList *params, Wrapper *wrapper, Strin
   }
 
   Replaceall(wrapper->code, "$result", "jsresult");
+
+  if (Strstr(wrapper->code, "&swig_outputs")) {
+    Wrapper_add_local(wrapper, "swig_outputs", "int swig_outputs = 0");
+  }
 }
 
 void JSEmitter::emitCleanupCode(Node *n, Wrapper *wrapper, ParmList *params) {

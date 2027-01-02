@@ -26,10 +26,9 @@ example.delete_intp(a);
 example.delete_intp(b);
 example.delete_intp(c);
 
-//// Now try the typemap library
-//// This should be much easier. Now how it is no longer
-//// necessary to manufacture pointers.
-//"OUTPUT" Mapping is not supported
-//console.log("Trying the typemap library");
-//r = example.subtract(37,42);
-//console.log("37 - 42 =" + r);
+// Now try the typemap library
+// This should be much easier. Note how it is no longer
+// necessary to manufacture pointers.
+console.log("Trying the typemap library");
+r = example.subtract(37, 42);
+console.log("37 - 42 = " + r);
