@@ -52,6 +52,7 @@
 </ul>
 <li><a href="#Library_std_auto_ptr">auto_ptr smart pointer</a>
 <li><a href="#Library_std_function">std::function</a>
+<li><a href="#Library_std_optional">std::optional</a>
 </ul>
 <li><a href="#Library_nn16">Utility Libraries</a>
 <ul>
@@ -1555,6 +1556,7 @@ The following table shows which C++ classes are supported and the equivalent SWI
 <tr> <td>std::map</td>           <td>map</td>             <td>std_map.i</td> </tr>
 <tr> <td>std::multimap (C++11)</td>           <td>multimap</td>             <td>std_multimap.i</td> </tr>
 <tr> <td>std::multiset (C++11)</td>           <td>multiset</td>             <td>std_multiset.i</td> </tr>
+<tr> <td>std::optional (C++17)</td>           <td>optional</td>             <td>std_optional.i</td> </tr>
 <tr> <td>std::pair</td>           <td>utility</td>             <td>std_pair.i</td> </tr>
 <tr> <td>std::set</td>           <td>set</td>             <td>std_set.i</td> </tr>
 <tr> <td>std::shared_ptr (C++11)</td>           <td>shared_ptr</td>             <td>std_shared_ptr.i</td> </tr>
@@ -2559,6 +2561,80 @@ or
 <b>Compatibility note:</b> SWIG-4.5.0 is the first version to add
 <tt>std_function.i</tt> so that
 <tt>std::function</tt> can be usefully used.
+</p>
+
+<H3 id="Library_std_optional">14.5.9 std::optional</H3>
+
+
+<p>
+The <tt>std_optional.i</tt> library provides support for the C++17 <tt>std::optional</tt> class in the STL.
+Using this library involves the use of the <tt>%template</tt> directive. All you need to do is to
+instantiate different versions of <tt>optional</tt> for the types that you want to use. For example:
+</p>
+
+<div class="code">
+<pre>
+%module example
+%include "std_optional.i"
+
+%template(OptionalInt) std::optional&lt;int&gt;;
+
+%inline %{
+std::optional&lt;int&gt; make_optional(int val) {
+  return std::optional&lt;int&gt;(val);
+}
+
+int optional_value_or(std::optional&lt;int&gt; opt, int fallback) {
+  return opt.value_or(fallback);
+}
+%}
+</pre>
+</div>
+
+<p>
+In Python and Ruby, a <tt>std::optional</tt> is converted to and from the contained value, or
+<tt>None</tt> in Python and <tt>nil</tt> in Ruby when it is empty:
+</p>
+
+<div class="targetlang">
+<pre>
+x = make_optional(42)          # Returns 42
+optional_value_or(10, 99)      # Pass int as std::optional, returns 10
+optional_value_or(None, 99)    # Pass None as empty std::optional, returns 99
+</pre>
+</div>
+
+<p>
+When <a href="Python.html#Python_annotations_pytyping">PEP 484 annotations</a> are enabled,
+a <tt>std::optional&lt;T&gt;</tt> is annotated as <tt>typing.Optional[T]</tt> for both input and
+output, using the annotation of <tt>T</tt>.
+</p>
+
+<p>
+In C#, a <tt>std::optional</tt> of an arithmetic type is converted to and from a nullable value
+type, such as <tt>int?</tt> for <tt>std::optional&lt;int&gt;</tt>, with <tt>null</tt> when the
+optional is empty:
+</p>
+
+<div class="targetlang">
+<pre>
+int? x = make_optional(42);          // Returns 42
+int y = optional_value_or(10, 99);   // Pass int as std::optional, returns 10
+int z = optional_value_or(null, 99); // Pass null as empty std::optional, returns 99
+</pre>
+</div>
+
+<p>
+For non-arithmetic types in C# and in the other target languages the instantiated optional type is
+wrapped as a proxy class that can be passed to and returned from wrapped functions. Whether a
+wrapped optional has a value, and the contained value, cannot be inspected from the target
+language.
+</p>
+
+<p>
+<b>Compatibility note:</b> SWIG-4.6.0 is the first version to add
+<tt>std_optional.i</tt> so that
+<tt>std::optional</tt> can be usefully used.
 </p>
 
 <H2 id="Library_nn16">14.6 Utility Libraries</H2>

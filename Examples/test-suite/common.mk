@@ -768,6 +768,7 @@ CPP17_TEST_CASES += \
 	cpp17_using_pack_alias_template \
 	cpp17_using_pack_expansion \
 	cpp17_using_typename_pack \
+	li_std_optional \
 
 # Broken C++17 test cases.
 CPP17_TEST_BROKEN = \
