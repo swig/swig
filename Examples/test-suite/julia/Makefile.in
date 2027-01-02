@@ -1,0 +1,307 @@
+#######################################################################
+# Makefile for the experimental Julia test suite
+#######################################################################
+
+LANGUAGE = julia
+SCRIPTSUFFIX = _runme.jl
+srcdir = @srcdir@
+top_srcdir = @top_srcdir@
+top_builddir = @top_builddir@
+CXX = @CXX@
+CXXFLAGS = @CXXFLAGS@
+JULIA = @JULIA@
+JULIAINCLUDE = @JULIAINCLUDE@
+JULIALIBDIR = @JULIALIBDIR@
+JULIAEXT = @JULIAEXT@
+
+FAILING_CPP_TESTS += \
+	abstract_typedef2 \
+	aggregate \
+	allprotected \
+	apply_signed_char \
+	apply_strings \
+	argcargvtest \
+	array_member \
+	array_typedef_memberin \
+	arrayref \
+	arrays_dimensionless \
+	arrays_global \
+	arrays_global_twodim \
+	arrays_null \
+	arrays_scope \
+	assign_const \
+	assign_reference \
+	autodoc \
+	bloody_hell \
+	bools \
+	catches \
+	char_binary \
+	char_binary_rev_len \
+	char_strings \
+	chartest \
+	constant_directive \
+	constant_expr \
+	constant_pointers \
+	contract \
+	conversion_ns_template \
+	cpp_basic \
+	cpp_enum \
+	cpp_new_expression \
+	cpp_typedef \
+	derived_nested \
+	director_abstract \
+	director_basic \
+	director_binary_string \
+	director_binary_string_rev_len \
+	director_char_array \
+	director_classes \
+	director_comparison_operators \
+	director_constructor \
+	director_conversion_operators \
+	director_default \
+	director_detect \
+	director_enum \
+	director_exception \
+	director_exception_catches \
+	director_exception_nothrow \
+	director_extend \
+	director_frob \
+	director_ignore \
+	director_langobj \
+	director_member_pointer \
+	director_nested \
+	director_nspace \
+	director_overload \
+	director_overload2 \
+	director_ownership \
+	director_pass_by_value \
+	director_primitives \
+	director_property \
+	director_protected \
+	director_protected_overloaded \
+	director_redefined \
+	director_simple \
+	director_string \
+	director_template \
+	director_unwrap_result \
+	director_using \
+	director_using_member_scopes \
+	director_void \
+	director_wombat \
+	dynamic_cast \
+	enum_scope_template \
+	enum_thorough \
+	exception_classname \
+	exception_order \
+	extend \
+	extend_default \
+	extern_c \
+	features \
+	friends_nested \
+	friends_template \
+	funcptr_cpp \
+	functors \
+	global_vars \
+	grouping \
+	import_nomodule \
+	inherit_member \
+	inherit_missing \
+	inherit_same_name \
+	injecting_base_class \
+	inout_typemaps \
+	keyword_rename \
+	kwargs_feature \
+	li_attribute \
+	li_attribute_template \
+	li_boost_shared_ptr \
+	li_boost_shared_ptr_bits \
+	li_carrays_cpp \
+	li_cdata_bytes_cpp \
+	li_cdata_cpp \
+	li_std_auto_ptr \
+	li_std_combinations \
+	li_std_deque \
+	li_std_map \
+	li_std_pair_using \
+	li_std_string \
+	li_std_vector_ptr \
+	li_std_vector_vector \
+	li_std_wstring \
+	li_swigtype_inout \
+	li_typemaps \
+	li_typemaps_apply \
+	li_windows \
+	long_long_apply \
+	member_funcptr_galore \
+	member_pointer \
+	member_pointer_const \
+	mixed_types \
+	multiple_inheritance_overload \
+	multiple_inheritance_shared_ptr \
+	namespace_spaces \
+	naturalvar \
+	naturalvar_more \
+	nested_class \
+	nested_directors \
+	nested_ignore \
+	operator_overload \
+	operator_pointer_ref \
+	overload_method \
+	overload_polymorphic \
+	pointer_reference \
+	preproc_constants \
+	private_assign \
+	refcount \
+	reference_global_vars \
+	samename \
+	sizet \
+	smart_pointer_ignore \
+	smart_pointer_inherit \
+	smart_pointer_member \
+	special_variable_attributes \
+	special_variable_macros \
+	special_variables \
+	static_const_member \
+	static_const_member_2 \
+	string_constants \
+	struct_initialization_cpp \
+	swig_catch_stdexcept \
+	template_basic \
+	template_default \
+	template_default2 \
+	template_default_arg \
+	template_default_inherit \
+	template_default_qualify \
+	template_enum \
+	template_enum_typedef \
+	template_explicit \
+	template_forward \
+	template_function_parm \
+	template_int_const \
+	template_nested \
+	template_nested_flat \
+	template_ns2 \
+	template_ns_enum \
+	template_ns_enum2 \
+	template_opaque \
+	template_private_assignment \
+	template_retvalue \
+	template_specialization \
+	template_typedef_class_template \
+	template_typedef_cplx5 \
+	template_typedef_typedef \
+	template_typemaps \
+	template_typemaps_typedef \
+	template_typemaps_typedef2 \
+	threads_exception \
+	typedef_array_member \
+	typedef_funcptr \
+	typedef_reference \
+	typedef_struct_cpp \
+	typemap_directorout \
+	typemap_isvoid \
+	typemap_namespace \
+	typemap_out_optimal \
+	typemap_template_parm_typedef \
+	typemap_various \
+	using_member_scopes \
+	using_method_typedefs \
+	valuewrapper_base \
+	valuewrapper_opaque \
+	varargs \
+	varargs_overload \
+	virtual_poly \
+
+FAILING_C_TESTS += \
+	arrays \
+	arrays_dimension_expression \
+	c99_parameter_array_declarators \
+	c_delete \
+	c_delete_function \
+	c_this_identifier \
+	cbooltest \
+	char_constant \
+	charptr_fragment \
+	const_const \
+	constant_expr_c \
+	contract_c \
+	default_args_c \
+	enum_forward \
+	enum_missing \
+	enums \
+	final_c \
+	funcptr \
+	function_typedef \
+	integers \
+	keyword_rename_c \
+	li_carrays \
+	li_cdata \
+	li_cdata_bytes \
+	li_cmalloc \
+	memberin_extend_c \
+	multichar_constant \
+	nested \
+	nested_extend_c \
+	nested_structs \
+	not_c_keywords \
+	preproc \
+	preproc_constants_c \
+	preproc_include \
+	preproc_line_file \
+	preproc_predefined \
+	preproc_predefined_stdc \
+	simple_array \
+	sizeof_pointer \
+	struct_initialization \
+	typedef_struct \
+	unions \
+
+FAILING_MULTI_CPP_TESTS += \
+	clientdata_prop \
+	import_share \
+	import_stl \
+	imports \
+	mod \
+	multi_import \
+	packageoption \
+	template_typedef_import \
+
+CPP_TEST_CASES += \
+	julia_basic \
+	julia_containers \
+	julia_director \
+	julia_enum_widths \
+	julia_inheritance \
+	julia_numeric \
+	julia_overload_ambig \
+	julia_ownership \
+	julia_typemaps \
+
+include $(srcdir)/../common.mk
+
+SWIGOPT += -w524 -Werror
+
+%.ctest:
+	$(setup)
+	+$(swig_and_compile_c)
+	+$(run_testcase)
+
+%.cpptest:
+	$(setup)
+	+$(swig_and_compile_cpp)
+	+$(run_testcase)
+
+%.multicpptest:
+	$(setup)
+	+$(swig_and_compile_multi_cpp)
+	+$(run_testcase)
+
+run_testcase = \
+	if test -f $(srcdir)/$*$(SCRIPTSUFFIX); then \
+	  $(RUNTOOL) $(JULIA) --startup-file=no $(srcdir)/$*$(SCRIPTSUFFIX); \
+	else \
+	  $(RUNTOOL) $(JULIA) --startup-file=no -e 'include("$*.jl")'; \
+	fi
+
+%.clean:
+	rm -f $*_wrap.cxx $*_wrap.o lib$*_wrap.* $*.jl
