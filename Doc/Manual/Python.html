@@ -7567,7 +7567,9 @@ def reversed_values(values: "collections.abc.Iterable[int]") -&gt; "typing.Tuple
 </pre></div>
 
 <p>
-A <tt>std::set</tt> passed by value or by const reference can likewise be any iterable and is returned as a tuple.
+A <tt>std::list</tt>, <tt>std::deque</tt>, <tt>std::array</tt> or <tt>std::set</tt> passed by value or
+by const reference can likewise be any iterable and is returned as a tuple.
+For <tt>std::array</tt> the iterable must have exactly the number of elements of the array type.
 A <tt>std::pair</tt> is converted to and from a tuple with the two element types.
 For a class template instantiated with <tt>%template</tt> these are annotated as follows:
 </p>

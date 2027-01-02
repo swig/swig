@@ -599,6 +599,11 @@ namespace swig {
 
 
 
+%define %swig_sequence_typing(Sequence...)
+  %typemap(pytyping, import="collections.abc", out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, Sequence::value_type), ...]") Sequence, Sequence const &
+    "collections.abc.Iterable[$typemap(pytyping, Sequence::value_type)]"
+%enddef
+
 %define %swig_sequence_methods_common(Sequence...)
   %swig_sequence_iterator(%arg(Sequence))
   %swig_container_methods(%arg(Sequence))

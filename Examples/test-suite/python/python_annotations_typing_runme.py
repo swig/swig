@@ -995,6 +995,31 @@ if annotations_supported:
     )
     swig_assert(identity_map_cref({1: "a"})[1] == "a")
 
+    # std::list and std::deque annotations: Iterable on input, Tuple on output (value and const ref)
+    swig_check(
+        get_annotations(identity_list),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(identity_list((3, 1, 2)) == (3, 1, 2))
+
+    swig_check(
+        get_annotations(identity_list_cref),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(identity_list_cref((3, 1, 2)) == (3, 1, 2))
+
+    swig_check(
+        get_annotations(identity_deque),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(identity_deque((3, 1, 2)) == (3, 1, 2))
+
+    swig_check(
+        get_annotations(identity_deque_cref),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(identity_deque_cref((3, 1, 2)) == (3, 1, 2))
+
     # The modules in the import attributes are imported once each, for type checkers only in the .py file
     modules = ["collections.abc", "decimal", "datetime"]
     if swig_annotations_in_stub():

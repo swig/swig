@@ -112,8 +112,14 @@
   }
 %}
 
-#define %swig_array_methods(Type...) %swig_sequence_methods_non_resizable(Type)
-#define %swig_array_methods_val(Type...) %swig_sequence_methods_non_resizable_val(Type);
+%define %swig_array_methods(Type...)
+  %swig_sequence_typing(Type)
+  %swig_sequence_methods_non_resizable(Type)
+%enddef
+%define %swig_array_methods_val(Type...)
+  %swig_sequence_typing(Type)
+  %swig_sequence_methods_non_resizable_val(Type);
+%enddef
 
 %include <std/std_array.i>
 
