@@ -125,6 +125,9 @@ SWIGINTERN bool SWIG_std_filesystem_isPathInstance(PyObject *obj) {
   }
 }
 
+%typemap(pytyping, import="pathlib", out="pathlib.Path") std::filesystem::path, std::filesystem::path const &
+  "typing.Union[str, pathlib.Path]"
+
 %typemap(typecheck, precedence=SWIG_TYPECHECK_STDFILESYSTEMPATH, fragment="SWIG_std_filesystem") std::filesystem::path, const std::filesystem::path & %{
   if (PyUnicode_Check($input) || SWIG_std_filesystem_isPathInstance($input)) {
     $1 = 1;

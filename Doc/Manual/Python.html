@@ -7613,6 +7613,8 @@ def reversed_map(values: "typing.Dict[int, str]") -&gt; "IntStringMap":
 
 <p>
 A <tt>std::string_view</tt> is annotated as <tt>str</tt>, like <tt>std::string</tt>.
+A <tt>std::filesystem::path</tt> is annotated as <tt>typing.Union[str, pathlib.Path]</tt> for input
+and <tt>pathlib.Path</tt> for output.
 </p>
 
 <p>
