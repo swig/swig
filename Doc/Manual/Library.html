@@ -2611,9 +2611,24 @@ output, using the annotation of <tt>T</tt>.
 </p>
 
 <p>
-In other target languages the instantiated optional type is wrapped as a proxy class that can be
-passed to and returned from wrapped functions. Whether a wrapped optional has a value, and the
-contained value, cannot be inspected from the target language.
+In C#, a <tt>std::optional</tt> of an arithmetic type is converted to and from a nullable value
+type, such as <tt>int?</tt> for <tt>std::optional&lt;int&gt;</tt>, with <tt>null</tt> when the
+optional is empty:
+</p>
+
+<div class="targetlang">
+<pre>
+int? x = make_optional(42);          // Returns 42
+int y = optional_value_or(10, 99);   // Pass int as std::optional, returns 10
+int z = optional_value_or(null, 99); // Pass null as empty std::optional, returns 99
+</pre>
+</div>
+
+<p>
+For non-arithmetic types in C# and in the other target languages the instantiated optional type is
+wrapped as a proxy class that can be passed to and returned from wrapped functions. Whether a
+wrapped optional has a value, and the contained value, cannot be inspected from the target
+language.
 </p>
 
 <p>
