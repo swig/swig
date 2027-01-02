@@ -956,6 +956,45 @@ if annotations_supported:
     )
     swig_check(get_annotations(identity_date), {"return": "datetime.date", "d": "typing.Union[datetime.date, str]"})
 
+    # std::pair annotations: a tuple of the two element types on input and output (value and const ref)
+    swig_check(
+        get_annotations(identity_pair),
+        {"return": "typing.Tuple[int, int]", "v": "typing.Tuple[int, int]"},
+    )
+    swig_assert(identity_pair((1, 2)) == (1, 2))
+
+    swig_check(
+        get_annotations(identity_pair_cref),
+        {"return": "typing.Tuple[int, int]", "v": "typing.Tuple[int, int]"},
+    )
+    swig_assert(identity_pair_cref((1, 2)) == (1, 2))
+
+    # std::set annotations: Iterable on input, Tuple on output (value and const ref)
+    swig_check(
+        get_annotations(identity_set),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(identity_set((3, 1, 2)) == (1, 2, 3))
+
+    swig_check(
+        get_annotations(identity_set_cref),
+        {"return": "typing.Tuple[int, ...]", "v": "collections.abc.Iterable[int]"},
+    )
+    swig_assert(identity_set_cref((3, 1, 2)) == (1, 2, 3))
+
+    # std::map annotations: Dict on input, the wrapped map class on output when instantiated (value and const ref)
+    swig_check(
+        get_annotations(identity_map),
+        {"return": "IntStringMap", "v": "typing.Dict[int, str]"},
+    )
+    swig_assert(identity_map({1: "a"})[1] == "a")
+
+    swig_check(
+        get_annotations(identity_map_cref),
+        {"return": "IntStringMap", "v": "typing.Dict[int, str]"},
+    )
+    swig_assert(identity_map_cref({1: "a"})[1] == "a")
+
     # The modules in the import attributes are imported once each, for type checkers only in the .py file
     modules = ["collections.abc", "decimal", "datetime"]
     if swig_annotations_in_stub():

@@ -4,6 +4,9 @@
 %include <std_wstring.i>
 %include <std_complex.i>
 %include <std_vector.i>
+%include <std_pair.i>
+%include <std_set.i>
+%include <std_map.i>
 
 // Tests the typing annotations
 %feature("python:annotations", "typing");
@@ -853,6 +856,18 @@ std::vector<MyStruct *> identity_struct_ptr_vector(std::vector<MyStruct *> v) { 
 std::vector<MyStruct const *> identity_const_struct_ptr_vector(std::vector<MyStruct const *> v) { return v; }
 std::vector<std::vector<int> *> identity_vector_ptr_vector(std::vector<std::vector<int> *> v) { return v; }
 std::vector<MyType> identity_mytype_vector(std::vector<MyType> v) { return v; }
+%}
+
+%template(IntPair) std::pair<int, int>;
+%template(IntStringMap) std::map<int, std::string>;
+%template(IntSet) std::set<int>;
+%inline %{
+std::pair<int, int> identity_pair(std::pair<int, int> v) { return v; }
+std::pair<int, int> const& identity_pair_cref(std::pair<int, int> const& v) { return v; }
+std::set<int> identity_set(std::set<int> v) { return v; }
+std::set<int> const& identity_set_cref(std::set<int> const& v) { return v; }
+std::map<int, std::string> identity_map(std::map<int, std::string> v) { return v; }
+std::map<int, std::string> const& identity_map_cref(std::map<int, std::string> const& v) { return v; }
 %}
 
 // The import attribute names a module to import for the type hint, also when used within another typemap

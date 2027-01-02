@@ -182,6 +182,8 @@ SwigPython_std_pair_setitem (PyObject *a, Py_ssize_t b, PyObject *c)
 %feature("python:sq_ass_item") std::pair<T*,U*> "SwigPython_std_pair_setitem";
 
 %define %swig_pair_methods(pair...)
+  %typemap(pytyping, out="typing.Tuple[$typemap(pytyping:out, fallback=pytyping, pair::first_type), $typemap(pytyping:out, fallback=pytyping, pair::second_type)]") pair, pair const &
+    "typing.Tuple[$typemap(pytyping, pair::first_type), $typemap(pytyping, pair::second_type)]"
 #if !defined(SWIGPYTHON_BUILTIN)
 %extend {      
 %pythoncode %{def __len__(self):

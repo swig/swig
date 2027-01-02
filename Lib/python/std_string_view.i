@@ -14,6 +14,8 @@ namespace std {
 
     class string_view;
 
+    %typemap(pytyping) string_view, const string_view & "str";
+
     %typemap(typecheck,precedence=SWIG_TYPECHECK_STRINGVIEW) string_view, const string_view & %{
 #ifdef SWIG_PYTHON_STRICT_BYTE_CHAR
         $1 = PyBytes_Check($input);
